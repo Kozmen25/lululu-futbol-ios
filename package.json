@@ -1,0 +1,18 @@
+{
+  "name": "lululu-futbol-ios",
+  "version": "1.0.0",
+  "description": "Lülülü Futbol - 3B Hamam Böceği Stadyum Futbol Oyunu (iOS Capacitor)",
+  "scripts": {
+    "ios:prepare": "npx cap add ios && npx cap sync ios && node scripts/configure-ios.mjs",
+    "ios:init": "npx cap add ios && npx cap sync ios",
+    "ios:sync": "npx cap sync ios && node scripts/configure-ios.mjs",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  }
+}

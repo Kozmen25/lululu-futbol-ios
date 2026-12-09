@@ -1,0 +1,11 @@
+{
+  "appId": "com.lululufutbol.app",
+  "appName": "Lülülü Futbol",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "allowsLinkPreview": false,
+    "backgroundColor": "#000000"
+  }
+}

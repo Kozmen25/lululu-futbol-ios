@@ -1,0 +1,48 @@
+name: ios-testflight
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "Xcode 26 yok"; exit 1; fi
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npm run ios:prepare
+      - name: Signing
+        env:
+          CERT_P12: ${{ secrets.IOS_CERT_P12 }}
+          CERT_PASS: ${{ secrets.IOS_CERT_PASS }}
+          PROFILE: ${{ secrets.IOS_PROFILE }}
+        run: |
+          echo "$CERT_P12" | base64 --decode > cert.p12
+          security create-keychain -p ci ci.keychain
+          security default-keychain -s ci.keychain
+          security unlock-keychain -p ci ci.keychain
+          security import cert.p12 -k ci.keychain -P "$CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci ci.keychain
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/lululu.mobileprovision
+      - name: Build
+        run: |
+          cd ios/App
+          ruby -e "require 'xcodeproj'; pr=Xcodeproj::Project.open('App.xcodeproj'); t=pr.targets.find{|x|x.name=='App'}; t.build_configurations.each{|c| c.build_settings['CODE_SIGN_STYLE']='Manual'; c.build_settings['DEVELOPMENT_TEAM']='QZPNL7CYM7'; c.build_settings['PROVISIONING_PROFILE_SPECIFIER']='lululu AppStore'; c.build_settings['CODE_SIGN_IDENTITY']='Apple Distribution'; c.build_settings['PRODUCT_BUNDLE_IDENTIFIER']='com.lululufutbol.app'; c.build_settings['IPHONEOS_DEPLOYMENT_TARGET']='15.0'}; pr.save"
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.lululufutbol.app</key><string>lululu AppStore</string></dict></dict></plist>' > export.plist
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist export.plist
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: ios/App/build/out/*.ipa }
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY" > ~/.appstoreconnect/private_keys/AuthKey_5WTX2UXSDK.p8
+          xcrun altool --upload-app -f ios/App/build/out/*.ipa -t ios --apiKey 5WTX2UXSDK --apiIssuer 9d221dfb-0698-476a-8a98-7c618247a45b

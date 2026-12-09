@@ -1,0 +1,30 @@
+import { copyFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+const plist = 'ios/App/App/Info.plist';
+if (!existsSync(plist)) throw new Error('iOS projesi bulunamadı. Önce: npx cap add ios');
+
+const pb = '/usr/libexec/PlistBuddy';
+const run = (cmd) => { try { execFileSync(pb, ['-c', cmd, plist], { stdio: 'pipe' }); } catch (e) { /* anahtar yoksa Add ile devam */ } };
+const set = (key, type, value) => { run(`Delete :${key}`); run(`Add :${key} ${type} ${value}`); };
+
+// Yalnızca yatay (iPhone + iPad), tam ekran
+for (const key of ['UISupportedInterfaceOrientations', 'UISupportedInterfaceOrientations~ipad']) {
+  run(`Delete :${key}`);
+  run(`Add :${key} array`);
+  run(`Add :${key}:0 string UIInterfaceOrientationLandscapeLeft`);
+  run(`Add :${key}:1 string UIInterfaceOrientationLandscapeRight`);
+}
+set('UIRequiresFullScreen', 'bool', 'true');
+set('UIStatusBarHidden', 'bool', 'true');
+set('UIViewControllerBasedStatusBarAppearance', 'bool', 'false');
+// Yalnızca standart/muaf şifreleme (HTTPS) kullanır
+set('ITSAppUsesNonExemptEncryption', 'bool', 'false');
+set('CFBundleDisplayName', 'string', 'Lülülü Futbol');
+
+await copyFile('ios-template/PrivacyInfo.xcprivacy', 'ios/App/App/PrivacyInfo.xcprivacy');
+const icons = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
+await mkdir(icons, { recursive: true });
+await copyFile('resources/icon-1024.png', `${icons}/AppIcon-512@2x.png`);
+console.log('iOS ayarları (yatay, tam ekran, şifreleme muaf, PrivacyInfo, ikon) eklendi.');
