@@ -4442,8 +4442,8 @@
       setOn(v) {
         this.on = !!v;
         SFX_PREF.set('lululu_sound_on', this.on);
-        if (!this.on) { this.stopStadiumAmbience(); this.stopMusic(); }
-        else if (!document.getElementById('matchScreen').classList.contains('hidden')) this.startStadiumAmbience();
+        if (!this.on) { this.stopStadiumAmbience(); this.stopMusic(); this.stopCommentary(); }
+        else if (!document.getElementById('matchScreen').classList.contains('hidden')) { this.startStadiumAmbience(); this.startCommentary(); }
         else if (hubIsVisible()) this.startMusic();
         syncSoundUI();
       },
@@ -4785,7 +4785,7 @@
           this.play(329.63, 0.8, 'triangle', 0.15, 290, 0.9);
         }
       },
-      // Menü müziği: kodla çalınan neşeli, döngüsel bir parça (yalnızca ana menüde)
+      // Menü müziği: kodla çalınan stadyum marşı (davul, alkış, bando, tribün tezahüratı). Yalnızca ana menüde, kısık sesle.
       music: null,
       startMusic() {
         if (!this.on || !this.musicOn) return;
@@ -4794,45 +4794,101 @@
         const ctx = this.ctx;
         const bus = ctx.createGain();
         bus.gain.setValueAtTime(0.0001, ctx.currentTime);
-        bus.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 1.2);
+        bus.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 1.5);
         const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.value = 3200;
+        lp.type = 'lowpass'; lp.frequency.value = 5200;
         bus.connect(lp); lp.connect(this.dest());
-        const step = 60 / 112 / 2; // 112 BPM, sekizlik
-        const chords = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]]; // C Am F G
-        const bass = [130.81, 110.0, 87.31, 98.0];
-        const mel = [
-          659.25, 0, 783.99, 0, 659.25, 587.33, 523.25, 0,
-          523.25, 0, 659.25, 0, 587.33, 523.25, 440.0, 0,
-          440.0, 0, 523.25, 0, 587.33, 0, 698.46, 659.25,
-          587.33, 0, 493.88, 0, 587.33, 0, 0, 0
+        const step = 60 / 126 / 2; // 126 BPM, sekizlik; 8 adım = 1 ölçü
+        // Akorlar: C - G - Am - F (her ölçü bir akor, 4 ölçü = 32 adım)
+        const chords = [[261.63, 329.63, 392.0], [246.94, 293.66, 392.0], [220.0, 261.63, 329.63], [220.0, 261.63, 349.23]];
+        const roots = [65.41, 98.0, 110.0, 87.31];
+        // Tribün tezahüratı ("oo-oo") melodisi, 0 = sus
+        const chant = [
+          392.0, 0, 392.0, 0, 440.0, 0, 392.0, 0,
+          392.0, 0, 392.0, 0, 349.23, 0, 329.63, 0,
+          329.63, 0, 329.63, 0, 392.0, 0, 440.0, 0,
+          440.0, 0, 392.0, 0, 349.23, 0, 0, 0
         ];
-        const m = { bus, idx: 0, next: ctx.currentTime + 0.1, timer: null };
-        const note = (f, t, dur, type, vol) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = type; o.frequency.setValueAtTime(f, t);
+        const m = { bus, idx: 0, bar: 0, next: ctx.currentTime + 0.1, timer: null };
+        const nb = this.noiseBuffer();
+        const env = (g, t, vol, a, d) => {
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(vol, t + 0.01);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.02);
+          g.gain.linearRampToValueAtTime(vol, t + a);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+        };
+        const kick = (t) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+          env(g, t, 0.55, 0.004, 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.3);
+          // ayak vuruşu (stomp) gövdesi
+          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g2 = ctx.createGain();
+          s.buffer = nb; f.type = 'lowpass'; f.frequency.value = 260;
+          env(g2, t, 0.35, 0.003, 0.12); s.connect(f); f.connect(g2); g2.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.18);
+        };
+        const clap = (t) => {
+          // birkaç kişinin aynı anda çırptığı el: 3 kısa patlama
+          [0, 0.011, 0.023].forEach((off, k) => {
+            const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 1300 + k * 220; f.Q.value = 1.4;
+            env(g, t + off, k === 2 ? 0.32 : 0.2, 0.002, k === 2 ? 0.16 : 0.03);
+            s.connect(f); f.connect(g); g.connect(bus); s.start(t + off, Math.random() * 0.5); s.stop(t + off + 0.2);
+          });
         };
         const hat = (t, vol) => {
-          const s = ctx.createBufferSource(); s.buffer = this.noiseBuffer();
-          const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-          s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.05);
+          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = nb; f.type = 'highpass'; f.frequency.value = 8000;
+          env(g, t, vol, 0.002, 0.04); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.06);
+        };
+        const bass = (fr, t, dur) => {
+          const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(fr, t);
+          f.type = 'lowpass'; f.frequency.value = 420;
+          env(g, t, 0.22, 0.01, dur); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+        };
+        const brass = (notes, t, dur, vol) => {
+          // bando/boru kesiği: parlak testere dalgası, hızlı açılan filtre
+          notes.forEach((fr) => [0.996, 1.004].forEach((det) => {
+            const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(fr * det, t);
+            f.type = 'lowpass'; f.Q.value = 2;
+            f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + 0.05); f.frequency.exponentialRampToValueAtTime(900, t + dur);
+            env(g, t, vol, 0.02, dur); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+          }));
+        };
+        const crowd = (fr, t, dur) => {
+          // "oo" sesli harfi: hafif kaydırılmış testere dalgaları + iki formant süzgeci = kalabalık tezahürat
+          const g = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
+          f1.type = 'bandpass'; f1.frequency.value = 420; f1.Q.value = 4;
+          f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 5;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.5, t + 0.06);
+          g.gain.setValueAtTime(0.45, t + dur * 0.7);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          [0.985, 0.995, 1.0, 1.006, 1.014].forEach((det, k) => {
+            const o = ctx.createOscillator();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(fr * det * (k === 4 ? 0.5 : 1), t);
+            o.connect(f1); o.connect(f2); o.start(t); o.stop(t + dur + 0.05);
+          });
+          f1.connect(g); f2.connect(g); g.connect(bus);
         };
         const schedule = () => {
           if (ctx.state !== 'running') return;
           if (m.next < ctx.currentTime) m.next = ctx.currentTime + 0.05;
           while (m.next < ctx.currentTime + 0.35) {
-            const i = m.idx % 32, ch = Math.floor(i / 8), t = m.next;
-            if (i % 4 === 0) note(bass[ch], t, step * 3.5, 'triangle', 0.16);
-            if (i % 4 === 2) note(bass[ch] * 2, t, step * 1.5, 'triangle', 0.08);
-            if (i % 2 === 1) chords[ch].forEach(f => note(f, t, step * 0.9, 'square', 0.018));
-            if (mel[i]) note(mel[i], t, step * 1.8, 'triangle', 0.07);
-            hat(t, i % 2 === 0 ? 0.025 : 0.012);
+            const i = m.idx % 32, ch = Math.floor(i / 8), s = i % 8, t = m.next;
+            const intro = m.idx < 32; // ilk 4 ölçü: sadece davul ve alkış, sonra herkes girer
+            if (s === 0 || s === 4 || (s === 7 && ch === 3)) kick(t);
+            if (s === 2 || s === 6) clap(t);
+            hat(t, s % 2 ? 0.03 : 0.012);
+            if (!intro) {
+              if (s === 0) bass(roots[ch], t, step * 1.6);
+              if (s === 3) bass(roots[ch], t, step * 0.8);
+              if (s === 4) bass(roots[ch] * 1.5, t, step * 1.6);
+              if (s === 6) bass(roots[ch] * 2, t, step * 1.6);
+              if (s === 0) brass(chords[ch], t, step * 1.1, 0.022);
+              if (s === 5) brass(chords[ch], t, step * 0.7, 0.018);
+              if (chant[i]) crowd(chant[i], t, step * 1.8);
+            }
             m.idx++; m.next += step;
           }
         };
@@ -4853,6 +4909,61 @@
           setTimeout(() => { try { m.bus.disconnect(); } catch (_) {} }, 600);
         } catch (_) {}
       },
+      // Spiker: maç sırasında arkadan, tribün sesinin altında konuşan sunucu (www/audio/spiker-*.mp3)
+      commentaryOn: SFX_PREF.get('lululu_commentary_on', true),
+      spiker: { clips: null, goal: null, loading: null, timer: null, src: null, last: -1 },
+      loadCommentary() {
+        if (this.spiker.loading || !this.ctx) return this.spiker.loading;
+        const files = ['audio/spiker-1.mp3', 'audio/spiker-2.mp3', 'audio/spiker-3.mp3', 'audio/spiker-4.mp3', 'audio/spiker-5.mp3', 'audio/spiker-6.mp3'];
+        const load = (u) => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+          .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej))).catch(() => null);
+        this.spiker.loading = Promise.all([Promise.all(files.map(load)), load('audio/spiker-gol.mp3')]).then(([clips, goal]) => {
+          this.spiker.clips = clips.filter(Boolean);
+          this.spiker.goal = goal;
+        });
+        return this.spiker.loading;
+      },
+      speak(buf, vol) {
+        if (!buf || !this.on || !this.commentaryOn || !this.ctx) return;
+        try { if (this.spiker.src) this.spiker.src.stop(); } catch (_) {}
+        const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+        s.buffer = buf; g.gain.value = vol;
+        s.connect(g); g.connect(this.dest()); s.start();
+        this.spiker.src = s;
+        s.onended = () => { if (this.spiker.src === s) this.spiker.src = null; };
+      },
+      startCommentary() {
+        if (!this.on || !this.commentaryOn) return;
+        this.unlock();
+        if (!this.ctx) return;
+        this.loadCommentary();
+        this.stopCommentary();
+        const tickFn = () => {
+          const clips = this.spiker.clips;
+          const playing = typeof match !== 'undefined' && match && match.phase === 'playing';
+          if (playing && clips && clips.length && !this.spiker.src) {
+            let k = Math.floor(Math.random() * clips.length);
+            if (clips.length > 1 && k === this.spiker.last) k = (k + 1) % clips.length;
+            this.spiker.last = k;
+            this.speak(clips[k], 0.32);
+          }
+          this.spiker.timer = setTimeout(tickFn, 5000 + Math.random() * 6000);
+        };
+        this.spiker.timer = setTimeout(tickFn, 3500);
+      },
+      stopCommentary() {
+        clearTimeout(this.spiker.timer); this.spiker.timer = null;
+        try { if (this.spiker.src) this.spiker.src.stop(); } catch (_) {}
+        this.spiker.src = null;
+      },
+      commentGoal() { this.speak(this.spiker.goal, 0.5); },
+      setCommentary(v) {
+        this.commentaryOn = !!v;
+        SFX_PREF.set('lululu_commentary_on', this.commentaryOn);
+        if (!this.commentaryOn) this.stopCommentary();
+        else if (!document.getElementById('matchScreen').classList.contains('hidden')) this.startCommentary();
+        syncSoundUI();
+      },
       goal()     { this.crowdRoar(); [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.play(f, 0.22, 'triangle', 0.18), i * 80)); }
     };
 
@@ -4865,6 +4976,7 @@
       const ic = document.getElementById('soundIcon'); if (ic) ic.textContent = SFX.on ? '🔊' : '🔇';
       const a = document.getElementById('chkSettingsSound'); if (a) a.checked = SFX.on;
       const b = document.getElementById('chkSettingsMusic'); if (b) b.checked = SFX.musicOn;
+      const c = document.getElementById('chkSettingsCommentary'); if (c) c.checked = SFX.commentaryOn;
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncSoundUI); else syncSoundUI();
     // Uygulama arka plana geçince sesi durdur, geri gelince devam et
@@ -5412,7 +5524,7 @@
       document.getElementById('matchScreen').classList.remove('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('resultOverlay').classList.add('hidden');
-      SFX.stopMusic(); SFX.startStadiumAmbience();
+      SFX.stopMusic(); SFX.startStadiumAmbience(); SFX.startCommentary();
 
       const p1Char = CHARACTERS.find(c => c.id === p1Id);
       const p2Char = BOSS_CHARACTERS[p2Id] || CHARACTERS.find(c => c.id === p2Id);
@@ -5701,7 +5813,7 @@
 
     function scoreGoal(side) {
       if (match.phase !== 'playing') return;
-      SFX.goal(); SFX.goalCrowdCelebration(); haptic(28);
+      SFX.goal(); SFX.goalCrowdCelebration(); SFX.commentGoal(); haptic(28);
       match.shake = 15;
       const scorer = side === 0 ? match.p1 : match.p2;
       scorer.score++;
@@ -5739,6 +5851,7 @@
     // ==================== FAZ 2: SCORE, GOAL & STAGE REWARD BREAKDOWN ====================
     function finishMatch() {
       match.phase = 'ended';
+      SFX.stopCommentary();
       SFX.whistle('fulltime'); SFX.crowdPulse(0.24, 1.8);
       const s1 = match.p1.score, s2 = match.p2.score;
       const stg = match.stage;
@@ -6741,7 +6854,7 @@
       rafId = null; match = null;
       document.getElementById('vsOverlay').classList.add('hidden');
       if (typeof ThreeBridge !== 'undefined') ThreeBridge.clearMatch3D();
-      document.getElementById('matchScreen').classList.add('hidden'); SFX.stopStadiumAmbience();
+      document.getElementById('matchScreen').classList.add('hidden'); SFX.stopStadiumAmbience(); SFX.stopCommentary();
       const hub = document.getElementById('hubScreen');
       hub.classList.remove('hidden', 'screen-enter'); void hub.offsetWidth; hub.classList.add('screen-enter');
       renderHub();
@@ -8467,6 +8580,10 @@
                 <input id="chkSettingsMusic" type="checkbox" checked class="w-5 h-5 accent-cyan-400 cursor-pointer" />
               </label>
               <label class="flex items-center justify-between text-xs font-black cursor-pointer">
+                <span>🎙️ Maç Spikeri</span>
+                <input id="chkSettingsCommentary" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
+              </label>
+              <label class="flex items-center justify-between text-xs font-black cursor-pointer">
                 <span>📳 Dokunsal Titreşim</span>
                 <input id="chkSettingsHaptic" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
               </label>
@@ -8551,6 +8668,7 @@
         document.getElementById('ctrlOpacityVal').textContent = '%' + ctrlLayout.opacity;
         document.getElementById('chkSettingsSound').checked = (typeof SFX !== 'undefined') ? !!SFX.on : true;
         document.getElementById('chkSettingsMusic').checked = (typeof SFX !== 'undefined') ? !!SFX.musicOn : true;
+        document.getElementById('chkSettingsCommentary').checked = (typeof SFX !== 'undefined') ? !!SFX.commentaryOn : true;
         document.getElementById('chkSettingsHaptic').checked = !!ctrlLayout.haptics;
 
         document.querySelectorAll('.editor-pad').forEach((pad) => {
@@ -8641,6 +8759,9 @@
       });
       document.getElementById('chkSettingsMusic')?.addEventListener('change', (e) => {
         if (typeof SFX !== 'undefined') SFX.setMusic(!!e.target.checked);
+      });
+      document.getElementById('chkSettingsCommentary')?.addEventListener('change', (e) => {
+        if (typeof SFX !== 'undefined') SFX.setCommentary(!!e.target.checked);
       });
       document.getElementById('chkSettingsHaptic')?.addEventListener('change', (e) => {
         ctrlLayout.haptics = !!e.target.checked;
