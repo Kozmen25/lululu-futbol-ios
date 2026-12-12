@@ -5010,17 +5010,19 @@
       },
       // Spiker: maç sırasında arkadan, tribün sesinin altında konuşan sunucu (www/audio/spiker-*.mp3)
       commentaryOn: SFX_PREF.get('lululu_commentary_on', true),
-      spiker: { clips: null, goal: null, son: null, buz: null, loading: null, timer: null, src: null, last: -1, lastEvent: 0 },
+      spiker: { clips: null, goal: null, son: null, buz: null, penalti: null, calim: null, loading: null, timer: null, src: null, last: -1, lastEvent: 0 },
       loadCommentary() {
         if (this.spiker.loading || !this.ctx) return this.spiker.loading;
         const files = ['audio/spiker-1.mp3', 'audio/spiker-2.mp3', 'audio/spiker-3.mp3', 'audio/spiker-4.mp3', 'audio/spiker-5.mp3', 'audio/spiker-6.mp3'];
         const load = (u) => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
           .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej))).catch(() => null);
-        this.spiker.loading = Promise.all([Promise.all(files.map(load)), load('audio/spiker-gol.mp3'), load('audio/spiker-son.mp3'), load('audio/spiker-buz.mp3')]).then(([clips, goal, son, buz]) => {
+        this.spiker.loading = Promise.all([Promise.all(files.map(load)), load('audio/spiker-gol.mp3'), load('audio/spiker-son.mp3'), load('audio/spiker-buz.mp3'), load('audio/spiker-penalti.mp3'), load('audio/spiker-calim.mp3')]).then(([clips, goal, son, buz, penalti, calim]) => {
           this.spiker.clips = clips.filter(Boolean);
           this.spiker.goal = goal;
           this.spiker.son = son;
           this.spiker.buz = buz;
+          this.spiker.penalti = penalti;
+          this.spiker.calim = calim;
         });
         return this.spiker.loading;
       },
@@ -5795,6 +5797,7 @@
           p.dashScored = true;
           if (match.stats) match.stats.dribbles[p.side]++;
           showCommentator(p.side === 0 ? '💨 MÜTHİŞ ÇALIM!' : '💨 RAKİP ÇALIMLA GEÇTİ!');
+          if (p.side === 0) SFX.commentEvent('calim');
           SFX.crowdPulse(0.18, 0.9); spawnSparks(p.x, p.y, '#e0f2fe', 10);
         }
       }
@@ -5819,6 +5822,7 @@
       match.goldenGoal = false;
       SFX.whistle(); SFX.crowdPulse(0.3, 1.6);
       showCommentator('⚽ PENALTILAR! KAZANAN BURADA BELLİ OLACAK!');
+      SFX.stopCommentary && SFX.stopCommentary(); setTimeout(() => SFX.commentEvent('penalti'), 700);
       [match.p1, match.p2].forEach(p => { p.r = p.baseR; p.giantTimer = 0; p.shrinkTimer = 0; p.freezeTimer = 0; p.turboTimer = 0; p.wallTimer = 0; p.celebRot = 0; p.dashTimer = 0; });
       setupPenKick();
     }
