@@ -64,4 +64,28 @@ unless g.files.any? { |f| f.path == 'PrivacyInfo.xcprivacy' }
 end`], { stdio: 'inherit' });
 } catch (e) { console.warn('PrivacyInfo hedefe eklenemedi (xcodeproj yok?):', e.message); }
 
-console.log('iOS ayarları (yatay, tam ekran, şifreleme muaf, PrivacyInfo, ikon, açılış ekranı, ses oturumu) eklendi.');
+// Game Center: yerel eklenti + kendi görünüm denetleyicisi (eklentiyi kaydeder)
+await copyFile('ios-template/LululuGameCenterPlugin.swift', 'ios/App/App/LululuGameCenterPlugin.swift');
+await copyFile('ios-template/MainViewController.swift', 'ios/App/App/MainViewController.swift');
+await copyFile('ios-template/App.entitlements', 'ios/App/App/App.entitlements');
+const storyboard = 'ios/App/App/Base.lproj/Main.storyboard';
+if (existsSync(storyboard)) {
+  let sb = await readFile(storyboard, 'utf8');
+  if (!sb.includes('customClass="MainViewController"')) {
+    sb = sb.replace(/customClass="CAPBridgeViewController" customModule="Capacitor"/, 'customClass="MainViewController" customModule="App" customModuleProvider="target"');
+    await writeFile(storyboard, sb);
+  }
+}
+execFileSync('ruby', ['-e', `require 'xcodeproj'
+pr = Xcodeproj::Project.open('ios/App/App.xcodeproj')
+t = pr.targets.find { |x| x.name == 'App' }
+g = pr.main_group.find_subpath('App', false)
+['LululuGameCenterPlugin.swift', 'MainViewController.swift'].each do |f|
+  next if g.files.any? { |x| x.path == f }
+  ref = g.new_reference(f)
+  t.source_build_phase.add_file_reference(ref)
+end
+g.new_reference('App.entitlements') unless g.files.any? { |x| x.path == 'App.entitlements' }
+pr.save`], { stdio: 'inherit' });
+
+console.log('iOS ayarları (yatay, tam ekran, şifreleme muaf, PrivacyInfo, ikon, açılış ekranı, ses oturumu, Game Center) eklendi.');
