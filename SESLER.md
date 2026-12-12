@@ -42,3 +42,4 @@ Pakette hiçbir ses dosyası (mp3/wav) yoktur; bu yüzden üçüncü taraf lisan
 - Üretim, Ömer'in genel ses deposunda yapılır: `Kozmen25/seslab-ses-fabrikasi`, istek dosyası `istekler/lululu-spiker.json`. Çıktılar `sesler/lululu-spiker/` altına düşer, buradan `www/audio/` içine kopyalanır.
 - Anahtar yalnızca o deponun gizli değişkeni `SESLAB_API_KEY` içindedir; koda yazılmaz.
 - Ses: SesLab klonu "selfmantrend", her satır tek üretim; baş/son sessizliği kırpılır, ses seviyesi eşitlenir (-16 LUFS).
+- 2026-12-12: 11 satır SesLab'da üretildi (selfmantrend, her satır tek üretim, 461 kredi). 128 kbps mono, -16 LUFS. Toplam yaklaşık 530 KB.
