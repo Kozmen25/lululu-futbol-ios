@@ -4542,14 +4542,14 @@
         this.on = !!v;
         SFX_PREF.set('lululu_sound_on', this.on);
         if (!this.on) { this.stopStadiumAmbience(); this.stopMusic(); this.stopCommentary(); }
-        else if (!document.getElementById('matchScreen').classList.contains('hidden')) { this.startStadiumAmbience(); this.startCommentary(); }
-        else if (hubIsVisible()) this.startMusic();
+        else if (!document.getElementById('matchScreen').classList.contains('hidden')) { this.startStadiumAmbience(); this.startCommentary(); this.startMusic('match'); }
+        else this.startMusic('hub');
         syncSoundUI();
       },
       setMusic(v) {
         this.musicOn = !!v;
         SFX_PREF.set('lululu_music_on', this.musicOn);
-        if (this.musicOn) { if (hubIsVisible()) this.startMusic(); } else this.stopMusic();
+        if (this.musicOn) this.startMusic(); else this.stopMusic();
         syncSoundUI();
       },
       play(freq, dur, type = 'sine', vol = 0.14, endFreq = null, delay = 0) {
@@ -4884,16 +4884,32 @@
           this.play(329.63, 0.8, 'triangle', 0.15, 290, 0.9);
         }
       },
-      // Menü müziği: kodla çalınan stadyum marşı (davul, alkış, bando, tribün tezahüratı). Yalnızca ana menüde, kısık sesle.
+      // Oyun müziği: kodla çalınan stadyum marşı (davul, alkış, bando, tribün tezahüratı).
+      // Menüde net duyulur, maçta tribün ve spikerin altında kısık devam eder.
       music: null,
-      startMusic() {
+      MUSIC_LEVEL: { hub: 0.34, match: 0.13 },
+      _musicMode: 'hub',
+      musicLevel() { return this.MUSIC_LEVEL[this._musicMode] || this.MUSIC_LEVEL.hub; },
+      setMusicMode(mode) {
+        this._musicMode = mode;
+        const m = this.music;
+        if (!m || !this.ctx) return;
+        try {
+          const t = this.ctx.currentTime;
+          m.bus.gain.cancelScheduledValues(t);
+          m.bus.gain.setValueAtTime(Math.max(0.0001, m.bus.gain.value), t);
+          m.bus.gain.linearRampToValueAtTime(this.musicLevel(), t + 0.8);
+        } catch (_) {}
+      },
+      startMusic(mode) {
+        if (mode) this.setMusicMode(mode);
         if (!this.on || !this.musicOn) return;
         this.unlock();
         if (!this.ctx || this.music) return;
         const ctx = this.ctx;
         const bus = ctx.createGain();
         bus.gain.setValueAtTime(0.0001, ctx.currentTime);
-        bus.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 1.5);
+        bus.gain.linearRampToValueAtTime(this.musicLevel(), ctx.currentTime + 1.2);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass'; lp.frequency.value = 5200;
         bus.connect(lp); lp.connect(this.dest());
@@ -4919,6 +4935,10 @@
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
           env(g, t, 0.55, 0.004, 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.3);
+          // telefon hoparlöründe de duyulsun: kısa, tok "tık" (alçak frekanslar küçük hoparlörde kaybolur)
+          const c = ctx.createOscillator(), cg = ctx.createGain();
+          c.type = 'triangle'; c.frequency.setValueAtTime(320, t); c.frequency.exponentialRampToValueAtTime(140, t + 0.05);
+          env(cg, t, 0.3, 0.002, 0.06); c.connect(cg); cg.connect(bus); c.start(t); c.stop(t + 0.1);
           // ayak vuruşu (stomp) gövdesi
           const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g2 = ctx.createGain();
           s.buffer = nb; f.type = 'lowpass'; f.frequency.value = 260;
@@ -4954,6 +4974,19 @@
             env(g, t, vol, 0.02, dur); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
           }));
         };
+        const lead = (fr, t, dur) => {
+          // bando düdüğü/klarnet benzeri ön melodi: küçük hoparlörde de net duyulur
+          const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(fr, t);
+          o2.type = 'triangle'; o2.frequency.setValueAtTime(fr * 1.003, t);
+          f.type = 'lowpass'; f.frequency.value = 2400; f.Q.value = 0.7;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.06, t + 0.025);
+          g.gain.setValueAtTime(0.05, t + dur * 0.75);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(f); o2.connect(f); f.connect(g); g.connect(bus);
+          o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+        };
         const crowd = (fr, t, dur) => {
           // "oo" sesli harfi: hafif kaydırılmış testere dalgaları + iki formant süzgeci = kalabalık tezahürat
           const g = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
@@ -4975,7 +5008,7 @@
           if (m.next < ctx.currentTime) m.next = ctx.currentTime + 0.05;
           while (m.next < ctx.currentTime + 0.35) {
             const i = m.idx % 32, ch = Math.floor(i / 8), s = i % 8, t = m.next;
-            const intro = m.idx < 32; // ilk 4 ölçü: sadece davul ve alkış, sonra herkes girer
+            const intro = m.idx < 8; // ilk ölçü: davul ve alkış, sonra herkes girer
             if (s === 0 || s === 4 || (s === 7 && ch === 3)) kick(t);
             if (s === 2 || s === 6) clap(t);
             hat(t, s % 2 ? 0.03 : 0.012);
@@ -4986,7 +5019,7 @@
               if (s === 6) bass(roots[ch] * 2, t, step * 1.6);
               if (s === 0) brass(chords[ch], t, step * 1.1, 0.022);
               if (s === 5) brass(chords[ch], t, step * 0.7, 0.018);
-              if (chant[i]) crowd(chant[i], t, step * 1.8);
+              if (chant[i]) { crowd(chant[i], t, step * 1.8); lead(chant[i] * 2, t, step * 1.6); }
             }
             m.idx++; m.next += step;
           }
@@ -5048,7 +5081,7 @@
             let k = Math.floor(Math.random() * clips.length);
             if (clips.length > 1 && k === this.spiker.last) k = (k + 1) % clips.length;
             this.spiker.last = k;
-            this.speak(clips[k], 0.32);
+            this.speak(clips[k], 0.55);
           }
           this.spiker.timer = setTimeout(tickFn, 5000 + Math.random() * 6000);
         };
@@ -5059,14 +5092,14 @@
         try { if (this.spiker.src) this.spiker.src.stop(); } catch (_) {}
         this.spiker.src = null;
       },
-      commentGoal() { this.spiker.lastEvent = performance.now(); this.speak(this.spiker.goal, 0.5); },
+      commentGoal() { this.spiker.lastEvent = performance.now(); this.speak(this.spiker.goal, 0.8); },
       // Olay anonsları: son saniyeler ve buz. Spiker konuşurken veya az önce konuştuysa araya girmez.
       commentEvent(kind) {
         const buf = this.spiker[kind];
         const now = performance.now();
         if (!buf || this.spiker.src || now - this.spiker.lastEvent < 2500) return;
         this.spiker.lastEvent = now;
-        this.speak(buf, 0.45);
+        this.speak(buf, 0.7);
       },
       setCommentary(v) {
         this.commentaryOn = !!v;
@@ -5101,8 +5134,20 @@
     // bu yüzden hepsini dinleriz; her dokunuşta bağlam askıdaysa yeniden açılır.
     const sfxGesture = () => {
       SFX.unlock();
-      if (hubIsVisible()) SFX.startMusic();
+      SFX.startMusic();
     };
+    // Oyun açılır açılmaz müzik: iOS uygulamasında (Capacitor) ses için dokunuş gerekmez, hemen başlat.
+    // Tarayıcı izin vermezse ilk dokunuşta sfxGesture yine başlatır.
+    const sfxAutoStart = () => {
+      try { SFX.unlock(); SFX.startMusic('hub'); } catch (_) {}
+      // Bağlam askıda açıldıysa birkaç kez daha dene (iOS bazen kısa bir gecikmeyle izin verir)
+      let tries = 0;
+      const again = setInterval(() => {
+        if (++tries > 10 || (SFX.ctx && SFX.ctx.state === 'running') || !SFX.on) { clearInterval(again); return; }
+        try { SFX.unlock(); } catch (_) {}
+      }, 400);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sfxAutoStart); else sfxAutoStart();
     ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev =>
       window.addEventListener(ev, sfxGesture, { capture: true, passive: true }));
 
@@ -5648,7 +5693,7 @@
         return;
       }
       SFX.unlock();
-      SFX.stopMusic();
+      SFX.setMusicMode('match');
       SFX.power();
       let stage = stageOverride || STAGES.find(s => s.id === profile.selectedStageId) || STAGES[0];
       if (stageOverride) profile.mode = '1P';
@@ -6135,7 +6180,7 @@
       document.getElementById('matchScreen').classList.remove('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('resultOverlay').classList.add('hidden');
-      SFX.stopMusic(); SFX.startStadiumAmbience(); SFX.startCommentary();
+      SFX.startMusic('match'); SFX.startStadiumAmbience(); SFX.startCommentary();
 
       const p1Char = CHARACTERS.find(c => c.id === p1Id);
       const p2Char = BOSS_CHARACTERS[p2Id] || CHARACTERS.find(c => c.id === p2Id);
@@ -6531,29 +6576,46 @@
     function computeBotCtrl(bot) {
       const b = match.ball, foe = match.p1;
       const k = 0.25 + 0.25 * Math.max(0, Math.min(1, (match.stage.botSkill - 0.8) / 0.42)); // 0.25 = ilk aşama, 0.50 = final boss
-      const ai = bot._ai || (bot._ai = { t: 0, targetX: bot.x, noise: 0, wantJump: false, kickDelay: 0 });
+      const ai = bot._ai || (bot._ai = { t: 0, targetX: bot.x, noise: 0, wantJump: false, kickDelay: 0, wait: 0 });
       const ctrl = { left: false, right: false, jump: false, lowKick: false, highKick: false };
       if (bot.freezeTimer > 0) return ctrl;
+      const ownGoalX = W - GOAL_W;
+      const standoff = b.r + bot.r + 6;                       // topun içine girme, arkasında dur
+      // Top rakibin ayağında mı: yakın, yerde ve yavaş
+      const foeHasBall = Math.abs(b.x - foe.x) < foe.r + b.r + 46 && b.y > GROUND_Y - 120 && Math.abs(b.vx) < 6;
+      if (foeHasBall) ai.wait++; else ai.wait = 0;
+      const patience = Math.round(95 - 70 * k);               // ilk aşama ~78 kare bekler, final boss ~60
 
       // Karar: her birkaç karede bir yenilenir (kolay botlar daha geç tepki verir)
       if (--ai.t <= 0) {
-        ai.t = Math.round(10 - 6 * k);
-        ai.noise = (Math.random() - 0.5) * (40 + 60 * (1 - k));
+        ai.t = Math.round(14 - 8 * k);
+        ai.noise = (Math.random() - 0.5) * (30 + 50 * (1 - k));
         const look = Math.round(8 + 18 * k);
         const pr = predictBall(look);
-        const ownGoalX = W - GOAL_W;
         const danger = b.vx > 2.5 && (b.x > W * 0.45 || b.x > bot.x - 80); // top kaleme doğru geliyor
         const behind = b.x > bot.x + 8;                        // top benimle kalem arasında
         let tx;
+        ai.mode = 'attack';
         if (behind) {
-          tx = Math.min(ownGoalX - bot.r, Math.max(b.x, pr.x) + b.r + bot.r * 0.8);                  // topun arkasına geç
+          ai.mode = 'recover';
+          tx = Math.min(ownGoalX - bot.r, Math.max(b.x, pr.x) + standoff + bot.r * 0.3);           // topun arkasına geç
           // Top yerde ve hemen önümdeyse üstünden atla, kendi kaleme itme
           if (bot.onGround && b.y > GROUND_Y - 110 && Math.abs(b.x - bot.x) < bot.r + b.r + 45 && Math.random() < 0.55 + 0.45 * k) ai.hop = true;
         }
-        else if (danger) tx = Math.min(ownGoalX - bot.r, pr.x + b.r + bot.r * 0.5);                // savun
+        else if (danger && b.vx < 8 && bot.x > b.x) { ai.mode = 'meet'; tx = Math.min(ownGoalX - bot.r, b.x + standoff + 8); } // yavaş gelen topu karşıla, önünden kaçma
+        else if (danger) { ai.mode = 'defend'; tx = Math.min(ownGoalX - bot.r, pr.x + standoff); }   // savun
+        else if (foeHasBall && ai.wait < patience) {
+          // Rakip topu sürüyor veya duruyor: üstüne koşma, önünde mevzi tut ve bekle
+          ai.mode = 'guard';
+          tx = Math.min(ownGoalX - bot.r - 20, Math.max(W * 0.5, b.x + 210 - 90 * k));
+        }
+        else if (foeHasBall) { ai.mode = 'challenge'; tx = b.x + standoff; }                       // sabır bitti: topa uzan, rakibi itme
         else if (Math.random() < 0.18 * (1 - k)) tx = W * 0.62;                                       // kolay bot ara sıra geri çekilir
-        else tx = pr.x + b.r + bot.r * 0.45;                                                        // topa saldır
-        ai.targetX = tx + ai.noise;
+        else tx = pr.x + standoff;                                                                   // boştaki topa git, arkasında dur
+        // Rakibin içine yürüme: aramızda top yoksa rakibe en fazla gövde mesafesi kadar yaklaş
+        const foeGap = foe.r + bot.r + 18;
+        if (foe.x < bot.x && tx < foe.x + foeGap && !(b.x > foe.x && b.x < bot.x)) tx = foe.x + foeGap;
+        ai.targetX = Math.min(ownGoalX - bot.r * 0.6, tx + (ai.mode === 'guard' ? ai.noise * 0.5 : ai.noise * 0.6));
         // Zıplama: top başımın üstüne düşecekse veya kaleme yüksek top geliyorsa
         const overhead = Math.abs(pr.x - bot.x) < 55 + 25 * k && pr.y < bot.y - 30 && b.y < bot.y - 40;
         const highShot = danger && b.y < GROUND_Y - 120 && Math.abs(b.x - bot.x) < 170;
@@ -6561,22 +6623,28 @@
       }
 
       const tx = ai.targetX;
-      if (bot.x > tx + 14) ctrl.left = true;
-      else if (bot.x < tx - 14) ctrl.right = true;
+      const dead = ai.mode === 'guard' ? 22 : 12;
+      if (bot.x > tx + dead) ctrl.left = true;
+      else if (bot.x < tx - dead) ctrl.right = true;
+      // Topun içine yürüme: önümdeki yerdeki topa gövdeyle dayanma, vuruş mesafesinde dur
+      if (ctrl.left && b.x < bot.x && bot.x - b.x < standoff - 2 && b.y > GROUND_Y - 90 && bot.onGround) ctrl.left = false;
       // Top arkamda ve dibimdeyse yerden koşarak itme (kendi kaleme gider): ya üstünden atla ya bekle
       if (ctrl.right && b.x > bot.x && Math.abs(b.x - bot.x) < bot.r + b.r + 20 && b.y > bot.y - bot.r && bot.onGround && !ai.hop) ctrl.right = false;
       if (ai.wantJump || ai.hop) { ctrl.jump = true; ai.wantJump = false; ai.hop = false; }
 
-      // Vuruş: top önümdeyse. Rakip yakındaysa aşırt, yol açıksa sert şut.
+      // Vuruş: top önümdeyse. Rakip topa yapışıksa ancak sabrım bittiğinde vur.
       const dist = Math.hypot(b.x - bot.x, b.y - bot.y);
-      if (dist < 100 && b.x < bot.x + 14 && bot.kickCd <= 0) {
+      const mayKick = ai.mode !== 'guard';
+      if (mayKick && dist < 100 && b.x < bot.x + 14 && bot.kickCd <= 0) {
         if (ai.kickDelay > 0) ai.kickDelay--;
-        else if (Math.random() < 0.45 + 0.4 * k) {
-          const foeBlocks = foe.x < bot.x && bot.x - foe.x < 190 && Math.abs(foe.y - bot.y) < 60;
+        else if (Math.random() < 0.4 + 0.4 * k) {
+          // Rakip topla kale arasında duruyorsa yerden vurma (rakibe çarpıp geri gelir): üstünden aşırt
+          const foeBlocks = foe.x < b.x && b.x - foe.x < 300 && Math.abs(foe.y - bot.y) < 60;
           if (foeBlocks && Math.random() < 0.5 + 0.4 * k) ctrl.highKick = true;
           else if (b.y < bot.y - 50 && Math.random() < 0.6) ctrl.highKick = true;
           else ctrl.lowKick = true;
-        } else ai.kickDelay = Math.round(6 * (1 - k));
+          if (ai.mode === 'challenge') ai.wait = 0;
+        } else ai.kickDelay = Math.round(8 * (1 - k));
       }
       // Çalım: top önümde, rakip topun hemen önündeyse ara sıra çalımla geçmeyi dene
       if (!ctrl.lowKick && !ctrl.highKick && bot.onGround && bot.dashCd <= 0 && b.x < bot.x && bot.x - b.x < bot.r + b.r + 28 && b.y > GROUND_Y - 100
@@ -6629,9 +6697,18 @@
         if (b.carrier && b.carrier !== p) return; // çalımda top ayakta: rakibe çarpmaz
         const dx = b.x - p.x, dy = b.y - (p.y - 6), dist = Math.hypot(dx, dy), minDist = b.r + p.r;
         if (dist > 0 && dist < minDist) {
-          const nx = dx / dist, ny = dy / dist;
+          let nx = dx / dist, ny = dy / dist;
           b.x = p.x + nx * minDist; b.y = (p.y - 6) + ny * minDist;
-          const spd = Math.max(9.6, Math.hypot(b.vx - p.vx, b.vy - p.vy) * 0.92);
+          // Top yere gömülmesin: oyuncu topun üstüne bastığında top yana kayar, ayağın altında sıkışmaz
+          if (b.y + b.r > GROUND_Y) {
+            b.y = GROUND_Y - b.r;
+            const ddy = b.y - (p.y - 6), side = dx >= 0 ? 1 : -1;
+            b.x = p.x + side * Math.sqrt(Math.max(0, minDist * minDist - ddy * ddy)) + side;
+            nx = side * 0.94; ny = -0.34;
+          }
+          // Duran oyuncu topu duvar gibi geri fırlatmasın: hareketsizken top yumuşak sekip önüne düşer
+          const still = Math.abs(p.vx) < 1.5 && Math.abs(p.vy) < 1.5 && p.dashTimer <= 0;
+          const spd = still ? Math.min(8, Math.max(4, Math.hypot(b.vx, b.vy) * 0.45)) : Math.max(9.6, Math.hypot(b.vx - p.vx, b.vy - p.vy) * 0.92);
           b.vx = nx * spd + p.vx * 0.7; b.vy = ny * spd + p.vy * 0.5 - 2.8;
           const cap = b.fireTimer > 0 ? 22 : 19, cur = Math.hypot(b.vx, b.vy);
           if (cur > cap) { b.vx = (b.vx / cur) * cap; b.vy = (b.vy / cur) * cap; }
@@ -6641,6 +6718,12 @@
         }
       });
 
+      // İki oyuncunun arasında sıkışan top: yerinde titremesin, yukarı fırlasın
+      if (!b.carrier && b.y + b.r >= GROUND_Y - 2) {
+        const t1 = Math.hypot(b.x - match.p1.x, b.y - (match.p1.y - 6)) < b.r + match.p1.r + 2;
+        const t2 = Math.hypot(b.x - match.p2.x, b.y - (match.p2.y - 6)) < b.r + match.p2.r + 2;
+        if (t1 && t2) { b.vy = -12; b.y = GROUND_Y - b.r - 4; b.vx *= 0.3; }
+      }
       const dx = match.p2.x - match.p1.x, dy = match.p2.y - match.p1.y, pd = Math.hypot(dx, dy), minP = match.p1.r + match.p2.r - 8;
       if (pd > 0 && pd < minP && !(match.p1.dashTimer > 0 || match.p2.dashTimer > 0)) { const ov = (minP - pd) / 2; match.p1.x -= (dx / pd) * ov; match.p2.x += (dx / pd) * ov; }
 
@@ -8100,7 +8183,7 @@
       const hub = document.getElementById('hubScreen');
       hub.classList.remove('hidden', 'screen-enter'); void hub.offsetWidth; hub.classList.add('screen-enter');
       renderHub();
-      SFX.startMusic();
+      SFX.startMusic('hub');
     }
 
     const STADIUM_META = {
