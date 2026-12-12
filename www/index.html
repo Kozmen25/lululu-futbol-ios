@@ -5700,7 +5700,8 @@
         lastTs: performance.now(),
         tenSecWarned: false,
         goldenGoal: false,
-        slowMoFrames: 0
+        slowMoFrames: 0,
+        stats: { shots: [0, 0], volleys: [0, 0], powers: [0, 0], poss: [0, 0], last: -1 }
       };
 
       if (profile.mode === '1P' && !profile.tutorialDone) startTutorial(); else hideTutorialCoach();
@@ -5810,6 +5811,7 @@
       if (!pw || pw.cdLeft > 0) return;
       pw.cdLeft = pw.cd;
       profile.powersUsed = (profile.powersUsed || 0) + 1;
+      if (match.stats) match.stats.powers[0]++;
       applyPowerEffect(pw.id, match.p1, match.p2);
     }
 
@@ -5941,12 +5943,21 @@
       const shoeX = p.x + p.facing * (p.r + 12);
       const shoeY = p.y + p.r * 0.45;
       if (Math.hypot(b.x - shoeX, b.y - shoeY) < b.r + 48) {
-        const shootMult = 0.88 + (p.stats.shoot / 100) * 0.34;
+        const side = p === match.p1 ? 0 : 1;
+        const volley = !p.onGround && b.y < GROUND_Y - 110;
+        if (match.stats) { match.stats.shots[side]++; match.stats.last = side; if (volley) match.stats.volleys[side]++; }
+        const shootMult = (0.88 + (p.stats.shoot / 100) * 0.34) * (volley ? 1.22 : 1);
         if (type === 'low') { SFX.kickLow(); match.shake = Math.max(match.shake, 6); spawnBurst(b.x, b.y, '#fde047', 10); spawnSparks(b.x, b.y, '#fde047', 8); haptic(14); b.vx = p.facing * 19.5 * shootMult; b.vy = -4.4 - (p.onGround ? 0 : 1.8); }
         else { SFX.kickHigh(); match.shake = Math.max(match.shake, 7); spawnBurst(b.x, b.y, '#38bdf8', 12); spawnSparks(b.x, b.y, '#7dd3fc', 8); haptic(16); b.vx = p.facing * 12.2 * shootMult; b.vy = -16.2 * shootMult; if (Math.random() < 0.35) showCommentator('MÜTHİŞ BİR AŞIRTMA!'); }
         b.fireTimer = 0;
         spawnBurst(b.x, b.y, '#ffe24a', 10);
         match.shake = Math.max(match.shake, 4);
+        // VOLE: havadayken havadaki topa vurmak daha sert ve alevli bir şut çıkarır
+        if (volley) {
+          b.fireTimer = 26; match.shake = Math.max(match.shake, 10); haptic(22);
+          spawnSparks(b.x, b.y, '#ff7b00', 14); spawnBurst(b.x, b.y, '#ff7b00', 16);
+          showCommentator(type === 'high' ? 'RÖVEŞATA!' : 'MÜKEMMEL VOLE!');
+        }
       }
     }
 
@@ -6003,19 +6014,70 @@
       if (p.x > maxX) { p.x = maxX; p.vx = 0; }
     }
 
-    function computeBotCtrl(bot) {
+    // Top nereye düşecek: kısa bir ileri simülasyon (yerçekimi, sürtünme, sekme)
+    function predictBall(frames) {
       const b = match.ball;
-      let targetX = b.x + 30;
-      if (b.x < W * 0.34) targetX = W * 0.62;
-      if (b.x > bot.x - 10) targetX = Math.min(W - GOAL_W - 20, b.x + 26);
-
+      let x = b.x, y = b.y, vx = b.vx, vy = b.vy;
+      const fr = match.stadium.friction, bo = match.stadium.bounce;
+      for (let i = 0; i < frames; i++) {
+        vy += 0.66; if (vy > 24) vy = 24; x += vx; y += vy; vx *= fr;
+        if (y + b.r >= GROUND_Y) { y = GROUND_Y - b.r; vy = -vy * bo; }
+        if (x < GOAL_W + b.r) { x = GOAL_W + b.r; vx = Math.abs(vx) * 0.8; }
+        if (x > W - GOAL_W - b.r) { x = W - GOAL_W - b.r; vx = -Math.abs(vx) * 0.8; }
+      }
+      return { x, y };
+    }
+    // Bot: aşama zorluğuna göre tepki süresi, isabet ve öngörü değişir.
+    // Bot sağdaki kaleyi korur, soldaki kaleye atar (yüzü her zaman sola dönük).
+    function computeBotCtrl(bot) {
+      const b = match.ball, foe = match.p1;
+      const k = 0.25 + 0.25 * Math.max(0, Math.min(1, (match.stage.botSkill - 0.8) / 0.42)); // 0.25 = ilk aşama, 0.50 = final boss
+      const ai = bot._ai || (bot._ai = { t: 0, targetX: bot.x, noise: 0, wantJump: false, kickDelay: 0 });
       const ctrl = { left: false, right: false, jump: false, lowKick: false, highKick: false };
-      if (bot.x > targetX + 18) ctrl.left = true;
-      else if (bot.x < targetX - 18) ctrl.right = true;
+      if (bot.freezeTimer > 0) return ctrl;
+
+      // Karar: her birkaç karede bir yenilenir (kolay botlar daha geç tepki verir)
+      if (--ai.t <= 0) {
+        ai.t = Math.round(10 - 6 * k);
+        ai.noise = (Math.random() - 0.5) * (40 + 60 * (1 - k));
+        const look = Math.round(8 + 18 * k);
+        const pr = predictBall(look);
+        const ownGoalX = W - GOAL_W;
+        const danger = b.vx > 2.5 && (b.x > W * 0.45 || b.x > bot.x - 80); // top kaleme doğru geliyor
+        const behind = b.x > bot.x + 8;                        // top benimle kalem arasında
+        let tx;
+        if (behind) {
+          tx = Math.min(ownGoalX - bot.r, Math.max(b.x, pr.x) + b.r + bot.r * 0.8);                  // topun arkasına geç
+          // Top yerde ve hemen önümdeyse üstünden atla, kendi kaleme itme
+          if (bot.onGround && b.y > GROUND_Y - 110 && Math.abs(b.x - bot.x) < bot.r + b.r + 45 && Math.random() < 0.55 + 0.45 * k) ai.hop = true;
+        }
+        else if (danger) tx = Math.min(ownGoalX - bot.r, pr.x + b.r + bot.r * 0.5);                // savun
+        else if (Math.random() < 0.18 * (1 - k)) tx = W * 0.62;                                       // kolay bot ara sıra geri çekilir
+        else tx = pr.x + b.r + bot.r * 0.45;                                                        // topa saldır
+        ai.targetX = tx + ai.noise;
+        // Zıplama: top başımın üstüne düşecekse veya kaleme yüksek top geliyorsa
+        const overhead = Math.abs(pr.x - bot.x) < 55 + 25 * k && pr.y < bot.y - 30 && b.y < bot.y - 40;
+        const highShot = danger && b.y < GROUND_Y - 120 && Math.abs(b.x - bot.x) < 170;
+        ai.wantJump = bot.onGround && (overhead || highShot) && Math.random() < 0.25 + 0.55 * k;
+      }
+
+      const tx = ai.targetX;
+      if (bot.x > tx + 14) ctrl.left = true;
+      else if (bot.x < tx - 14) ctrl.right = true;
+      // Top arkamda ve dibimdeyse yerden koşarak itme (kendi kaleme gider): ya üstünden atla ya bekle
+      if (ctrl.right && b.x > bot.x && Math.abs(b.x - bot.x) < bot.r + b.r + 20 && b.y > bot.y - bot.r && bot.onGround && !ai.hop) ctrl.right = false;
+      if (ai.wantJump || ai.hop) { ctrl.jump = true; ai.wantJump = false; ai.hop = false; }
+
+      // Vuruş: top önümdeyse. Rakip yakındaysa aşırt, yol açıksa sert şut.
       const dist = Math.hypot(b.x - bot.x, b.y - bot.y);
-      if (dist < 120 && b.y < bot.y - 22 && bot.onGround && Math.random() < 0.22 * match.stage.botSkill) ctrl.jump = true;
-      if (dist < 95 && b.x < bot.x + 12 && bot.kickCd <= 0) {
-        if (Math.random() < 0.45) ctrl.highKick = true; else ctrl.lowKick = true;
+      if (dist < 100 && b.x < bot.x + 14 && bot.kickCd <= 0) {
+        if (ai.kickDelay > 0) ai.kickDelay--;
+        else if (Math.random() < 0.45 + 0.4 * k) {
+          const foeBlocks = foe.x < bot.x && bot.x - foe.x < 190 && Math.abs(foe.y - bot.y) < 60;
+          if (foeBlocks && Math.random() < 0.5 + 0.4 * k) ctrl.highKick = true;
+          else if (b.y < bot.y - 50 && Math.random() < 0.6) ctrl.highKick = true;
+          else ctrl.lowKick = true;
+        } else ai.kickDelay = Math.round(6 * (1 - k));
       }
       return ctrl;
     }
@@ -6072,6 +6134,7 @@
           if (cur > cap) { b.vx = (b.vx / cur) * cap; b.vy = (b.vy / cur) * cap; }
           spawnActionFx('hitRing', b.x, b.y, 1, '#ffe24a');
           SFX.bounce();
+          if (match.stats) match.stats.last = p === match.p1 ? 0 : 1;
         }
       });
 
@@ -6273,6 +6336,28 @@
           <span class="text-[#ffe24a] font-black">${v}</span>
         </div>
       `).join('') + (stageUnlockMsg ? `<div class="pt-1 text-center text-[#4ade80] font-black">${stageUnlockMsg}</div>` : '');
+      // Maç istatistikleri: şut, vole, topla oynama, süper güç
+      const st = match.stats;
+      if (st) {
+        const pt = st.poss[0] + st.poss[1];
+        const pos0 = pt ? Math.round(st.poss[0] * 100 / pt) : 50;
+        const statRow = (label, a, b2, pa) => `
+          <div class="grid grid-cols-[2.2rem_1fr_2.2rem] items-center gap-2">
+            <span class="text-right font-black text-sky-300">${a}</span>
+            <div><div class="text-center text-[10px] font-bold text-sky-100">${label}</div>
+              <div class="h-1.5 rounded-full bg-rose-400/70 overflow-hidden"><div class="h-full bg-sky-400" style="width:${pa}%"></div></div></div>
+            <span class="font-black text-rose-300">${b2}</span>
+          </div>`;
+        const share = (a, b2) => (a + b2) ? Math.round(a * 100 / (a + b2)) : 50;
+        document.getElementById('resBreakdown').insertAdjacentHTML('afterbegin', `
+          <div class="mb-2 pb-2 border-b border-white/15 space-y-1">
+            <div class="text-center text-[11px] font-black text-[#ffe24a] tracking-wide">📊 MAÇ İSTATİSTİKLERİ</div>
+            ${statRow('Topla Oynama', '%' + pos0, '%' + (100 - pos0), pos0)}
+            ${statRow('Şut', st.shots[0], st.shots[1], share(st.shots[0], st.shots[1]))}
+            ${statRow('Vole / Röveşata', st.volleys[0], st.volleys[1], share(st.volleys[0], st.volleys[1]))}
+            ${statRow('Süper Güç', st.powers[0], st.powers[1], share(st.powers[0], st.powers[1]))}
+          </div>`);
+      }
 
       const again = document.getElementById('btnPlayAgain');
       if (again) again.textContent = nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene');
@@ -7284,6 +7369,7 @@
             match.botPowerCd = match.stage.finalBoss ? (9 + Math.random() * 5) : (16 + Math.random() * 10);
             const botPool = ['freeze', 'fireBall', 'giant', 'miniGoal'];
             applyPowerEffect(botPool[Math.floor(Math.random() * botPool.length)], match.p2, match.p1);
+            if (match.stats) match.stats.powers[1]++;
           }
         }
         const p1Ctrl = { left: input.left, right: input.right, jump: input.jump, lowKick: input.lowKick, highKick: input.highKick };
@@ -7293,6 +7379,7 @@
         updateBallPhysics();
 
         if (match.tutorial) stepTutorial(); else match.timeLeft -= dt;
+        if (match.stats && match.stats.last >= 0 && !match.tutorial) match.stats.poss[match.stats.last]++;
         const secLeft = Math.ceil(match.timeLeft);
         if (!match.goldenGoal && secLeft > 0 && secLeft <= 5 && secLeft !== match.lastTickSec) { match.lastTickSec = secLeft; SFX.tick(); }
         if (match.timeLeft <= 10 && !match.tenSecWarned) { match.tenSecWarned = true; showCommentator('SON 10 SANİYE!'); SFX.commentEvent('son'); }
@@ -7411,7 +7498,12 @@
     }, { passive: false });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => matchScreenEl.addEventListener(ev, e => TouchPad.release(e.pointerId)));
     window.addEventListener('blur', () => TouchPad.clear());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) TouchPad.clear(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      TouchPad.clear();
+      // Telefon çalınca veya uygulama arka plana geçince maç kendiliğinden duraklar
+      if (match && match.phase === 'playing' && !match.tutorial) togglePause();
+    });
     // Tuşların varsayılan dokunma davranışları (uzun basınca menü, çift dokunma yakınlaştırma) kapalı
     document.querySelectorAll('#matchScreen .ctrl-pad').forEach(btn => {
       btn.addEventListener('contextmenu', e => e.preventDefault());
