@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
@@ -27,4 +27,41 @@ await copyFile('ios-template/PrivacyInfo.xcprivacy', 'ios/App/App/PrivacyInfo.xc
 const icons = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
 await mkdir(icons, { recursive: true });
 await copyFile('resources/icon-1024.png', `${icons}/AppIcon-512@2x.png`);
-console.log('iOS ayarları (yatay, tam ekran, şifreleme muaf, PrivacyInfo, ikon) eklendi.');
+
+// Açılış ekranı: Capacitor'ın varsayılan (mavi X) görseli yerine oyunun kendi görseli
+const splash = 'ios/App/App/Assets.xcassets/Splash.imageset';
+if (existsSync(splash)) {
+  for (const f of await readdir(splash)) {
+    if (f.endsWith('.png')) await copyFile('resources/splash-2732.png', `${splash}/${f}`);
+  }
+}
+
+// Ses: oyunun sesi telefonun yan sessiz düğmesi açıkken de duyulsun (WKWebView varsayılanı "ambient" → sessiz).
+// .mixWithOthers: kullanıcının çaldığı müzik kesilmez.
+const appDelegate = 'ios/App/App/AppDelegate.swift';
+if (existsSync(appDelegate)) {
+  let src = await readFile(appDelegate, 'utf8');
+  if (!src.includes('AVAudioSession')) {
+    src = src.replace('import UIKit', 'import UIKit\nimport AVFoundation');
+    src = src.replace(
+      /(didFinishLaunchingWithOptions[^{]*\{)/,
+      `$1\n        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])\n        try? AVAudioSession.sharedInstance().setActive(true)`
+    );
+    await writeFile(appDelegate, src);
+  }
+}
+
+// PrivacyInfo.xcprivacy dosyasını uygulama hedefine (Copy Bundle Resources) ekle
+try {
+  execFileSync('ruby', ['-e', `require 'xcodeproj'
+pr = Xcodeproj::Project.open('ios/App/App.xcodeproj')
+t = pr.targets.find { |x| x.name == 'App' }
+g = pr.main_group.find_subpath('App', false)
+unless g.files.any? { |f| f.path == 'PrivacyInfo.xcprivacy' }
+  ref = g.new_reference('PrivacyInfo.xcprivacy')
+  t.resources_build_phase.add_file_reference(ref)
+  pr.save
+end`], { stdio: 'inherit' });
+} catch (e) { console.warn('PrivacyInfo hedefe eklenemedi (xcodeproj yok?):', e.message); }
+
+console.log('iOS ayarları (yatay, tam ekran, şifreleme muaf, PrivacyInfo, ikon, açılış ekranı, ses oturumu) eklendi.');
