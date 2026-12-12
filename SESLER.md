@@ -34,11 +34,11 @@ Pakette hiçbir ses dosyası (mp3/wav) yoktur; bu yüzden üçüncü taraf lisan
 ## Spiker ses dosyaları
 - Spiker, `www/audio/spiker-1.mp3` … `spiker-6.mp3`, `spiker-gol.mp3`, `spiker-son.mp3` (son 10 saniye) ve `spiker-buz.mp3` (rakip donunca) dosyalarını çalar. Dosya yoksa kod sessizce atlar, oyun etkilenmez.
 - Olay anonsları (`SFX.commentEvent('son' | 'buz')`) spiker konuşurken araya girmez ve en az 2,5 saniye arayla çalar.
-- 2026-12-12: Dokuz cümlelik kayıt tek seferde ElevenLabs'te üretildi (ses: selfmantrend, model eleven_v4, akış jkY4BrMBW8T1Lr4zaJxf). Kesim zamanları (saniye): spiker-1 0.04–1.40, spiker-2 1.86–4.20, spiker-3 4.68–7.12, spiker-4 7.64–9.58, spiker-5 10.04–11.86, spiker-6 12.06–13.86, spiker-gol 13.97–17.56, spiker-son 17.72–19.88, spiker-buz 20.30–22.24. Kesimde ses seviyesi eşitlenir (loudnorm -16 LUFS), 96 kbps mono mp3 yapılır.
+- 2026-12-12: ElevenLabs denemesi oyuna eklenmedi; spiker sesleri SesLab ile üretilecek (aşağıya bak).
 - Kaynak: oyun sahibinin kendi ElevenLabs ses klonu ("selfmantrend"), sahibinin ücretli ElevenLabs Creator planıyla üretildi (ticari kullanım dahil). Başka bir kaynaktan ses eklenmez.
 
 ## Spiker sesleri nasıl üretilir (SesLab)
 - Satırlar: `tools/spiker/lines.json` (her satır ayrı dosya: spiker-1..6, gol, son, buz, penalti, calim).
-- Üretim GitHub Actions'ta çalışır (`.github/workflows/spiker-sesleri.yml`): `oyun-iyilestirme` dalında `tools/spiker/calistir.txt` değişince tetiklenir.
-- Anahtar yalnızca repo gizli değişkeni `SESLAB_API_KEY` içindedir; koda yazılmaz.
-- Ses: SesLab klonu "selfmantrend", her satır tek üretim. Çıktılar baş/son sessizliği kırpılıp ses seviyesi eşitlenerek `www/audio/` içine yazılır.
+- Üretim, Ömer'in genel ses deposunda yapılır: `Kozmen25/seslab-ses-fabrikasi`, istek dosyası `istekler/lululu-spiker.json`. Çıktılar `sesler/lululu-spiker/` altına düşer, buradan `www/audio/` içine kopyalanır.
+- Anahtar yalnızca o deponun gizli değişkeni `SESLAB_API_KEY` içindedir; koda yazılmaz.
+- Ses: SesLab klonu "selfmantrend", her satır tek üretim; baş/son sessizliği kırpılır, ses seviyesi eşitlenir (-16 LUFS).
