@@ -9,5 +9,16 @@
   {"file": "spiker-son.mp3", "text": "Son saniyeler! Her şey olabilir!"},
   {"file": "spiker-buz.mp3", "text": "Buz gibi dondu! Rakip yerinden kıpırdayamıyor!"},
   {"file": "spiker-penalti.mp3", "text": "Ve penaltılar! Kazanan burada belli olacak!"},
-  {"file": "spiker-calim.mp3", "text": "Müthiş çalım! Rakibini ipe dizdi!"}
+  {"file": "spiker-calim.mp3", "text": "Müthiş çalım! Rakibini ipe dizdi!"},
+  {"file": "spiker-giris.mp3", "text": "Stadyum tıklım tıklım, iki takım da sahada! Büyük maç başlamak üzere!"},
+  {"file": "spiker-uc.mp3", "text": "Üç!"},
+  {"file": "spiker-iki.mp3", "text": "İki!"},
+  {"file": "spiker-bir.mp3", "text": "Bir!"},
+  {"file": "spiker-sut.mp3", "text": "Ve şut çekiyor!"},
+  {"file": "spiker-asirtma.mp3", "text": "Aşırtma deniyor!"},
+  {"file": "spiker-direk.mp3", "text": "Direkten döndü! Tribünler ellerini başına koydu!"},
+  {"file": "spiker-kurtaris.mp3", "text": "Müthiş savunma! Topu tehlikeden uzaklaştırdı!"},
+  {"file": "spiker-kafa.mp3", "text": "Kafayla vurdu!"},
+  {"file": "spiker-super.mp3", "text": "Süper güç devrede! Bakalım ne olacak!"},
+  {"file": "spiker-bitti.mp3", "text": "Ve hakem son düdüğü çalıyor! Maç bitti!"}
 ]
