@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#4c1d95" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a0b38" />
   <meta name="color-scheme" content="light dark" />
@@ -4542,7 +4542,7 @@
         this.on = !!v;
         SFX_PREF.set('lululu_sound_on', this.on);
         if (!this.on) { this.stopStadiumAmbience(); this.stopMusic(); this.stopCommentary(); }
-        else if (!document.getElementById('matchScreen').classList.contains('hidden')) { this.startStadiumAmbience(); this.startCommentary(); this.startMusic('match'); }
+        else if (!document.getElementById('matchScreen').classList.contains('hidden')) { this.startStadiumAmbience(); this.startCommentary(); }
         else this.startMusic('hub');
         syncSoundUI();
       },
@@ -4599,6 +4599,15 @@
         this.unlock();
         if (!this.ctx || this.ambNodes) return;
         try {
+          if (this.crowdBufs && this.crowdBufs.amb) {
+            const src = this.ctx.createBufferSource(); src.buffer = this.crowdBufs.amb; src.loop = true;
+            const masterGain = this.ctx.createGain();
+            masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+            masterGain.gain.linearRampToValueAtTime(this.ambBase(true), this.ctx.currentTime + 1.2);
+            src.connect(masterGain); masterGain.connect(this.dest()); src.start();
+            this.ambNodes = { src, lfo: null, masterGain, real: true };
+            return;
+          }
           const sr = this.ctx.sampleRate;
           const len = sr * 3;
           const buf = this.ctx.createBuffer(1, len, sr);
@@ -4627,7 +4636,7 @@
 
           const masterGain = this.ctx.createGain();
           masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-          masterGain.gain.linearRampToValueAtTime(0.085, this.ctx.currentTime + 0.8);
+          masterGain.gain.linearRampToValueAtTime(this.ambBase(false), this.ctx.currentTime + 0.8);
 
           // Gentle rhythmic stadium chant swell LFO
           const lfo = this.ctx.createOscillator();
@@ -4654,21 +4663,65 @@
             masterGain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.25);
           }
           setTimeout(() => {
-            try { src.stop(); lfo.stop(); } catch (_) {}
+            try { src.stop(); if (lfo) lfo.stop(); } catch (_) {}
           }, 280);
         } catch (_) {}
         this.ambNodes = null;
       },
+      // Tribün taban seviyesi: gerçek kayıtta daha yüksek, sentezde daha alçak
+      ambBase(real) { return real ? 0.34 : 0.085; },
       crowdPulse(boost = 0.22, dur = 1.1) {
         if (!this.on || !this.ctx || !this.ambNodes) return;
         try {
+          const real = !!this.ambNodes.real, base = this.ambBase(real);
+          const peak = real ? Math.min(1, base * (boost / 0.085) * 0.55) : boost;
           const t = this.ctx.currentTime;
           const g = this.ambNodes.masterGain.gain;
           g.cancelScheduledValues(t);
-          g.setValueAtTime(Math.max(0.085, g.value), t);
-          g.linearRampToValueAtTime(boost, t + 0.12);
-          g.exponentialRampToValueAtTime(0.085, t + dur);
+          g.setValueAtTime(Math.max(base, g.value), t);
+          g.linearRampToValueAtTime(peak, t + 0.12);
+          g.exponentialRampToValueAtTime(base, t + dur);
         } catch (_) {}
+      },
+      // Tribünün yavaşça yükselmesi (maç öncesi giriş)
+      crowdSwell(peak = 0.26, rise = 1.6, hold = 0.6, fall = 1.4) {
+        if (!this.on || !this.ctx || !this.ambNodes) return;
+        try {
+          const real = !!this.ambNodes.real, base = this.ambBase(real);
+          const top = real ? Math.min(1, base * 2.2) : peak;
+          const t = this.ctx.currentTime, g = this.ambNodes.masterGain.gain;
+          g.cancelScheduledValues(t);
+          g.setValueAtTime(Math.max(0.001, g.value), t);
+          g.linearRampToValueAtTime(top, t + rise);
+          g.setValueAtTime(top, t + rise + hold);
+          g.exponentialRampToValueAtTime(base, t + rise + hold + fall);
+        } catch (_) {}
+      },
+      // "Ooo!" : kaçan pozisyonda tribünün hayıflanması (gerçek kayıt yoksa sentez)
+      crowdOoh() {
+        if (!this.on) return;
+        this.unlock();
+        if (!this.ctx) return;
+        this.crowdPulse(0.2, 1.3);
+        if (this.playCrowd('ooh', 0.7)) return;
+        try {
+          const ctx = this.ctx, t = ctx.currentTime, dur = 1.3;
+          const n = ctx.createBufferSource(); n.buffer = this.noiseBuffer(); n.loop = true;
+          const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6;
+          f1.frequency.setValueAtTime(520, t); f1.frequency.exponentialRampToValueAtTime(330, t + dur);
+          const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 5;
+          f2.frequency.setValueAtTime(900, t); f2.frequency.exponentialRampToValueAtTime(640, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.18); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          n.connect(f1); n.connect(f2); f1.connect(g); f2.connect(g); g.connect(this.dest());
+          n.start(t); n.stop(t + dur + 0.05);
+        } catch (_) {}
+      },
+      // Şut / tehlikeli atakta tribün coşkusu
+      crowdCheer(level = 1) {
+        if (!this.on) return;
+        this.crowdPulse(0.16 + 0.08 * level, 0.9 + 0.5 * level);
+        if (level >= 1 && this.playCrowd('cheer', 0.45 * level)) return;
       },
       whistle(mode = 'kickoff') {
         if (!this.on) return;
@@ -4859,6 +4912,34 @@
       },
       // 3-2-1 geri sayım bipi (1'de daha tiz)
       countBeep(n) { if (n > 0) this.play(n === 1 ? 990 : 740, 0.14, 'square', 0.08); },
+      // Maç girişi: tribün yükselir, spiker takdim eder. Girişin kaç kare süreceğini döndürür.
+      matchIntro() {
+        this.startStadiumAmbience();
+        this.crowdSwell();
+        this.playCrowd('intro', 0.6);
+        const g = this.spiker.giris;
+        if (g && this.on && this.commentaryOn) {
+          this.spiker.lastEvent = performance.now();
+          this.speak(g, 0.85);
+          return Math.min(330, Math.max(120, Math.ceil(g.duration * 60) + 18));
+        }
+        return 120;
+      },
+      // Geri sayım: sesli "Üç, iki, bir" (varsa), yoksa bip. Tribün her sayıda biraz daha coşar.
+      countVoice(n) {
+        const k = n === 3 ? 'uc' : n === 2 ? 'iki' : n === 1 ? 'bir' : null;
+        const buf = k && this.spiker[k];
+        if (buf && this.on && this.commentaryOn) { this.speak(buf, 0.9); this.play(n === 1 ? 990 : 740, 0.1, 'square', 0.03); }
+        else this.countBeep(n);
+        this.crowdPulse(0.12 + (3 - n) * 0.04, 0.8);
+      },
+      // Başlama düdüğü: tribün patlar, top yere düşer, spiker "Ve maç başladı!"
+      kickoff() {
+        this.whistle('kickoff');
+        this.crowdPulse(0.3, 2.0);
+        this.playCrowd('cheer', 0.4);
+        setTimeout(() => { if (typeof match !== 'undefined' && match && match.phase === 'playing') { this.spiker.lastEvent = 0; this.commentEvent('basla'); } }, 650);
+      },
       // Son 5 saniye tik sesi
       tick() { this.play(1250, 0.05, 'triangle', 0.12); },
       // Ödül / satın alma / görev tamamlama: altın şıngırtısı
@@ -4904,6 +4985,9 @@
       startMusic(mode) {
         if (mode) this.setMusicMode(mode);
         if (!this.on || !this.musicOn) return;
+        // Müzik yalnızca giriş/menü ekranında: maçta stadyum, tribün ve spiker sesi var, müzik yok.
+        const ms = document.getElementById('matchScreen');
+        if (ms && !ms.classList.contains('hidden')) { this.stopMusic(); return; }
         this.unlock();
         if (!this.ctx || this.music) return;
         const ctx = this.ctx;
@@ -5043,21 +5127,32 @@
       },
       // Spiker: maç sırasında arkadan, tribün sesinin altında konuşan sunucu (www/audio/spiker-*.mp3)
       commentaryOn: SFX_PREF.get('lululu_commentary_on', true),
-      spiker: { clips: null, goal: null, son: null, buz: null, penalti: null, calim: null, loading: null, timer: null, src: null, last: -1, lastEvent: 0 },
+      spiker: { clips: null, goal: null, loading: null, timer: null, src: null, last: -1, lastEvent: 0 },
+      // Olay sesleri: dosya yoksa (henüz üretilmediyse) sessizce atlanır.
+      SPIKER_EVENTS: ['basla', 'giris', 'uc', 'iki', 'bir', 'son', 'buz', 'penalti', 'calim', 'sut', 'asirtma', 'direk', 'kurtaris', 'kafa', 'super', 'bitti'],
       loadCommentary() {
         if (this.spiker.loading || !this.ctx) return this.spiker.loading;
-        const files = ['audio/spiker-1.mp3', 'audio/spiker-2.mp3', 'audio/spiker-3.mp3', 'audio/spiker-4.mp3', 'audio/spiker-5.mp3', 'audio/spiker-6.mp3'];
+        const files = ['audio/spiker-2.mp3', 'audio/spiker-3.mp3', 'audio/spiker-4.mp3', 'audio/spiker-5.mp3', 'audio/spiker-6.mp3'];
         const load = (u) => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
           .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej))).catch(() => null);
-        this.spiker.loading = Promise.all([Promise.all(files.map(load)), load('audio/spiker-gol.mp3'), load('audio/spiker-son.mp3'), load('audio/spiker-buz.mp3'), load('audio/spiker-penalti.mp3'), load('audio/spiker-calim.mp3')]).then(([clips, goal, son, buz, penalti, calim]) => {
+        const ev = this.SPIKER_EVENTS;
+        // "Ve maç başladı!" (spiker-1) artık rastgele değil, düdükten hemen sonra çalar.
+        const evFile = (k) => k === 'basla' ? 'audio/spiker-1.mp3' : `audio/spiker-${k}.mp3`;
+        this.spiker.loading = Promise.all([Promise.all(files.map(load)), load('audio/spiker-gol.mp3'), Promise.all(ev.map(k => load(evFile(k))))]).then(([clips, goal, evBufs]) => {
           this.spiker.clips = clips.filter(Boolean);
           this.spiker.goal = goal;
-          this.spiker.son = son;
-          this.spiker.buz = buz;
-          this.spiker.penalti = penalti;
-          this.spiker.calim = calim;
+          ev.forEach((k, i) => { this.spiker[k] = evBufs[i]; });
         });
+        // Gerçek tribün kayıtları (varsa) sentez sesin yerine geçer
+        const crowd = { amb: 'audio/tribun-ambiyans.mp3', ooh: 'audio/tribun-oh.mp3', cheer: 'audio/tribun-cosku.mp3', intro: 'audio/tribun-giris.mp3' };
+        Object.keys(crowd).forEach(k => load(crowd[k]).then(b => { this.crowdBufs[k] = b; if (k === 'amb' && b && this.ambNodes && !this.ambNodes.real) { this.stopStadiumAmbience(); this.startStadiumAmbience(); } }));
         return this.spiker.loading;
+      },
+      crowdBufs: {},
+      playCrowd(k, vol) {
+        const b = this.crowdBufs[k];
+        if (!b || !this.on || !this.ctx) return false;
+        try { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.dest()); s.start(); return true; } catch (_) { return false; }
       },
       speak(buf, vol) {
         if (!buf || !this.on || !this.commentaryOn || !this.ctx) return;
@@ -5085,7 +5180,7 @@
           }
           this.spiker.timer = setTimeout(tickFn, 5000 + Math.random() * 6000);
         };
-        this.spiker.timer = setTimeout(tickFn, 3500);
+        this.spiker.timer = setTimeout(tickFn, 9000);
       },
       stopCommentary() {
         clearTimeout(this.spiker.timer); this.spiker.timer = null;
@@ -5132,14 +5227,21 @@
     });
     // iOS sesi yalnızca kullanıcı dokunuşunun içinde açar. WebKit bu izni bazı sürümlerde "touchend"/"click"te verir,
     // bu yüzden hepsini dinleriz; her dokunuşta bağlam askıdaysa yeniden açılır.
+    // Ekran büyümesin: iki parmakla tuşlara basarken iOS bunu "yakınlaştır" sanabiliyor. Yakınlaştırma hareketlerini engelle.
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, { passive: false });
+    let _lastTouchEnd = 0;
+    document.addEventListener('touchend', e => { const now = Date.now(); if (now - _lastTouchEnd < 320 && e.cancelable && e.target.closest && e.target.closest('#matchScreen') && !e.target.closest('#pauseOverlay, #resultOverlay, #matchPowerBar, #matchEmojiBar, button:not(.ctrl-pad), input, textarea, select')) e.preventDefault(); _lastTouchEnd = now; }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
     const sfxGesture = () => {
       SFX.unlock();
       SFX.startMusic();
+      try { SFX.loadCommentary(); } catch (_) {}
     };
     // Oyun açılır açılmaz müzik: iOS uygulamasında (Capacitor) ses için dokunuş gerekmez, hemen başlat.
     // Tarayıcı izin vermezse ilk dokunuşta sfxGesture yine başlatır.
     const sfxAutoStart = () => {
-      try { SFX.unlock(); SFX.startMusic('hub'); } catch (_) {}
+      try { SFX.unlock(); SFX.startMusic('hub'); SFX.loadCommentary(); } catch (_) {}
       // Bağlam askıda açıldıysa birkaç kez daha dene (iOS bazen kısa bir gecikmeyle izin verir)
       let tries = 0;
       const again = setInterval(() => {
@@ -5693,7 +5795,7 @@
         return;
       }
       SFX.unlock();
-      SFX.setMusicMode('match');
+      SFX.stopMusic();
       SFX.power();
       let stage = stageOverride || STAGES.find(s => s.id === profile.selectedStageId) || STAGES[0];
       if (stageOverride) profile.mode = '1P';
@@ -6180,7 +6282,7 @@
       document.getElementById('matchScreen').classList.remove('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('resultOverlay').classList.add('hidden');
-      SFX.startMusic('match'); SFX.startStadiumAmbience(); SFX.startCommentary();
+      SFX.stopMusic(); SFX.startStadiumAmbience(); SFX.startCommentary();
 
       const p1Char = CHARACTERS.find(c => c.id === p1Id);
       const p2Char = BOSS_CHARACTERS[p2Id] || CHARACTERS.find(c => c.id === p2Id);
@@ -6211,7 +6313,9 @@
         particles: [],
         actionFx: [],
         timeLeft: 90,
-        phase: 'countdown',
+        phase: 'intro',
+        introFrame: 0,
+        introLen: 150,
         countdown: 3,
         cdFrame: 0,
         goalTimer: 0,
@@ -6345,6 +6449,8 @@
 
     function applyPowerEffect(id, caster, target) {
       haptic(18);
+      SFX.crowdCheer(0.6);
+      if (id !== 'freeze' && Math.random() < 0.6) setTimeout(() => SFX.commentEvent('super'), 350);
       match.shake = 10;
       if (id === 'freeze') { SFX.freeze(); setTimeout(() => SFX.commentEvent('buz'), 450); target.freezeTimer = 180; target.freezeMax = 180; spawnIceBlast(caster, target); showCommentator('BUZ KÜPÜ! RAKİP DONDU!'); }
       else if (id === 'bigGoal') { SFX.grow(); match.goalH[target.side] = (match.baseGoalH || BASE_GOAL_H) + 88; match.goalEffectTimer[target.side] = 360; showCommentator('BÜYÜK KALE AKTİF!'); }
@@ -6463,6 +6569,29 @@
       }
     }
 
+    // Şut ve aşırtmalarda tribün ve spiker tepkisi. Savunmadan topu uzaklaştırmak "müthiş savunma" sayılır.
+    function reactToShot(p, side, kind, volley) {
+      const b = match.ball;
+      const towardFoe = side === 0 ? b.vx > 0 : b.vx < 0;
+      const ownHalf = side === 0 ? b.x < W * 0.3 : b.x > W * 0.7;
+      const foeGoalX = side === 0 ? W - GOAL_W : GOAL_W;
+      const nearFoeGoal = Math.abs(b.x - foeGoalX) < W * 0.45;
+      if (ownHalf && towardFoe) {
+        const foe = side === 0 ? match.p2 : match.p1;
+        if (Math.abs(foe.x - b.x) < 220) { SFX.crowdCheer(0.6); if (Math.random() < 0.5) SFX.commentEvent('kurtaris'); }
+        return;
+      }
+      if (!towardFoe) return;
+      SFX.crowdCheer(nearFoeGoal ? 1 : 0.5);
+      if (volley || nearFoeGoal) { if (Math.random() < 0.55) SFX.commentEvent(kind); }
+    }
+    let _lastOoh = 0;
+    function nearMissOoh() {
+      const now = performance.now();
+      if (now - _lastOoh < 1500) return;
+      _lastOoh = now; SFX.crowdOoh();
+      if (Math.random() < 0.4) SFX.commentEvent('direk');
+    }
     function doKick(p, type) {
       if (p.kickCd > 0 || p.freezeTimer > 0) return;
       p.kickType = type; p.kickTimer = 14; p.kickCd = 20;
@@ -6475,8 +6604,8 @@
         const volley = !p.onGround && b.y < GROUND_Y - 110;
         if (match.stats) { match.stats.shots[side]++; match.stats.last = side; if (volley) match.stats.volleys[side]++; }
         const shootMult = (0.88 + (p.stats.shoot / 100) * 0.34) * (volley ? 1.22 : 1);
-        if (type === 'low') { SFX.kickLow(); match.shake = Math.max(match.shake, 6); spawnBurst(b.x, b.y, '#fde047', 10); spawnSparks(b.x, b.y, '#fde047', 8); haptic(14); b.vx = p.facing * 19.5 * shootMult; b.vy = -4.4 - (p.onGround ? 0 : 1.8); }
-        else { SFX.kickHigh(); match.shake = Math.max(match.shake, 7); spawnBurst(b.x, b.y, '#38bdf8', 12); spawnSparks(b.x, b.y, '#7dd3fc', 8); haptic(16); b.vx = p.facing * 12.2 * shootMult; b.vy = -16.2 * shootMult; if (Math.random() < 0.35) showCommentator('MÜTHİŞ BİR AŞIRTMA!'); }
+        if (type === 'low') { SFX.kickLow(); match.shake = Math.max(match.shake, 6); spawnBurst(b.x, b.y, '#fde047', 10); spawnSparks(b.x, b.y, '#fde047', 8); haptic(14); b.vx = p.facing * 19.5 * shootMult; b.vy = -4.4 - (p.onGround ? 0 : 1.8); reactToShot(p, side, 'sut', volley); }
+        else { SFX.kickHigh(); match.shake = Math.max(match.shake, 7); spawnBurst(b.x, b.y, '#38bdf8', 12); spawnSparks(b.x, b.y, '#7dd3fc', 8); haptic(16); b.vx = p.facing * 12.2 * shootMult; b.vy = -16.2 * shootMult; if (Math.random() < 0.35) showCommentator('MÜTHİŞ BİR AŞIRTMA!'); reactToShot(p, side, 'asirtma', volley); }
         b.fireTimer = 0;
         spawnBurst(b.x, b.y, '#ffe24a', 10);
         match.shake = Math.max(match.shake, 4);
@@ -6683,12 +6812,12 @@
 
       const gTopL = GROUND_Y - match.goalH[0], gTopR = GROUND_Y - match.goalH[1];
       if (b.x - b.r < GOAL_W) {
-        if (b.y < gTopL && b.y + b.r >= gTopL - 6) { b.y = gTopL - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.max(b.vx, 3.8); SFX.post(); }
-        else if (Math.abs(b.x - GOAL_W) < b.r + 6 && Math.abs(b.y - gTopL) < b.r + 6) { b.vx = Math.abs(b.vx) * 0.9 + 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; }
+        if (b.y < gTopL && b.y + b.r >= gTopL - 6) { b.y = gTopL - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.max(b.vx, 3.8); SFX.post(); nearMissOoh(); }
+        else if (Math.abs(b.x - GOAL_W) < b.r + 6 && Math.abs(b.y - gTopL) < b.r + 6) { b.vx = Math.abs(b.vx) * 0.9 + 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
       }
       if (b.x + b.r > W - GOAL_W) {
-        if (b.y < gTopR && b.y + b.r >= gTopR - 6) { b.y = gTopR - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.min(b.vx, -3.8); SFX.post(); }
-        else if (Math.abs(b.x - (W - GOAL_W)) < b.r + 6 && Math.abs(b.y - gTopR) < b.r + 6) { b.vx = -Math.abs(b.vx) * 0.9 - 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; }
+        if (b.y < gTopR && b.y + b.r >= gTopR - 6) { b.y = gTopR - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.min(b.vx, -3.8); SFX.post(); nearMissOoh(); }
+        else if (Math.abs(b.x - (W - GOAL_W)) < b.r + 6 && Math.abs(b.y - gTopR) < b.r + 6) { b.vx = -Math.abs(b.vx) * 0.9 - 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
       }
       if (b.y < gTopL && b.x - b.r < 8) { b.x = 8 + b.r; b.vx = Math.abs(b.vx) * 0.85; SFX.bounce(); }
       if (b.y < gTopR && b.x + b.r > W - 8) { b.x = W - 8 - b.r; b.vx = -Math.abs(b.vx) * 0.85; SFX.bounce(); }
@@ -6715,6 +6844,11 @@
           spawnActionFx('hitRing', b.x, b.y, 1, '#ffe24a');
           SFX.bounce();
           if (match.stats) match.stats.last = p === match.p1 ? 0 : 1;
+          // Kafa vuruşu: top başın üstünden hızla rakip kaleye giderse tribün ve spiker tepki verir
+          if (!still && ny < -0.55 && match.phase === 'playing') {
+            const toward = p === match.p1 ? b.vx > 6 : b.vx < -6;
+            if (toward) { SFX.crowdCheer(0.7); if (Math.random() < 0.4) SFX.commentEvent('kafa'); }
+          }
         }
       });
 
@@ -6804,6 +6938,8 @@
       match.p1.celebRot = 0; match.p2.celebRot = 0; match.p1.dashTimer = 0; match.p2.dashTimer = 0;
       match.celeb = null; match.rec = [];
       match.phase = 'playing';
+      // Golden sonra: düdük, top yeniden orta sahaya düşer, tribün yeniden coşar
+      SFX.whistle('kickoff'); SFX.crowdPulse(0.2, 1.2);
     }
 
     // ==================== FAZ 2: SCORE, GOAL & STAGE REWARD BREAKDOWN ====================
@@ -6843,6 +6979,7 @@
       match.phase = 'ended';
       SFX.stopCommentary();
       SFX.whistle('fulltime'); SFX.crowdPulse(0.24, 1.8);
+      setTimeout(() => { SFX.spiker.lastEvent = 0; SFX.commentEvent('bitti'); }, 900);
       const s1 = match.p1.score, s2 = match.p2.score;
       const stg = match.stage;
       const pw = match.penWinner;
@@ -7980,10 +8117,18 @@
 
     function stepMatch(dt) {
       stepFx();
-      if (match.phase === 'countdown') {
+      if (match.phase === 'intro') {
+        // Maç öncesi: önce stadyum uğultusu yükselir, spiker maçı takdim eder, sonra 3-2-1.
+        match.introFrame++;
+        if (match.introFrame === 1) match.introLen = SFX.matchIntro();
+        if (match.introFrame >= match.introLen) { match.phase = 'countdown'; match.cdFrame = 0; }
+      } else if (match.phase === 'countdown') {
         match.cdFrame++;
-        if (match.cdFrame === 1) SFX.countBeep(match.countdown);
-        if (match.cdFrame >= 40) { match.cdFrame = 0; match.countdown--; if (match.countdown <= 0) { SFX.whistle(); match.phase = 'playing'; } }
+        if (match.cdFrame === 1) SFX.countVoice(match.countdown);
+        if (match.cdFrame >= 55) {
+          match.cdFrame = 0; match.countdown--;
+          if (match.countdown <= 0) { SFX.kickoff(); match.phase = 'playing'; }
+        }
       } else if (match.phase === 'playing') {
         match.powers.forEach(pw => { if (pw.cdLeft > 0) pw.cdLeft = Math.max(0, pw.cdLeft - dt); });
         match.frame++;
@@ -8051,6 +8196,7 @@
       drawParticles();
       drawScreenIceFx();
 
+      if (match.phase === 'intro') drawCenterBanner('HAZIR OL!', `${match.stage.name}`);
       if (match.phase === 'countdown') drawCenterBanner(match.countdown > 0 ? String(match.countdown) : 'BAŞLA!', `${match.stage.name}`);
       else if (match.phase === 'goal') drawCenterBanner('GOOOOL!', match.goalText);
       else if (match.phase === 'replay') drawReplayOverlay();
