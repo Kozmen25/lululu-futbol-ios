@@ -1674,6 +1674,54 @@
     .ctrl-quick { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 4px; }
     .ctrl-quick button { width: 40px; height: 36px; border-radius: 12px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); color: #fff; font-weight: 900; font-size: 18px; }
     .ctrl-quick span { min-width: 120px; font-size: 12px; font-weight: 900; color: #fde047; }
+
+    /* ==================== BÜYÜK MAÇ TUŞLARI (alt koyu şeritte, solda iki ok, sağda üç hareket) ==================== */
+    #matchScreen .match-ctrl-left {
+      left: max(26px, env(safe-area-inset-left, 0px)) !important;
+      bottom: calc(env(safe-area-inset-bottom, 0px) * 0.35 + 5px) !important;
+      gap: 22px !important;
+    }
+    #matchScreen .match-ctrl-right {
+      right: max(22px, env(safe-area-inset-right, 0px)) !important;
+      bottom: calc(env(safe-area-inset-bottom, 0px) * 0.35 + 5px) !important;
+      gap: 12px !important;
+    }
+    #matchScreen .prem-ctrl {
+      width: 88px !important;
+      height: 60px !important;
+      border-radius: 16px !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: linear-gradient(180deg, #ffc163 0%, #ff9a2e 46%, #f26b0f 100%) !important;
+      border: 3px solid #4a1d05 !important;
+      box-shadow: 0 5px 0 #4a1d05, 0 8px 14px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 244, 214, 0.85), inset 0 -4px 0 rgba(160, 52, 0, 0.45) !important;
+      opacity: 1;
+    }
+    #matchScreen button[data-ctrl="left"].prem-ctrl, #matchScreen button[data-ctrl="right"].prem-ctrl { width: 96px !important; }
+    #matchScreen .prem-ctrl::before {
+      top: 4px !important; left: 10% !important; right: 10% !important; height: 34% !important;
+      border-radius: 10px !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 100%) !important;
+    }
+    #matchScreen .prem-ctrl::after { display: none !important; }
+    #matchScreen .prem-ctrl:active, #matchScreen .prem-ctrl.pressed {
+      transform: translateY(4px) scale(0.95) !important;
+      filter: brightness(1.12) !important;
+      box-shadow: 0 1px 0 #4a1d05, 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 244, 214, 0.7) !important;
+    }
+    #matchScreen .prem-ctrl .prem-ico { width: 34px !important; height: 34px !important; filter: drop-shadow(0 2px 0 rgba(74, 29, 5, 0.9)); }
+    #matchScreen button[data-ctrl="left"] .prem-ico, #matchScreen button[data-ctrl="right"] .prem-ico { width: 40px !important; height: 40px !important; }
+    #matchScreen .prem-ctrl .prem-ico path[stroke="#7c2d12"], #matchScreen .prem-ctrl .prem-ico path[stroke="#1e3a8a"], #matchScreen .prem-ctrl .prem-ico path[stroke="#14532d"] { stroke: #4a1d05 !important; }
+    #matchScreen .prem-ctrl .prem-lbl {
+      display: block !important; font-size: 10px !important; line-height: 1 !important; margin-top: 1px !important;
+      font-weight: 900 !important; letter-spacing: 0.04em; color: #fff !important;
+      text-shadow: 0 1px 0 #4a1d05, 0 0 3px rgba(74, 29, 5, 0.9) !important;
+    }
+    #matchScreen .prem-keycap { display: none !important; }
+    @media (max-height: 380px) {
+      #matchScreen .prem-ctrl { width: 80px !important; height: 54px !important; }
+      #matchScreen button[data-ctrl="left"].prem-ctrl, #matchScreen button[data-ctrl="right"].prem-ctrl { width: 86px !important; }
+    }
   </style>
 </head>
 <body class="flex flex-col items-center justify-center p-2 sm:p-4">
@@ -5040,119 +5088,125 @@
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass'; lp.frequency.value = 5200;
         bus.connect(lp); lp.connect(this.dest());
-        const step = 60 / 126 / 2; // 126 BPM, sekizlik; 8 adım = 1 ölçü
-        // Akorlar: C - G - Am - F (her ölçü bir akor, 4 ölçü = 32 adım)
-        const chords = [[261.63, 329.63, 392.0], [246.94, 293.66, 392.0], [220.0, 261.63, 329.63], [220.0, 261.63, 349.23]];
-        const roots = [65.41, 98.0, 110.0, 87.31];
-        // Tribün tezahüratı ("oo-oo") melodisi, 0 = sus
-        const chant = [
-          392.0, 0, 392.0, 0, 440.0, 0, 392.0, 0,
-          392.0, 0, 392.0, 0, 349.23, 0, 329.63, 0,
-          329.63, 0, 329.63, 0, 392.0, 0, 440.0, 0,
-          440.0, 0, 392.0, 0, 349.23, 0, 0, 0
+        // Yeni giriş müziği: neşeli, yumuşak tınılı menü ritmi (112 BPM, 16'lık ızgara, 8 ölçülük döngü)
+        // Elektrik piyano akorları + marimba ana melodi (yankılı) + yuvarlak bas + hafif davul ve shaker.
+        const step = 60 / 112 / 4;
+        const CH = [
+          [174.61, 220.0, 261.63, 329.63],   // Fmaj7
+          [196.0, 246.94, 293.66, 329.63],   // G6
+          [164.81, 196.0, 246.94, 293.66],   // Em7
+          [220.0, 261.63, 329.63, 392.0],    // Am7
+          [146.83, 174.61, 220.0, 261.63],   // Dm7
+          [196.0, 246.94, 293.66, 392.0],    // G
+          [246.94, 261.63, 329.63, 392.0],   // Cmaj7
+          [196.0, 246.94, 293.66, 349.23]    // G7
         ];
-        const m = { bus, idx: 0, bar: 0, next: ctx.currentTime + 0.1, timer: null };
+        const ROOT = [87.31, 98.0, 82.41, 110.0, 73.42, 98.0, 65.41, 98.0];
+        const N = { G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, B5: 987.77 };
+        // Her ölçü: [16'lık adım, nota, uzunluk(adım)]
+        const MEL = [
+          [[0, 'E5', 2], [2, 'G5', 2], [4, 'A5', 3], [7, 'G5', 1], [8, 'E5', 2], [10, 'C5', 2], [12, 'D5', 4]],
+          [[0, 'D5', 2], [2, 'E5', 2], [4, 'G5', 4], [8, 'E5', 2], [10, 'D5', 2], [12, 'B4', 4]],
+          [[0, 'E5', 2], [2, 'G5', 2], [4, 'B5', 3], [7, 'A5', 1], [8, 'G5', 2], [10, 'E5', 2], [12, 'G5', 4]],
+          [[0, 'A5', 3], [3, 'G5', 1], [4, 'E5', 2], [6, 'C5', 2], [8, 'D5', 2], [10, 'E5', 4]],
+          [[0, 'F5', 2], [2, 'E5', 2], [4, 'D5', 2], [6, 'A4', 2], [8, 'C5', 2], [10, 'D5', 2], [12, 'F5', 4]],
+          [[0, 'G5', 2], [2, 'F5', 2], [4, 'E5', 2], [6, 'D5', 2], [8, 'B4', 2], [10, 'D5', 2], [12, 'G5', 4]],
+          [[0, 'E5', 3], [3, 'D5', 1], [4, 'C5', 4], [8, 'G4', 2], [10, 'C5', 2], [12, 'E5', 4]],
+          [[0, 'D5', 2], [2, 'F5', 2], [4, 'G5', 6], [12, 'G5', 2], [14, 'A5', 2]]
+        ];
+        const m = { bus, idx: 0, next: ctx.currentTime + 0.1, timer: null };
         const nb = this.noiseBuffer();
+        // Ana melodiye noktalı sekizlik yankı
+        const dly = ctx.createDelay(1.0), fb = ctx.createGain(), dlf = ctx.createBiquadFilter(), wet = ctx.createGain();
+        dly.delayTime.value = step * 3; fb.gain.value = 0.3; dlf.type = 'lowpass'; dlf.frequency.value = 2600; wet.gain.value = 0.32;
+        dly.connect(dlf); dlf.connect(fb); fb.connect(dly); dlf.connect(wet); wet.connect(bus);
         const env = (g, t, vol, a, d) => {
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(vol, t + a);
           g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
         };
-        const kick = (t) => {
+        const tone = (type, fr, t, vol, a, d, dest) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
-          env(g, t, 0.55, 0.004, 0.22); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.3);
-          // telefon hoparlöründe de duyulsun: kısa, tok "tık" (alçak frekanslar küçük hoparlörde kaybolur)
-          const c = ctx.createOscillator(), cg = ctx.createGain();
-          c.type = 'triangle'; c.frequency.setValueAtTime(320, t); c.frequency.exponentialRampToValueAtTime(140, t + 0.05);
-          env(cg, t, 0.3, 0.002, 0.06); c.connect(cg); cg.connect(bus); c.start(t); c.stop(t + 0.1);
-          // ayak vuruşu (stomp) gövdesi
-          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g2 = ctx.createGain();
-          s.buffer = nb; f.type = 'lowpass'; f.frequency.value = 260;
-          env(g2, t, 0.35, 0.003, 0.12); s.connect(f); f.connect(g2); g2.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.18);
+          o.type = type; o.frequency.setValueAtTime(fr, t);
+          env(g, t, vol, a, d); o.connect(g); g.connect(dest || bus); o.start(t); o.stop(t + a + d + 0.05);
         };
-        const clap = (t) => {
-          // birkaç kişinin aynı anda çırptığı el: 3 kısa patlama
-          [0, 0.011, 0.023].forEach((off, k) => {
-            const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-            s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 1300 + k * 220; f.Q.value = 1.4;
-            env(g, t + off, k === 2 ? 0.32 : 0.2, 0.002, k === 2 ? 0.16 : 0.03);
-            s.connect(f); f.connect(g); g.connect(bus); s.start(t + off, Math.random() * 0.5); s.stop(t + off + 0.2);
-          });
+        const kick = (t, v) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+          env(g, t, 0.42 * v, 0.003, 0.2); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.26);
+          tone('triangle', 260, t, 0.12 * v, 0.002, 0.04); // küçük hoparlörde de duyulan "tık"
         };
-        const hat = (t, vol) => {
+        const snare = (t, v) => {
           const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-          s.buffer = nb; f.type = 'highpass'; f.frequency.value = 8000;
-          env(g, t, vol, 0.002, 0.04); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.06);
+          s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 2000; f.Q.value = 0.8;
+          env(g, t, 0.2 * v, 0.002, 0.13); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.18);
+          tone('triangle', 196, t, 0.1 * v, 0.002, 0.07);
+        };
+        const shaker = (t, vol) => {
+          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          s.buffer = nb; f.type = 'highpass'; f.frequency.value = 6500;
+          env(g, t, vol, 0.006, 0.045); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.07);
         };
         const bass = (fr, t, dur) => {
-          const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(fr, t);
-          f.type = 'lowpass'; f.frequency.value = 420;
-          env(g, t, 0.22, 0.01, dur); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
-        };
-        const brass = (notes, t, dur, vol) => {
-          // bando/boru kesiği: parlak testere dalgası, hızlı açılan filtre
-          notes.forEach((fr) => [0.996, 1.004].forEach((det) => {
-            const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-            o.type = 'sawtooth'; o.frequency.setValueAtTime(fr * det, t);
-            f.type = 'lowpass'; f.Q.value = 2;
-            f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2600, t + 0.05); f.frequency.exponentialRampToValueAtTime(900, t + dur);
-            env(g, t, vol, 0.02, dur); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
-          }));
-        };
-        const lead = (fr, t, dur) => {
-          // bando düdüğü/klarnet benzeri ön melodi: küçük hoparlörde de net duyulur
           const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-          o.type = 'square'; o.frequency.setValueAtTime(fr, t);
-          o2.type = 'triangle'; o2.frequency.setValueAtTime(fr * 1.003, t);
-          f.type = 'lowpass'; f.frequency.value = 2400; f.Q.value = 0.7;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.06, t + 0.025);
-          g.gain.setValueAtTime(0.05, t + dur * 0.75);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          o.connect(f); o2.connect(f); f.connect(g); g.connect(bus);
+          o.type = 'triangle'; o.frequency.setValueAtTime(fr * 2, t);
+          o2.type = 'sine'; o2.frequency.setValueAtTime(fr * 4, t); // üst harmonik: telefon hoparlöründe bas duyulsun
+          const g2 = ctx.createGain(); g2.gain.value = 0.18;
+          f.type = 'lowpass'; f.frequency.value = 900;
+          env(g, t, 0.2, 0.008, dur);
+          o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(bus);
           o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
         };
-        const crowd = (fr, t, dur) => {
-          // "oo" sesli harfi: hafif kaydırılmış testere dalgaları + iki formant süzgeci = kalabalık tezahürat
-          const g = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
-          f1.type = 'bandpass'; f1.frequency.value = 420; f1.Q.value = 4;
-          f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 5;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.5, t + 0.06);
-          g.gain.setValueAtTime(0.45, t + dur * 0.7);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          [0.985, 0.995, 1.0, 1.006, 1.014].forEach((det, k) => {
-            const o = ctx.createOscillator();
-            o.type = 'sawtooth'; o.frequency.setValueAtTime(fr * det * (k === 4 ? 0.5 : 1), t);
-            o.connect(f1); o.connect(f2); o.start(t); o.stop(t + dur + 0.05);
+        const keys = (notes, t, dur, vol) => {
+          // elektrik piyano: yumuşak sinüs gövde + kısa parlak "tın"
+          notes.forEach((fr) => {
+            tone('sine', fr, t, vol, 0.006, dur);
+            tone('sine', fr * 2, t, vol * 0.35, 0.003, Math.min(dur, 0.18));
+            tone('triangle', fr * 1.002, t, vol * 0.4, 0.01, dur * 0.8);
           });
-          f1.connect(g); f2.connect(g); g.connect(bus);
         };
+        const marimba = (fr, t, dur) => {
+          const d = Math.min(0.7, 0.18 + dur * 0.9);
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(fr, t);
+          env(g, t, 0.11, 0.003, d); o.connect(g); g.connect(bus); g.connect(dly); o.start(t); o.stop(t + d + 0.05);
+          tone('sine', fr * 4, t, 0.025, 0.002, 0.06, bus);   // tokmak vuruşu
+          tone('triangle', fr * 2, t, 0.02, 0.003, d * 0.5, bus);
+        };
+        const bell = (fr, t) => { tone('sine', fr, t, 0.035, 0.003, 1.1); tone('sine', fr * 2.76, t, 0.012, 0.002, 0.4); };
         const schedule = () => {
           if (ctx.state !== 'running') return;
           if (m.next < ctx.currentTime) m.next = ctx.currentTime + 0.05;
           while (m.next < ctx.currentTime + 0.35) {
-            const i = m.idx % 32, ch = Math.floor(i / 8), s = i % 8, t = m.next;
-            const intro = m.idx < 8; // ilk ölçü: davul ve alkış, sonra herkes girer
-            if (s === 0 || s === 4 || (s === 7 && ch === 3)) kick(t);
-            if (s === 2 || s === 6) clap(t);
-            hat(t, s % 2 ? 0.03 : 0.012);
+            const t = m.next, s = m.idx % 16, barAbs = Math.floor(m.idx / 16), bar = barAbs % 8;
+            const intro = barAbs < 2;           // ilk iki ölçü: yalnızca piyano ve shaker
+            const ch = CH[bar];
+            // Shaker: her 16'lık, ara vuruşlar vurgulu
+            shaker(t, s % 2 ? 0.022 : 0.01);
+            // Piyano: ölçü başında yumuşak akor, ara vuruşlarda kısa ve neşeli akor vuruşları
+            if (s === 0) keys(ch, t, step * 7, intro ? 0.03 : 0.022);
+            if (s === 6 || s === 10 || s === 14) keys(ch, t, step * 1.6, 0.02);
             if (!intro) {
-              if (s === 0) bass(roots[ch], t, step * 1.6);
-              if (s === 3) bass(roots[ch], t, step * 0.8);
-              if (s === 4) bass(roots[ch] * 1.5, t, step * 1.6);
-              if (s === 6) bass(roots[ch] * 2, t, step * 1.6);
-              if (s === 0) brass(chords[ch], t, step * 1.1, 0.022);
-              if (s === 5) brass(chords[ch], t, step * 0.7, 0.018);
-              if (chant[i]) { crowd(chant[i], t, step * 1.8); lead(chant[i] * 2, t, step * 1.6); }
+              if (s === 0 || s === 8) kick(t, 1);
+              if (s === 4 || s === 12) kick(t, 0.55);
+              if (s === 4 || s === 12) snare(t, 1);
+              if (s === 15 && bar % 4 === 3) snare(t, 0.5);
+              const r = ROOT[bar];
+              if (s === 0) bass(r, t, step * 2.6);
+              if (s === 3) bass(r, t, step * 0.9);
+              if (s === 6) bass(r * 1.5, t, step * 1.6);
+              if (s === 8) bass(r, t, step * 2.6);
+              if (s === 11) bass(r, t, step * 0.9);
+              if (s === 14) bass(r * 2, t, step * 1.6);
+              MEL[bar].forEach(([st, nn, len]) => { if (st === s) marimba(N[nn], t, step * len); });
+              if (s === 0 && bar % 4 === 0) bell(N.C5 * 2, t);
             }
             m.idx++; m.next += step;
           }
         };
         schedule();
         m.timer = setInterval(schedule, 100);
+        m.fx = [dly, fb, dlf, wet];
         this.music = m;
       },
       stopMusic() {
@@ -5165,7 +5219,7 @@
           m.bus.gain.cancelScheduledValues(t);
           m.bus.gain.setValueAtTime(m.bus.gain.value, t);
           m.bus.gain.linearRampToValueAtTime(0.0001, t + 0.4);
-          setTimeout(() => { try { m.bus.disconnect(); } catch (_) {} }, 600);
+          setTimeout(() => { try { m.bus.disconnect(); } catch (_) {} (m.fx || []).forEach(n => { try { n.disconnect(); } catch (_) {} }); }, 600);
         } catch (_) {}
       },
       // Spiker: maç sırasında arkadan, tribün sesinin altında konuşan sunucu (www/audio/spiker-*.mp3)
@@ -5762,8 +5816,10 @@
     }
 
     // ==================== MATCH ENGINE + WEATHER & NEW YEAR FX ====================
-    const W = 1024, H = 576;
-    const GROUND_Y = 468;
+    // Kamera geri çekildi: dünya 1024x576 yerine 1280x720, oyuncular ve kaleler ekranda daha küçük, saha daha geniş
+    const W = 1280, H = 720;
+    const GROUND_Y = 560;
+    const BG_W = 1024, BG_H = 576, BG_GROUND = 468; // stadyum arka planı bu ölçüde çizilir, sonra büyütülür
     const GOAL_W = 86;
     const BASE_GOAL_H = 212;
 
@@ -5771,11 +5827,11 @@
     const ctx = canvas.getContext('2d');
     const fxCanvas = document.getElementById('matchFxCanvas');
     const fxCtx = fxCanvas.getContext('2d');
-    const MATCH_DPR = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(1024 * MATCH_DPR);
-    canvas.height = Math.round(576 * MATCH_DPR);
-    fxCanvas.width = Math.round(1024 * MATCH_DPR);
-    fxCanvas.height = Math.round(576 * MATCH_DPR);
+    const MATCH_DPR = Math.min(window.devicePixelRatio || 1, 2, 2048 / W); // piksel sayısı önceki gibi kalır
+    canvas.width = Math.round(W * MATCH_DPR);
+    canvas.height = Math.round(H * MATCH_DPR);
+    fxCanvas.width = Math.round(W * MATCH_DPR);
+    fxCanvas.height = Math.round(H * MATCH_DPR);
     ctx.setTransform(MATCH_DPR, 0, 0, MATCH_DPR, 0, 0);
     fxCtx.setTransform(MATCH_DPR, 0, 0, MATCH_DPR, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -5806,7 +5862,7 @@
       const baseR = 45 + (stats.size - 50) * 0.18;
       return {
         side, char, stats,
-        x: side === 0 ? 230 : W - 230,
+        x: side === 0 ? 280 : W - 280,
         y: GROUND_Y - baseR,
         vx: 0, vy: 0,
         baseR, r: baseR,
@@ -6109,11 +6165,11 @@
           pen.kicks[s].push(!saved);
           pen.state = 'result'; pen.t = 0; pen.lastGoal = !saved;
           if (!saved) {
-            SFX.goal(); SFX.crowdPulse(0.3, 1.2); haptic(24); match.shake = 12;
+            SFX.goal(); SFX.crowdPulse(0.3, 1.2); haptic(s === 0 ? 28 : 12, s === 0 ? 'goal' : null); match.shake = 12;
             spawnBurst(tx, pen.target, '#ffe24a', 26);
             showCommentator(s === 0 ? 'PENALTI GOL!' : 'RAKİP ATTI!');
           } else {
-            SFX.post(); SFX.crowdPulse(0.22, 1.0); haptic(18); match.shake = 8;
+            SFX.post(); SFX.crowdPulse(0.22, 1.0); haptic(12); match.shake = 8;
             spawnSparks(match.ball.x, match.ball.y, '#7dd3fc', 14);
             match.ball.vx = -dir * 7; match.ball.vy = -7;
             showCommentator(s === 0 ? 'KALECİ KURTARDI!' : '🧤 MUHTEŞEM KURTARIŞ!');
@@ -6348,7 +6404,7 @@
         weatherDrops: initWeatherParticles(mWeather),
         p1: createFighter(0, p1Id, p1Stats),
         p2: createFighter(1, p2Id, p2Stats),
-        ball: { x: W / 2, y: 170, vx: (Math.random() < 0.5 ? -1 : 1) * 2.5, vy: 0, r: 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] },
+        ball: { x: W / 2, y: GROUND_Y - 298, vx: (Math.random() < 0.5 ? -1 : 1) * 2.5, vy: 0, r: 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] },
         goalH: [BASE_GOAL_H, BASE_GOAL_H],
         goalEffectTimer: [0, 0],
         powers: powersState,
@@ -6655,14 +6711,14 @@
         const volley = !p.onGround && b.y < GROUND_Y - 110;
         if (match.stats) { match.stats.shots[side]++; match.stats.last = side; if (volley) match.stats.volleys[side]++; }
         const shootMult = (0.88 + (p.stats.shoot / 100) * 0.34) * (volley ? 1.22 : 1);
-        if (type === 'low') { SFX.kickLow(); match.shake = Math.max(match.shake, 6); spawnBurst(b.x, b.y, '#fde047', 10); spawnSparks(b.x, b.y, '#fde047', 8); haptic(14); b.vx = p.facing * 19.5 * shootMult; b.vy = -4.4 - (p.onGround ? 0 : 1.8); reactToShot(p, side, 'sut', volley); }
-        else { SFX.kickHigh(); match.shake = Math.max(match.shake, 7); spawnBurst(b.x, b.y, '#38bdf8', 12); spawnSparks(b.x, b.y, '#7dd3fc', 8); haptic(16); b.vx = p.facing * 12.2 * shootMult; b.vy = -16.2 * shootMult; if (Math.random() < 0.35) showCommentator('MÜTHİŞ BİR AŞIRTMA!'); reactToShot(p, side, 'asirtma', volley); }
+        if (type === 'low') { SFX.kickLow(); match.shake = Math.max(match.shake, 6); spawnBurst(b.x, b.y, '#fde047', 10); spawnSparks(b.x, b.y, '#fde047', 8); if (p === match.p1) { haptic(12); match.hitStop = 3; } b.vx = p.facing * 19.5 * shootMult; b.vy = -4.4 - (p.onGround ? 0 : 1.8); reactToShot(p, side, 'sut', volley); }
+        else { SFX.kickHigh(); match.shake = Math.max(match.shake, 7); spawnBurst(b.x, b.y, '#38bdf8', 12); spawnSparks(b.x, b.y, '#7dd3fc', 8); if (p === match.p1) { haptic(12); match.hitStop = 3; } b.vx = p.facing * 12.2 * shootMult; b.vy = -16.2 * shootMult; if (Math.random() < 0.35) showCommentator('MÜTHİŞ BİR AŞIRTMA!'); reactToShot(p, side, 'asirtma', volley); }
         b.fireTimer = 0;
         spawnBurst(b.x, b.y, '#ffe24a', 10);
         match.shake = Math.max(match.shake, 4);
         // VOLE: havadayken havadaki topa vurmak daha sert ve alevli bir şut çıkarır
         if (volley) {
-          b.fireTimer = 26; match.shake = Math.max(match.shake, 10); haptic(22);
+          b.fireTimer = 26; match.shake = Math.max(match.shake, 10); if (p === match.p1) { haptic(16); match.hitStop = 4; }
           spawnSparks(b.x, b.y, '#ff7b00', 14); spawnBurst(b.x, b.y, '#ff7b00', 16);
           showCommentator(type === 'high' ? 'RÖVEŞATA!' : 'MÜKEMMEL VOLE!');
         }
@@ -6700,7 +6756,7 @@
 
       // Hareket ayarı: daha hızlı koşu, sert duruş, kısa ve tok zıplama (süzülme yok)
       const turboMult = p.turboTimer > 0 ? 1.38 : 1;
-      const maxSpd = (7.6 + (p.stats.speed / 100) * 3.2) * speedMult * turboMult * (match.speedBoost || 1);
+      const maxSpd = (5.7 + (p.stats.speed / 100) * 2.3) * speedMult * turboMult * (match.speedBoost || 1);
       const jumpPow = (15.4 + (p.stats.jump / 100) * 3.2) * (p.turboTimer > 0 ? 1.1 : 1);
       // Zıplama tamponu: yere değmeden hemen önce basılan zıplama da sayılır
       if (ctrl.jump && !p._jumpHeld) p.jumpBuf = 7;
@@ -6708,14 +6764,14 @@
       if (p.jumpBuf > 0) p.jumpBuf--;
 
       if (p.freezeTimer <= 0) {
-        if (ctrl.left) p.vx = p.vx > 0 ? -maxSpd * 0.6 : Math.max(-maxSpd, p.vx - maxSpd * 0.45);
-        else if (ctrl.right) p.vx = p.vx < 0 ? maxSpd * 0.6 : Math.min(maxSpd, p.vx + maxSpd * 0.45);
+        if (ctrl.left) p.vx = p.vx > 0 ? -maxSpd * 0.5 : Math.max(-maxSpd, p.vx - maxSpd * 0.3);
+        else if (ctrl.right) p.vx = p.vx < 0 ? maxSpd * 0.5 : Math.min(maxSpd, p.vx + maxSpd * 0.3);
         else p.vx *= p.onGround ? (match.slide || 0.5) : 0.82;
         if (p.dashTimer > 0) { p.dashTimer--; p.vx = p.dashDir * maxSpd * 1.9; stepDash(p); }
         if (Math.abs(p.vx) < 0.05) p.vx = 0;
         if ((ctrl.jump || p.jumpBuf > 0) && p.onGround) {
           p.jumpBuf = 0;
-          p.vy = -jumpPow; p.onGround = false; SFX.jump(); spawnBurst(p.x, GROUND_Y, '#bbf7d0', 6); haptic(8);
+          p.vy = -jumpPow; p.onGround = false; SFX.jump(); spawnBurst(p.x, GROUND_Y, '#bbf7d0', 6);
           spawnActionFx('jumpRing', p.x, GROUND_Y - 2, 1, '#ffffff');
           spawnBurst(p.x, GROUND_Y - 4, '#dcfce7', 8);
           if (match.stadium.id === 'desert' || match.stadium.id === 'dirt') spawnBurst(p.x, GROUND_Y, '#d97706', 6);
@@ -6938,11 +6994,11 @@
       if (match.phase !== 'playing') return;
       // Rehber sırasında gol sayılmaz: top sessizce ortaya döner, adımlar bölünmez
       if (match.tutorial) {
-        match.ball = { x: W / 2, y: 170, vx: 0, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
-        spawnBurst(W / 2, 170, '#ffe24a', 10);
+        match.ball = { x: W / 2, y: GROUND_Y - 298, vx: 0, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
+        spawnBurst(W / 2, GROUND_Y - 298, '#ffe24a', 10);
         return;
       }
-      SFX.goal(); SFX.goalCrowdCelebration(); SFX.commentGoal(); haptic(28);
+      SFX.goal(); SFX.goalCrowdCelebration(); SFX.commentGoal(); haptic(side === 0 ? 28 : 12, side === 0 ? 'goal' : null);
       match.shake = 15;
       const scorer = side === 0 ? match.p1 : match.p2;
       scorer.score++;
@@ -6983,9 +7039,9 @@
     }
 
     function resetKickoff(side) {
-      match.p1.x = 230; match.p1.y = GROUND_Y - match.p1.r; match.p1.vx = 0; match.p1.vy = 0; match.p1.freezeTimer = 0;
-      match.p2.x = W - 230; match.p2.y = GROUND_Y - match.p2.r; match.p2.vx = 0; match.p2.vy = 0; match.p2.freezeTimer = 0;
-      match.ball = { x: W / 2, y: 170, vx: side === 0 ? 2.5 : -2.5, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
+      match.p1.x = 280; match.p1.y = GROUND_Y - match.p1.r; match.p1.vx = 0; match.p1.vy = 0; match.p1.freezeTimer = 0;
+      match.p2.x = W - 280; match.p2.y = GROUND_Y - match.p2.r; match.p2.vx = 0; match.p2.vy = 0; match.p2.freezeTimer = 0;
+      match.ball = { x: W / 2, y: GROUND_Y - 298, vx: side === 0 ? 2.5 : -2.5, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
       match.p1.celebRot = 0; match.p2.celebRot = 0; match.p1.dashTimer = 0; match.p2.dashTimer = 0;
       match.celeb = null; match.rec = [];
       match.phase = 'playing';
@@ -7318,6 +7374,36 @@
     }
 
     function drawStadium() {
+      // Arka plan eski 1024x576 ölçüsünde çizilir ve geniş sahaya yayılır; çim çizgisi GROUND_Y ile hizalanır
+      ctx.save();
+      ctx.scale(W / BG_W, GROUND_Y / BG_GROUND);
+      drawStadiumBackdrop();
+      ctx.restore();
+      drawControlStrip();
+    }
+
+    // Alt şerit: tuşlar sahanın üstüne değil, koyu toprak bandın üstüne oturur
+    function drawControlStrip() {
+      const top = GROUND_Y + 26;
+      const g = ctx.createLinearGradient(0, top, 0, H);
+      g.addColorStop(0, '#2a1d14');
+      g.addColorStop(0.18, '#1c130d');
+      g.addColorStop(1, '#0d0906');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, top, W, H - top);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, top, W, 5);
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.55)';
+      ctx.fillRect(0, top - 3, W, 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      for (let i = 0; i < 40; i++) {
+        const x = (i * 157.3) % W, y = top + 14 + ((i * 53.7) % (H - top - 20));
+        ctx.fillRect(x, y, 22 + (i % 5) * 9, 3);
+      }
+    }
+
+    function drawStadiumBackdrop() {
+      const W = BG_W, H = BG_H, GROUND_Y = BG_GROUND;
       const s = match.stadium;
       const now = performance.now();
       const t = now * 0.001;
@@ -7677,7 +7763,7 @@
         function getMatchAspectComp() {
       const rect = canvas.getBoundingClientRect();
       if (!rect || rect.height <= 0) return 1;
-      const comp = (rect.width / rect.height) / (1024 / 576);
+      const comp = (rect.width / rect.height) / (W / H);
       return Math.max(0.75, Math.min(1.5, comp));
     }
 
@@ -8237,6 +8323,8 @@
           match.cdFrame = 0; match.countdown--;
           if (match.countdown <= 0) { SFX.kickoff(); match.phase = 'playing'; }
         }
+      } else if (match.phase === 'playing' && match.hitStop > 0) {
+        match.hitStop--; // vuruş anında çok kısa duraklama: vuruş daha tok hissedilir
       } else if (match.phase === 'playing') {
         match.powers.forEach(pw => { if (pw.cdLeft > 0) pw.cdLeft = Math.max(0, pw.cdLeft - dt); });
         match.frame++;
@@ -8314,13 +8402,23 @@
     }
 
     // ==================== INPUTS & HUB LISTENERS ====================
-    function haptic(ms = 10) {
+    // Hafif titreşim: topa vuruşta kısa ve hafif, golde çift vuruşlu "başarı" titreşimi. Art arda gelenler birleştirilir.
+    let hapticLastAt = 0;
+    function haptic(ms = 10, kind) {
       if (window.LULULU_HAPTICS === false) return; // Ayarlar > Dokunsal Titreşim kapalı
+      const nowT = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      if (kind !== 'goal' && nowT - hapticLastAt < 70) return;
+      hapticLastAt = nowT;
       try {
-        // iPhone'da navigator.vibrate yok; @capacitor/haptics eklentisi kuruluysa onu kullan
+        // iPhone'da navigator.vibrate yok; @capacitor/haptics eklentisi kullanılır
         const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+        if (H && kind === 'goal' && typeof H.notification === 'function') {
+          const p = H.notification({ type: 'SUCCESS' });
+          if (p && p.catch) p.catch(() => {});
+          return;
+        }
         if (H && typeof H.impact === 'function') {
-          const p = H.impact({ style: ms >= 20 ? 'HEAVY' : (ms >= 14 ? 'MEDIUM' : 'LIGHT') });
+          const p = H.impact({ style: ms >= 20 ? 'MEDIUM' : 'LIGHT' });
           if (p && p.catch) p.catch(() => {});
           return;
         }
@@ -8352,7 +8450,6 @@
         const held = new Set(this.pointers.values());
         ['left', 'right', 'jump', 'lowKick', 'highKick'].forEach(k => {
           const on = held.has(k);
-          if (on && !input[k]) haptic(k === 'lowKick' || k === 'highKick' ? 14 : 8);
           input[k] = on;
           this.pads.forEach(p => { if (p.k === k) p.el.classList.toggle('pressed', on); });
         });
