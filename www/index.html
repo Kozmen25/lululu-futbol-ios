@@ -1402,6 +1402,37 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
     }
+    /* Maç sonu: kaydırma yok, her şey tek yatay ekranda (sığmazsa kart küçültülür) */
+    #resultOverlay > .res-card {
+      width: min(96vw, 820px); max-width: min(96vw, 820px) !important; max-height: none !important;
+      overflow: hidden !important; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .res-head { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .res-icon { font-size: 30px; line-height: 1; }
+    .res-title { font-size: 26px; line-height: 1; font-weight: 700; color: #ffe24a; text-transform: uppercase; margin: 0; }
+    .res-score { font-size: 24px; line-height: 1; font-weight: 700; color: #fff; margin: 0; padding: 4px 14px; border-radius: 12px;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); white-space: nowrap; }
+    .res-body { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 10px; text-align: left; font-size: 12px; }
+    .res-body.no-stats { grid-template-columns: minmax(0, 1fr); }
+    .res-col { border-radius: 16px; padding: 8px 10px; min-width: 0; }
+    .res-col-title { text-align: center; font-size: 11px; font-weight: 900; color: #ffe24a; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .res-stat { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem; align-items: center; gap: 6px; margin-top: 3px; }
+    .res-stat .a { text-align: right; font-weight: 900; color: #7dd3fc; }
+    .res-stat .b { font-weight: 900; color: #fda4af; }
+    .res-stat .lbl { text-align: center; font-size: 10px; font-weight: 700; color: #e0f2fe; line-height: 1.1; }
+    .res-stat .bar { height: 6px; border-radius: 999px; background: rgba(251,113,133,0.7); overflow: hidden; margin-top: 2px; }
+    .res-stat .bar > i { display: block; height: 100%; background: #38bdf8; }
+    .res-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .res-body.no-stats .res-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .res-tile { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 4px 7px; min-width: 0; }
+    .res-tile .k { display: block; font-size: 9.5px; font-weight: 700; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+    .res-tile .v { display: block; font-size: 13px; font-weight: 900; color: #ffe24a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+    .res-tile.big { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; background: rgba(255,226,74,0.12); border-color: rgba(255,226,74,0.4); }
+    .res-tile.big .v { font-size: 15px; }
+    .res-note { font-size: 12px; font-weight: 900; line-height: 1.25; }
+    .res-note .ok { color: #4ade80; } .res-note .ev { color: #fde047; }
+    .res-actions { display: flex; gap: 12px; justify-content: center; }
+
     #t360Stage3D, #t360StageArt {
       max-height: 50dvh !important;
     }
@@ -2199,13 +2230,19 @@
       </div>
 
       <!-- DETAILED SCORE & REWARDS RESULT OVERLAY -->
-      <div id="resultOverlay" class="hidden absolute inset-0 bg-[#090616]/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-30">
-        <div class="modal-pop arcade-panel rounded-3xl p-5 max-w-md w-full flex flex-col items-center">
-          <div id="resIcon" class="text-4xl mb-0.5">🏆</div>
-          <h2 id="resTitle" class="font-arcade text-3xl font-bold text-[#ffe24a] uppercase">GALİBİYET!</h2>
-          <p id="resScore" class="font-arcade text-2xl font-bold text-white">5 - 2</p>
-          <div id="resBreakdown" class="w-full mt-3 p-3 rounded-2xl arcade-subcard text-xs space-y-1 text-left"></div>
-          <div class="flex gap-3 mt-4">
+      <div id="resultOverlay" class="hidden absolute inset-0 bg-[#090616]/75 backdrop-blur-sm flex flex-col items-center justify-center p-2 text-center z-30">
+        <div id="resCard" class="res-card modal-pop arcade-panel">
+          <div class="res-head">
+            <div id="resIcon" class="res-icon">🏆</div>
+            <h2 id="resTitle" class="font-arcade res-title">GALİBİYET!</h2>
+            <p id="resScore" class="font-arcade res-score">5 - 2</p>
+          </div>
+          <div id="resBreakdown" class="res-body">
+            <div id="resStats" class="res-col arcade-subcard"></div>
+            <div id="resRewards" class="res-col arcade-subcard"></div>
+          </div>
+          <div id="resNote" class="res-note hidden"></div>
+          <div class="res-actions">
             <button id="btnPlayAgain" type="button" class="glossy-btn btn-shimmer btn-play-green px-6 py-2.5 rounded-xl font-black text-sm cursor-pointer">⚽ Yeni Maç</button>
             <button id="btnBackHub" type="button" class="glossy-btn btn-arcade-blue px-6 py-2.5 rounded-xl font-black text-sm cursor-pointer">🏠 Menüye Dön</button>
           </div>
@@ -7094,48 +7131,69 @@
         diffBonus ? [`Farklı Galibiyet Bonusu (3+ Fark)`, `+${diffBonus}  Altın`] : null,
         cleanSheet ? [`Temiz Kale Bonusu (0 Gol)`, `+${cleanSheet}  Altın`] : null,
         gemsGain ? [`Aşama Elmas Ödülü`, `+${gemsGain} 💎`] : null,
-        [`Kazanılan XP`, `+${xpGain} XP ${leveledUp ? '🎉 SEVİYE ATLADIN!' : ''}`],
+        [`Kazanılan XP`, `+${xpGain} XP`],
         [`Taraftar`, `${fanDelta >= 0 ? '+' : ''}${fanDelta} 👥`],
         pw != null ? [`Penaltı Atışları`, `${match.penScore[0]} - ${match.penScore[1]} ${pw === 0 ? '✅' : '❌'}`] : null,
         ...eventRows
       ].filter(Boolean);
 
-      document.getElementById('resBreakdown').innerHTML = rows.map(([k, v]) => `
-        <div class="flex items-center justify-between border-b border-white/10 pb-1">
-          <span class="text-sky-100 font-bold">${k}</span>
-          <span class="text-[#ffe24a] font-black">${v}</span>
-        </div>
-      `).join('') + (stageUnlockMsg ? `<div class="pt-1 text-center text-[#4ade80] font-black">${stageUnlockMsg}</div>` : '')
-        + (eventMsg ? `<div class="pt-1 text-center text-[#fde047] font-black">${eventMsg}</div>` : '');
+      // Ödüller: iki sütunlu küçük kartlar (kaydırma gerektirmez)
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      const tile = ([k, v]) => {
+        const big = /^Toplam Sezon/.test(k);
+        return `<div class="res-tile${big ? ' big' : ''}" title="${esc(k)}: ${esc(String(v).trim())}"><span class="k">${k}</span><span class="v">${String(v).replace(/\s{2,}/g, ' ').trim()}</span></div>`;
+      };
+      document.getElementById('resRewards').innerHTML = `<div class="res-col-title">🎁 ÖDÜLLER</div><div class="res-tiles">${rows.map(tile).join('')}</div>`;
+      const noteEl = document.getElementById('resNote');
+      const notes = [leveledUp ? `<span class="ok">🎉 SEVİYE ATLADIN!</span>` : '', stageUnlockMsg ? `<span class="ok">${stageUnlockMsg}</span>` : '', eventMsg ? `<span class="ev">${eventMsg}</span>` : ''].filter(Boolean);
+      noteEl.innerHTML = notes.join(' &nbsp;•&nbsp; ');
+      noteEl.classList.toggle('hidden', !notes.length);
       // Maç istatistikleri: şut, vole, topla oynama, süper güç
       const st = match.stats;
+      const statsEl = document.getElementById('resStats');
+      document.getElementById('resBreakdown').classList.toggle('no-stats', !st);
+      statsEl.classList.toggle('hidden', !st);
       if (st) {
         const pt = st.poss[0] + st.poss[1];
         const pos0 = pt ? Math.round(st.poss[0] * 100 / pt) : 50;
         const statRow = (label, a, b2, pa) => `
-          <div class="grid grid-cols-[2.2rem_1fr_2.2rem] items-center gap-2">
-            <span class="text-right font-black text-sky-300">${a}</span>
-            <div><div class="text-center text-[10px] font-bold text-sky-100">${label}</div>
-              <div class="h-1.5 rounded-full bg-rose-400/70 overflow-hidden"><div class="h-full bg-sky-400" style="width:${pa}%"></div></div></div>
-            <span class="font-black text-rose-300">${b2}</span>
-          </div>`;
+          <div class="res-stat"><span class="a">${a}</span>
+            <div><div class="lbl">${label}</div><div class="bar"><i style="width:${pa}%"></i></div></div>
+            <span class="b">${b2}</span></div>`;
         const share = (a, b2) => (a + b2) ? Math.round(a * 100 / (a + b2)) : 50;
-        document.getElementById('resBreakdown').insertAdjacentHTML('afterbegin', `
-          <div class="mb-2 pb-2 border-b border-white/15 space-y-1">
-            <div class="text-center text-[11px] font-black text-[#ffe24a] tracking-wide">📊 MAÇ İSTATİSTİKLERİ</div>
+        statsEl.innerHTML = `
+            <div class="res-col-title">📊 MAÇ İSTATİSTİKLERİ</div>
             ${statRow('Topla Oynama', '%' + pos0, '%' + (100 - pos0), pos0)}
             ${statRow('Şut', st.shots[0], st.shots[1], share(st.shots[0], st.shots[1]))}
             ${statRow('Vole / Röveşata', st.volleys[0], st.volleys[1], share(st.volleys[0], st.volleys[1]))}
             ${statRow('Çalım', st.dribbles[0], st.dribbles[1], share(st.dribbles[0], st.dribbles[1]))}
-            ${statRow('Süper Güç', st.powers[0], st.powers[1], share(st.powers[0], st.powers[1]))}
-          </div>`);
-      }
+            ${statRow('Süper Güç', st.powers[0], st.powers[1], share(st.powers[0], st.powers[1]))}`;
+      } else statsEl.innerHTML = '';
 
       const again = document.getElementById('btnPlayAgain');
       if (again) again.textContent = nextLaunch === 'cup' ? '⏭ Sonraki Tur' : nextLaunch === 'weekly' ? '🔁 Tekrar Meydan Oku'
         : (nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene'));
       document.getElementById('resultOverlay').classList.remove('hidden');
+      fitResultCard();
+      requestAnimationFrame(fitResultCard);
     }
+
+    // Sonuç kartı ekrana sığmazsa kaydırma yerine orantılı küçültülür
+    function fitResultCard() {
+      const ov = document.getElementById('resultOverlay'), card = document.getElementById('resCard');
+      if (!ov || !card || ov.classList.contains('hidden')) return;
+      card.style.zoom = '1';
+      const cs = getComputedStyle(ov);
+      const availH = ov.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      const availW = ov.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const h = card.offsetHeight, w = card.offsetWidth;
+      if (!h || !w || !availH || !availW) return;
+      const sc = Math.min(1, availH / h, availW / w);
+      // zoom: giriş animasyonunun transform'u ile çakışmaz ve yerleşimi de küçültür
+      card.style.zoom = sc < 0.999 ? Math.max(0.45, sc - 0.01).toFixed(3) : '1';
+    }
+    window.addEventListener('resize', fitResultCard);
+    window.addEventListener('orientationchange', () => setTimeout(fitResultCard, 250));
 
     function updateMatchHUD() {
       // Yalnızca değişen değerleri yaz (her karede DOM'a dokunmak telefonda kare düşürür)
