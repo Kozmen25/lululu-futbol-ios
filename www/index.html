@@ -6163,6 +6163,7 @@
           pen.state = 'result'; pen.t = 0; pen.lastGoal = !saved;
           if (!saved) {
             SFX.goal(); SFX.crowdPulse(0.3, 1.2); haptic(s === 0 ? 28 : 12, s === 0 ? 'goal' : null); match.shake = 12;
+            if (match.netHitAt) match.netHitAt[1 - s] = performance.now();
             spawnBurst(tx, pen.target, '#ffe24a', 26);
             showCommentator(s === 0 ? 'PENALTI GOL!' : 'RAKİP ATTI!');
           } else {
@@ -6403,6 +6404,7 @@
         p2: createFighter(1, p2Id, p2Stats),
         ball: { x: W / 2, y: GROUND_Y - 298, vx: (Math.random() < 0.5 ? -1 : 1) * 2.5, vy: 0, r: 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] },
         goalH: [BASE_GOAL_H, BASE_GOAL_H],
+        goalSkins: pickGoalSkins(stage), netHitAt: [0, 0], postHitAt: [0, 0],
         goalEffectTimer: [0, 0],
         powers: powersState,
         botPowerCd: 14,
@@ -6916,12 +6918,12 @@
 
       const gTopL = GROUND_Y - match.goalH[0], gTopR = GROUND_Y - match.goalH[1];
       if (b.x - b.r < GOAL_W) {
-        if (b.y < gTopL && b.y + b.r >= gTopL - 6) { b.y = gTopL - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.max(b.vx, 3.8); SFX.post(); nearMissOoh(); }
-        else if (Math.abs(b.x - GOAL_W) < b.r + 6 && Math.abs(b.y - gTopL) < b.r + 6) { b.vx = Math.abs(b.vx) * 0.9 + 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
+        if (b.y < gTopL && b.y + b.r >= gTopL - 6) { b.y = gTopL - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.max(b.vx, 3.8); if (match.postHitAt) match.postHitAt[0] = performance.now(); SFX.post(); nearMissOoh(); }
+        else if (Math.abs(b.x - GOAL_W) < b.r + 6 && Math.abs(b.y - gTopL) < b.r + 6) { b.vx = Math.abs(b.vx) * 0.9 + 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; if (match.postHitAt) match.postHitAt[0] = performance.now(); SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
       }
       if (b.x + b.r > W - GOAL_W) {
-        if (b.y < gTopR && b.y + b.r >= gTopR - 6) { b.y = gTopR - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.min(b.vx, -3.8); SFX.post(); nearMissOoh(); }
-        else if (Math.abs(b.x - (W - GOAL_W)) < b.r + 6 && Math.abs(b.y - gTopR) < b.r + 6) { b.vx = -Math.abs(b.vx) * 0.9 - 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
+        if (b.y < gTopR && b.y + b.r >= gTopR - 6) { b.y = gTopR - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.min(b.vx, -3.8); if (match.postHitAt) match.postHitAt[1] = performance.now(); SFX.post(); nearMissOoh(); }
+        else if (Math.abs(b.x - (W - GOAL_W)) < b.r + 6 && Math.abs(b.y - gTopR) < b.r + 6) { b.vx = -Math.abs(b.vx) * 0.9 - 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; if (match.postHitAt) match.postHitAt[1] = performance.now(); SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
       }
       if (b.y < gTopL && b.x - b.r < 8) { b.x = 8 + b.r; b.vx = Math.abs(b.vx) * 0.85; SFX.bounce(); }
       if (b.y < gTopR && b.x + b.r > W - 8) { b.x = W - 8 - b.r; b.vx = -Math.abs(b.vx) * 0.85; SFX.bounce(); }
@@ -6996,6 +6998,7 @@
         return;
       }
       SFX.goal(); SFX.goalCrowdCelebration(); SFX.commentGoal(); haptic(side === 0 ? 28 : 12, side === 0 ? 'goal' : null);
+      if (match.netHitAt) match.netHitAt[1 - side] = performance.now();
       match.shake = 15;
       const scorer = side === 0 ? match.p1 : match.p2;
       scorer.score++;
@@ -7608,75 +7611,247 @@
       fxCtx.restore();
     }
 
+    // ==================== KALE TASARIMLARI (özgün, seçilebilir kale görünümleri) ====================
+    const GOAL_SKINS = [
+      { id: 'steel',  name: 'Klasik Çelik',     icon: '🥅', costType: 'free', cost: 0,  desc: 'Parlak beyaz direk, çapraz ağ' },
+      { id: 'wood',   name: 'Mahalle Ahşabı',   icon: '🪵', costType: 'free', cost: 0,  desc: 'Eskimiş tahta, boyası dökülmüş, halat ağ' },
+      { id: 'rusty',  name: 'Paslı Hurda',      icon: '🔩', costType: 'coin', cost: 200, desc: 'Paslı borular, cıvatalar, yamalı ağ' },
+      { id: 'bamboo', name: 'Bambu Koyu',       icon: '🎋', costType: 'coin', cost: 300, desc: 'Boğumlu bambu, iple bağlanmış köşeler' },
+      { id: 'ice',    name: 'Buz Kalesi',       icon: '🧊', costType: 'coin', cost: 400, desc: 'Buz direkler, sarkan buz sarkıtları' },
+      { id: 'neon',   name: 'Neon Gece',        icon: '🌃', costType: 'gem',  cost: 6,  desc: 'Işıl ışıl parlayan neon borular' },
+      { id: 'gold',   name: 'Altın Kupa',       icon: '🏆', costType: 'gem',  cost: 10, desc: 'Altın direkler, yıldızlı köşe süsü' }
+    ];
+    function getGoalSkin(id) { return GOAL_SKINS.find(g => g.id === id) || GOAL_SKINS[0]; }
+    // Maçta sol kale oyuncunun, sağ kale rakibin. Rakip kalesi aşamaya göre değişir, oyuncununkiyle aynı olmaz.
+    function pickGoalSkins(stage) {
+      const mine = (typeof profile !== 'undefined' && profile && profile.equippedGoal) ? profile.equippedGoal : 'steel';
+      const pool = GOAL_SKINS.map(g => g.id).filter(id => id !== mine);
+      const sid = (stage && Number(stage.id)) || 1;
+      return [mine, pool[(sid * 3 + 1) % pool.length]];
+    }
+
+    // c: çizim bağlamı. o: { isLeft, frontX, backX, topY, baseY, gh, t, netAge, postAge, seed }
+    function drawGoalSkinTo(c, skinId, o) {
+      const { isLeft, frontX, backX, topY, baseY, gh } = o;
+      const dir = isLeft ? 1 : -1;               // sahaya doğru yön
+      const cbX = backX + dir * 26;              // üst direğin arka ucu
+      const t = o.t || 0;
+      const rnd = (i) => { const v = Math.sin(i * 127.1 + (o.seed || 0) * 311.7) * 43758.5453; return v - Math.floor(v); };
+      // Gol sonrası ağ dalgası ve direkten dönen top için titreme
+      const netK = o.netAge >= 0 && o.netAge < 900 ? 1 - o.netAge / 900 : 0;
+      const bulge = netK > 0 ? Math.sin(o.netAge / 55) * 11 * netK : 0;
+      const postK = o.postAge >= 0 && o.postAge < 380 ? 1 - o.postAge / 380 : 0;
+      const shakeX = postK > 0 ? Math.sin(o.postAge / 14) * 3.2 * postK : 0;
+
+      const silhouette = () => {
+        c.beginPath();
+        c.moveTo(frontX, baseY); c.lineTo(frontX, topY); c.lineTo(cbX, topY - 10);
+        c.quadraticCurveTo(backX + dir * 4, topY + gh * 0.25, backX, baseY - 12);
+        c.closePath();
+      };
+      const minX = Math.min(frontX, backX) - 12, maxX = Math.max(frontX, backX) + 12;
+      const meshDiag = (stroke, lw, step, skipFn) => {
+        c.strokeStyle = stroke; c.lineWidth = lw;
+        for (let d = -gh, k = 0; d < (maxX - minX) + gh; d += step, k++) {
+          if (skipFn && skipFn(k)) continue;
+          c.beginPath(); c.moveTo(minX + d, topY - 12); c.lineTo(minX + d - gh * 0.5, baseY + 10); c.stroke();
+          c.beginPath(); c.moveTo(minX + d, topY - 12); c.lineTo(minX + d + gh * 0.5, baseY + 10); c.stroke();
+        }
+      };
+      const meshSquare = (stroke, lw, step, sag) => {
+        c.strokeStyle = stroke; c.lineWidth = lw;
+        for (let x = minX; x <= maxX; x += step) { c.beginPath(); c.moveTo(x, topY - 14); c.lineTo(x, baseY + 10); c.stroke(); }
+        for (let y = topY - 10; y <= baseY + 10; y += step) {
+          c.beginPath(); c.moveTo(minX, y); c.quadraticCurveTo((minX + maxX) / 2, y + sag, maxX, y); c.stroke();
+        }
+      };
+      const netLayer = (fill, drawMesh) => {
+        c.save(); silhouette(); c.clip();
+        c.fillStyle = fill; c.fillRect(minX - 20, topY - 20, maxX - minX + 40, gh + 40);
+        if (bulge) { c.translate(-dir * bulge, 0); }
+        drawMesh();
+        c.restore();
+      };
+      const archPath = () => {
+        c.beginPath(); c.moveTo(backX, baseY - 12);
+        c.quadraticCurveTo(backX + dir * 4, topY + gh * 0.25, cbX, topY - 10); c.lineTo(frontX, topY);
+      };
+      const framePath = () => { c.beginPath(); c.moveTo(frontX + shakeX, baseY); c.lineTo(frontX + shakeX, topY); c.lineTo(cbX, topY - 10); };
+      const postFlash = () => {
+        if (postK <= 0) return;
+        c.save(); c.strokeStyle = `rgba(255,255,255,${0.75 * postK})`; c.lineWidth = 16; c.shadowColor = '#fff'; c.shadowBlur = 18 * postK;
+        c.lineCap = 'round'; framePath(); c.stroke(); c.restore();
+      };
+      const shadowUnder = () => {
+        c.save(); c.fillStyle = 'rgba(0,0,0,0.22)';
+        c.beginPath(); c.ellipse((frontX + backX) / 2, baseY + 2, Math.abs(frontX - backX) / 2 + 14, 7, 0, 0, Math.PI * 2); c.fill(); c.restore();
+      };
+
+      c.save();
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      shadowUnder();
+
+      switch (skinId) {
+        case 'wood': {
+          netLayer('rgba(70,45,20,0.12)', () => meshSquare('rgba(235,215,170,0.6)', 1.7, 13, 3));
+          c.strokeStyle = '#5b3a1e'; c.lineWidth = 4; archPath(); c.stroke();
+          // Tahta direk: koyu kenar, ahşap gövde, damar çizgileri
+          c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 5;
+          c.strokeStyle = '#3b230f'; c.lineWidth = 14; c.lineCap = 'butt'; framePath(); c.stroke();
+          c.shadowBlur = 0;
+          c.strokeStyle = '#9a6634'; c.lineWidth = 10; framePath(); c.stroke();
+          c.strokeStyle = 'rgba(60,35,15,0.55)'; c.lineWidth = 1.2;
+          for (let i = 0; i < 3; i++) {
+            const ox = (i - 1) * 2.6;
+            c.beginPath(); c.moveTo(frontX + shakeX + ox, baseY - 4); c.lineTo(frontX + shakeX + ox + (rnd(i) - 0.5) * 2, topY + 8); c.stroke();
+          }
+          // Dökülmüş eski beyaz boya parçaları
+          c.fillStyle = 'rgba(245,240,228,0.85)';
+          for (let i = 0; i < 7; i++) {
+            const y = topY + 14 + rnd(i + 10) * (gh - 30), h = 8 + rnd(i + 20) * 22;
+            c.fillRect(frontX + shakeX - 4 + rnd(i + 30) * 2, y, 6 + rnd(i + 40) * 2, h);
+          }
+          for (let i = 0; i < 3; i++) {
+            const f = 0.15 + rnd(i + 50) * 0.7; const x = frontX + (cbX - frontX) * f;
+            c.fillRect(x - 6, topY - 10 * f - 3, 10 + rnd(i + 60) * 8, 5);
+          }
+          // Çiviler
+          c.fillStyle = '#2b2b2b';
+          [[frontX + shakeX, topY + 4], [frontX + shakeX, baseY - 18]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 1.8, 0, Math.PI * 2); c.fill(); });
+          break;
+        }
+        case 'rusty': {
+          // Yırtık ağ: ortada bir delik, yanında farklı renkli yama
+          const holeK = (k) => k % 7 === 3 || k % 11 === 5;
+          netLayer('rgba(40,30,25,0.12)', () => {
+            meshDiag('rgba(205,200,188,0.55)', 1.4, 15, holeK);
+            const px = (frontX + backX) / 2 - 8, py = topY + gh * 0.45;
+            c.strokeStyle = 'rgba(250,204,120,0.75)'; c.lineWidth = 1.5;
+            for (let i = 0; i <= 4; i++) { c.beginPath(); c.moveTo(px + i * 5, py); c.lineTo(px + i * 5, py + 22); c.stroke(); c.beginPath(); c.moveTo(px, py + i * 5.5); c.lineTo(px + 20, py + i * 5.5); c.stroke(); }
+          });
+          c.strokeStyle = '#6b6f73'; c.lineWidth = 5; archPath(); c.stroke();
+          c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 5;
+          c.strokeStyle = '#4a4d50'; c.lineWidth = 12; framePath(); c.stroke();
+          c.shadowBlur = 0;
+          c.strokeStyle = '#8d9296'; c.lineWidth = 8; framePath(); c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(frontX + shakeX - 2, baseY - 6); c.lineTo(frontX + shakeX - 2, topY + 6); c.stroke();
+          // Pas lekeleri
+          for (let i = 0; i < 9; i++) {
+            const y = topY + 6 + rnd(i) * (gh - 14);
+            c.fillStyle = i % 3 === 0 ? 'rgba(124,45,18,0.85)' : 'rgba(180,83,9,0.7)';
+            c.beginPath(); c.ellipse(frontX + shakeX + (rnd(i + 5) - 0.5) * 4, y, 3 + rnd(i + 9) * 2.5, 4 + rnd(i + 13) * 9, 0, 0, Math.PI * 2); c.fill();
+          }
+          for (let i = 0; i < 3; i++) {
+            const f = 0.2 + rnd(i + 70) * 0.6;
+            c.fillStyle = 'rgba(180,83,9,0.7)';
+            c.beginPath(); c.ellipse(frontX + (cbX - frontX) * f, topY - 10 * f, 6, 3.2, 0, 0, Math.PI * 2); c.fill();
+          }
+          // Köşe cıvatası ve alttaki eski bant
+          c.fillStyle = '#d4d4d8'; c.strokeStyle = '#3f3f46'; c.lineWidth = 1.5;
+          c.beginPath(); c.arc(frontX + shakeX, topY, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+          for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#f8fafc' : '#dc2626'; c.fillRect(frontX + shakeX - 6, baseY - 30 + i * 6, 12, 6); }
+          break;
+        }
+        case 'bamboo': {
+          netLayer('rgba(60,50,20,0.1)', () => meshSquare('rgba(226,206,150,0.62)', 1.5, 12, 2));
+          c.strokeStyle = '#4d7c0f'; c.lineWidth = 5; archPath(); c.stroke();
+          c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 5;
+          c.strokeStyle = '#3f6212'; c.lineWidth = 13; c.lineCap = 'butt'; framePath(); c.stroke();
+          c.shadowBlur = 0;
+          c.strokeStyle = '#84cc16'; c.lineWidth = 9; framePath(); c.stroke();
+          c.strokeStyle = 'rgba(236,252,203,0.55)'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(frontX + shakeX - 2.5, baseY - 4); c.lineTo(frontX + shakeX - 2.5, topY + 4); c.stroke();
+          // Boğumlar
+          c.strokeStyle = '#365314'; c.lineWidth = 3; c.lineCap = 'round';
+          for (let y = baseY - 28; y > topY + 8; y -= 30) { c.beginPath(); c.moveTo(frontX + shakeX - 6, y); c.lineTo(frontX + shakeX + 6, y); c.stroke(); }
+          for (let f = 0.3; f < 1; f += 0.35) { const x = frontX + (cbX - frontX) * f, y = topY - 10 * f; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x, y + 6); c.stroke(); }
+          // Köşede çapraz ip bağı
+          c.strokeStyle = '#d6b77a'; c.lineWidth = 2.2;
+          for (let i = -1; i <= 1; i++) {
+            c.beginPath(); c.moveTo(frontX + shakeX - 7, topY + 6 + i * 4); c.lineTo(frontX + shakeX + 7 * dir, topY - 6 + i * 4); c.stroke();
+            c.beginPath(); c.moveTo(frontX + shakeX + 7, topY + 6 + i * 4); c.lineTo(frontX + shakeX - 7 * dir, topY - 6 + i * 4); c.stroke();
+          }
+          break;
+        }
+        case 'ice': {
+          netLayer('rgba(186,230,253,0.16)', () => meshDiag('rgba(224,242,254,0.75)', 1.5, 14));
+          c.strokeStyle = 'rgba(125,211,252,0.85)'; c.lineWidth = 5; archPath(); c.stroke();
+          c.shadowColor = 'rgba(56,189,248,0.7)'; c.shadowBlur = 10;
+          c.strokeStyle = 'rgba(14,116,144,0.85)'; c.lineWidth = 13; framePath(); c.stroke();
+          c.shadowBlur = 0;
+          c.strokeStyle = 'rgba(186,230,253,0.95)'; c.lineWidth = 9; framePath(); c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 2.4;
+          c.beginPath(); c.moveTo(frontX + shakeX - 2, baseY - 6); c.lineTo(frontX + shakeX - 2, topY + 6); c.stroke();
+          // Sarkan buz sarkıtları
+          c.fillStyle = 'rgba(224,242,254,0.92)';
+          for (let i = 0; i < 6; i++) {
+            const f = 0.08 + i * 0.16 + rnd(i) * 0.05; const x = frontX + (cbX - frontX) * f, y = topY - 10 * f + 4;
+            const len = 8 + rnd(i + 8) * 16;
+            c.beginPath(); c.moveTo(x - 3.5, y); c.lineTo(x + 3.5, y); c.lineTo(x, y + len); c.closePath(); c.fill();
+          }
+          // Parıltı
+          const tw = 0.5 + 0.5 * Math.sin(t * 3 + (o.seed || 0));
+          c.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * tw})`;
+          c.beginPath(); c.arc(frontX + shakeX + 1, topY + gh * 0.3, 1.8 + tw, 0, Math.PI * 2); c.fill();
+          break;
+        }
+        case 'neon': {
+          const pulse = 0.75 + 0.25 * Math.sin(t * 4 + (o.seed || 0));
+          netLayer('rgba(20,8,48,0.3)', () => { c.shadowColor = '#e879f9'; c.shadowBlur = 6; meshDiag(`rgba(232,121,249,${0.55 * pulse})`, 1.4, 15); });
+          c.shadowColor = '#e879f9'; c.shadowBlur = 12;
+          c.strokeStyle = `rgba(232,121,249,${0.9 * pulse})`; c.lineWidth = 4; archPath(); c.stroke();
+          c.shadowColor = '#22d3ee'; c.shadowBlur = 22 * pulse;
+          c.strokeStyle = '#06b6d4'; c.lineWidth = 11; framePath(); c.stroke();
+          c.shadowBlur = 6;
+          c.strokeStyle = '#e0ffff'; c.lineWidth = 4; framePath(); c.stroke();
+          break;
+        }
+        case 'gold': {
+          netLayer('rgba(255,250,235,0.14)', () => meshDiag('rgba(255,247,220,0.7)', 1.5, 14));
+          c.strokeStyle = '#b45309'; c.lineWidth = 5; archPath(); c.stroke();
+          c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 6;
+          c.strokeStyle = '#92400e'; c.lineWidth = 13; framePath(); c.stroke();
+          c.shadowBlur = 0;
+          const gg = c.createLinearGradient(frontX - 6, 0, frontX + 6, 0);
+          gg.addColorStop(0, '#fde68a'); gg.addColorStop(0.45, '#facc15'); gg.addColorStop(1, '#ca8a04');
+          c.strokeStyle = gg; c.lineWidth = 9; framePath(); c.stroke();
+          // Kayan parıltı
+          const sp = (t * 0.35 + (o.seed || 0) * 0.3) % 1.6;
+          if (sp < 1) { const y = baseY - (baseY - topY) * sp; c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(frontX + shakeX - 4, y - 10, 8, 20); }
+          // Köşede yıldız
+          const sx = frontX + shakeX, sy = topY - 2, R = 9;
+          c.fillStyle = '#fef08a'; c.strokeStyle = '#a16207'; c.lineWidth = 1.5;
+          c.beginPath();
+          for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); }
+          c.closePath(); c.fill(); c.stroke();
+          break;
+        }
+        default: {
+          netLayer('rgba(255,255,255,0.14)', () => meshDiag('rgba(255,255,255,0.68)', 1.6, 14));
+          c.strokeStyle = '#cbd5e1'; c.lineWidth = 5; archPath(); c.stroke();
+          c.strokeStyle = '#ffffff'; c.lineWidth = 9; c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 5;
+          framePath(); c.stroke();
+        }
+      }
+      c.restore();
+      postFlash();
+    }
+
     function drawGoals() {
-      // Iconic Curved-Back Realistic Steel Goals with White Honeycomb/Hex Netting (Drawn cleanly on front FX layer!)
+      // Kaleler seçilen tasarımla çizilir: sol kale oyuncunun, sağ kale rakibin
+      const now = performance.now(), t = now * 0.001;
+      const skins = match.goalSkins || ['steel', 'steel'];
       [0, 1].forEach(side => {
         const gh = match.goalH[side];
         const baseY = GROUND_Y + 6;
-        const topY = baseY - gh;
         const isLeft = side === 0;
-        const frontX = isLeft ? GOAL_W + 14 : W - GOAL_W - 14;
-        const backX = isLeft ? 8 : W - 8;
-
-        fxCtx.save();
-        // Clip to curved goal net silhouette
-        fxCtx.beginPath();
-        if (isLeft) {
-          fxCtx.moveTo(frontX, baseY);
-          fxCtx.lineTo(frontX, topY);
-          fxCtx.lineTo(backX + 26, topY - 10);
-          fxCtx.quadraticCurveTo(backX + 4, topY + gh * 0.25, backX, baseY - 12);
-          fxCtx.closePath();
-        } else {
-          fxCtx.moveTo(frontX, baseY);
-          fxCtx.lineTo(frontX, topY);
-          fxCtx.lineTo(backX - 26, topY - 10);
-          fxCtx.quadraticCurveTo(backX - 4, topY + gh * 0.25, backX, baseY - 12);
-          fxCtx.closePath();
-        }
-        fxCtx.save();
-        fxCtx.clip();
-        fxCtx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        fxCtx.fillRect(0, topY - 15, W, gh + 30);
-
-        // Crisp diagonal diamond / honeycomb net mesh
-        fxCtx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
-        fxCtx.lineWidth = 1.6;
-        const minX = Math.min(frontX, backX) - 10;
-        const maxX = Math.max(frontX, backX) + 10;
-        for (let d = -gh; d < (maxX - minX) + gh; d += 14) {
-          fxCtx.beginPath(); fxCtx.moveTo(minX + d, topY - 12); fxCtx.lineTo(minX + d - gh * 0.5, baseY + 10); fxCtx.stroke();
-          fxCtx.beginPath(); fxCtx.moveTo(minX + d, topY - 12); fxCtx.lineTo(minX + d + gh * 0.5, baseY + 10); fxCtx.stroke();
-        }
-        fxCtx.restore();
-
-        // Outer curved steel back-arch + thick glossy white front goalpost
-        fxCtx.strokeStyle = '#cbd5e1';
-        fxCtx.lineWidth = 5;
-        fxCtx.lineCap = 'round';
-        fxCtx.beginPath();
-        if (isLeft) {
-          fxCtx.moveTo(backX, baseY - 12);
-          fxCtx.quadraticCurveTo(backX + 4, topY + gh * 0.25, backX + 26, topY - 10);
-          fxCtx.lineTo(frontX, topY);
-        } else {
-          fxCtx.moveTo(backX, baseY - 12);
-          fxCtx.quadraticCurveTo(backX - 4, topY + gh * 0.25, backX - 26, topY - 10);
-          fxCtx.lineTo(frontX, topY);
-        }
-        fxCtx.stroke();
-
-        // Gleaming thick white front post & crossbar
-        fxCtx.strokeStyle = '#ffffff';
-        fxCtx.lineWidth = 9;
-        fxCtx.shadowColor = 'rgba(0,0,0,0.4)';
-        fxCtx.shadowBlur = 5;
-        fxCtx.beginPath();
-        fxCtx.moveTo(frontX, baseY);
-        fxCtx.lineTo(frontX, topY);
-        fxCtx.lineTo(isLeft ? backX + 26 : backX - 26, topY - 10);
-        fxCtx.stroke();
-        fxCtx.restore();
+        const na = match.netHitAt && match.netHitAt[side] ? now - match.netHitAt[side] : -1;
+        const pa = match.postHitAt && match.postHitAt[side] ? now - match.postHitAt[side] : -1;
+        drawGoalSkinTo(fxCtx, skins[side], {
+          isLeft, frontX: isLeft ? GOAL_W + 14 : W - GOAL_W - 14, backX: isLeft ? 8 : W - 8,
+          topY: baseY - gh, baseY, gh, t, netAge: na, postAge: pa, seed: side + 1
+        });
       });
 
       // Active Kale Duvarı (Glowing Energy Shield in front of goal)
@@ -9544,6 +9719,10 @@
           <div class="text-xs font-black text-[#fde047] uppercase tracking-wider mb-3">⚽ 8 Özel Maç Topu Koleksiyonu (Maçta Özel İz & Parlama!)</div>
           <div id="collectionBallGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </div>
+        <div class="page-glass-card p-5">
+          <div class="text-xs font-black text-sky-200 uppercase tracking-wider mb-3">🥅 Kale Tasarımları (Senin kalen maçta solda)</div>
+          <div id="collectionGoalGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -10011,6 +10190,65 @@
         });
       }
       document.getElementById('btnNavCollection')?.addEventListener('click', () => setTimeout(renderBallSkinsGrid, 20));
+
+      // ---- 1b. KALE TASARIMLARI ----
+      if (!profile.ownedGoals) profile.ownedGoals = ['steel', 'wood'];
+      if (!profile.equippedGoal) profile.equippedGoal = 'steel';
+      function drawGoalPreview(cv, id) {
+        const c = cv.getContext('2d'); if (!c) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1), cw = 132, ch = 96;
+        cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+        c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, ch);
+        const gr = c.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, '#1e3a5f'); gr.addColorStop(0.78, '#2c5282'); gr.addColorStop(0.78, '#3f9142'); gr.addColorStop(1, '#2f7a33');
+        c.fillStyle = gr; c.fillRect(0, 0, cw, ch);
+        const k = 0.34; c.save(); c.translate(cw / 2 + 22, ch * 0.78 + 2); c.scale(k, k);
+        drawGoalSkinTo(c, id, { isLeft: false, frontX: 0, backX: 92, topY: -212, baseY: 0, gh: 212, t: 0.6, netAge: -1, postAge: -1, seed: 1 });
+        c.restore();
+      }
+      function renderGoalSkinsGrid() {
+        const g = document.getElementById('collectionGoalGrid');
+        if (!g) return;
+        g.innerHTML = GOAL_SKINS.map(gs => {
+          const owned = profile.ownedGoals.includes(gs.id);
+          const equipped = profile.equippedGoal === gs.id;
+          const priceTxt = gs.costType === 'gem' ? `${gs.cost} 💎` : `${gs.cost} 🪙`;
+          return `
+            <button data-goal="${gs.id}" type="button" class="p-2.5 rounded-2xl border text-center cursor-pointer transition ${equipped ? 'bg-sky-400/20 border-sky-300 shadow-lg' : (owned ? 'bg-white/8 border-white/18 hover:bg-white/16' : 'bg-black/35 border-white/12 hover:bg-white/10')}">
+              <canvas class="goal-prev mx-auto rounded-xl block" data-prev="${gs.id}"></canvas>
+              <div class="text-[11px] font-black mt-1.5 truncate">${gs.icon} ${gs.name}</div>
+              <div class="text-[9px] font-bold text-white/65 truncate">${gs.desc}</div>
+              <div class="mt-1 text-[10px] font-black ${equipped ? 'text-emerald-300' : (owned ? 'text-cyan-200' : 'text-[#fde047]')}">
+                ${equipped ? '✓ TAKILI' : (owned ? 'Kullan' : `Aç • ${priceTxt}`)}
+              </div>
+            </button>
+          `;
+        }).join('');
+        g.querySelectorAll('canvas[data-prev]').forEach(cv => { try { drawGoalPreview(cv, cv.dataset.prev); } catch (e) {} });
+        g.querySelectorAll('[data-goal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const gs = GOAL_SKINS.find(x => x.id === btn.dataset.goal);
+            if (!gs) return;
+            if (profile.ownedGoals.includes(gs.id)) {
+              profile.equippedGoal = gs.id;
+              saveProfile(); renderGoalSkinsGrid(); SFX.tap();
+              showToast(`🥅 Kale seçildi: ${gs.name}`);
+              return;
+            }
+            if (gs.costType === 'gem') {
+              if (profile.gems < gs.cost) { showToast(`${gs.cost} 💎 gerekli!`); return; }
+              profile.gems -= gs.cost;
+            } else {
+              if (profile.coins < gs.cost) { showToast(`${gs.cost} Altın gerekli!`); return; }
+              profile.coins -= gs.cost;
+            }
+            profile.ownedGoals.push(gs.id);
+            profile.equippedGoal = gs.id;
+            saveProfile(); renderHub(); renderGoalSkinsGrid(); SFX.reward();
+            showToast(`🎉 ${gs.name} açıldı ve kalene takıldı!`);
+          });
+        });
+      }
+      document.getElementById('btnNavCollection')?.addEventListener('click', () => setTimeout(renderGoalSkinsGrid, 20));
 
       // ---- 2. LÜLÜLÜ PASS (10 TIERS IN KARİYER) ----
       const PASS_TIERS = [
