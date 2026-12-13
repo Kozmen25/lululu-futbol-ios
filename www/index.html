@@ -4131,7 +4131,12 @@
         return sg;
       }
 
+      // Maç 3D katmanı ekranda gösterilmiyor (karakterler 2D çiziliyor). Gizliyken WebGL sahnesi kurulmaz ve
+      // her karede boşuna çizilmez: bu, özel güçlerde yeni 3D nesneler ilk kez göründüğünde oluşan takılmaları önler.
+      function match3DShown() { const cv = document.getElementById('match3DCanvas'); return !!cv && !cv.classList.contains('hidden'); }
+
       function setupMatchActors(p1Char, p2Char, stadiumObj, weather) {
+        if (!match3DShown()) return false;
         if (!initMatch3D()) return false;
         mNodes.forEach((n) => { if (n) mScene.remove(n.group); });
         if (mBall) { mBall.visible = false; mScene.remove(mBall.group); mBall = null; }
@@ -4148,6 +4153,7 @@
       }
 
       function syncAndRenderMatch(matchState) {
+        if (!match3DShown()) return false;
         if (!mReady || !mNodes[0] || !mNodes[1]) return false;
         const t = performance.now() * 0.001;
         // Reflect active weather directly onto 3D character lighting!
@@ -6432,7 +6438,10 @@
           <span class="relative z-10 text-lg leading-none">${pw.icon}</span>
           <span id="mpw_cd_${idx}" class="relative z-10 text-[9px] font-black text-[#ffe24a] mt-0.5">${Math.ceil(pw.cdLeft)}s</span>
         `;
-        btn.addEventListener('click', () => triggerSuperpower(idx));
+        // Parmak değer değmez çalışır (koşarken ikinci parmakla da); klavye ile basışta click kullanılır
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); triggerSuperpower(idx); }, { passive: false });
+        btn.addEventListener('click', e => { if (e.detail === 0) triggerSuperpower(idx); });
+        btn.addEventListener('contextmenu', e => e.preventDefault());
         bar.appendChild(btn);
       });
     }
@@ -6447,6 +6456,11 @@
       applyPowerEffect(pw.id, match.p1, match.p2);
     }
 
+    // Dev kafa ve küçülme aynı anda olabilir: biri bitince diğerinin etkisi korunur
+    function syncFighterRadius(p) {
+      p.r = p.baseR * (p.giantTimer > 0 ? 1.45 : 1) * (p.shrinkTimer > 0 ? 0.62 : 1);
+    }
+
     function applyPowerEffect(id, caster, target) {
       haptic(18);
       SFX.crowdCheer(0.6);
@@ -6456,10 +6470,10 @@
       else if (id === 'bigGoal') { SFX.grow(); match.goalH[target.side] = (match.baseGoalH || BASE_GOAL_H) + 88; match.goalEffectTimer[target.side] = 360; showCommentator('BÜYÜK KALE AKTİF!'); }
       else if (id === 'miniGoal') { SFX.shrink(); match.goalH[caster.side] = Math.max(70, (match.baseGoalH || BASE_GOAL_H) - 72); match.goalEffectTimer[caster.side] = 360; showCommentator('KÜÇÜK KALE KALKANI!'); }
       else if (id === 'fireBall') { SFX.fireball(); match.ball.fireTimer = 210; match.ball.vx = caster.facing * 18.5; match.ball.vy = -4.2; spawnBurst(match.ball.x, match.ball.y, '#ff7b00', 28); showCommentator('ALEVLİ ROKET ŞUT!'); }
-      else if (id === 'giant') { SFX.grow(); caster.giantTimer = 360; caster.r = caster.baseR * 1.45; spawnBurst(caster.x, caster.y, '#ffe24a', 22); showCommentator('DEV KAFA SAHADA!'); }
+      else if (id === 'giant') { SFX.grow(); caster.giantTimer = 360; syncFighterRadius(caster); spawnBurst(caster.x, caster.y, '#ffe24a', 22); showCommentator('DEV KAFA SAHADA!'); }
       else if (id === 'invis') { SFX.ghost(); match.ball.invisTimer = 240; showCommentator('HAYALET TOP! TOP KAYBOLDU!'); }
       else if (id === 'wall') { SFX.wall(); caster.wallTimer = 300; spawnBurst(caster.side === 0 ? GOAL_W + 12 : W - GOAL_W - 12, GROUND_Y - 90, '#38bdf8', 24); showCommentator('🧱 KALE DUVARI ÖRÜLDÜ!'); }
-      else if (id === 'shrinkOpp') { SFX.shrink(); target.shrinkTimer = 300; target.r = target.baseR * 0.62; spawnBurst(target.x, target.y, '#c084fc', 22); showCommentator('🐜 RAKİP KÜÇÜLDÜ!'); triggerFighterEmoji(target, 'ANAM TERLİK! 🩴😱', 120); }
+      else if (id === 'shrinkOpp') { SFX.shrink(); target.shrinkTimer = 300; syncFighterRadius(target); spawnBurst(target.x, target.y, '#c084fc', 22); showCommentator('🐜 RAKİP KÜÇÜLDÜ!'); triggerFighterEmoji(target, 'ANAM TERLİK! 🩴😱', 120); }
       else if (id === 'bombBall') { SFX.bomb(); match.ball.bombTimer = 220; match.ball.vx = caster.facing * 15.5; match.ball.vy = -6; spawnBurst(match.ball.x, match.ball.y, '#ef4444', 24); showCommentator('💣 BOMBA TOP GELİYOR!'); }
       else if (id === 'turbo') { SFX.turbo(); caster.turboTimer = 300; spawnBurst(caster.x, caster.y, '#2dd4bf', 20); showCommentator('⚡ SÜPER HIZ AKTİF!'); }
     }
@@ -6626,8 +6640,8 @@
       }
       if (p.kickTimer > 0) p.kickTimer--;
       if (p.kickCd > 0) p.kickCd--;
-      if (p.giantTimer > 0) { p.giantTimer--; if (p.giantTimer === 0) p.r = p.baseR; }
-      if (p.shrinkTimer > 0) { p.shrinkTimer--; if (p.shrinkTimer === 0) p.r = p.baseR; }
+      if (p.giantTimer > 0) { p.giantTimer--; if (p.giantTimer === 0) syncFighterRadius(p); }
+      if (p.shrinkTimer > 0) { p.shrinkTimer--; if (p.shrinkTimer === 0) syncFighterRadius(p); }
       if (p.turboTimer > 0) p.turboTimer--;
       if (p.wallTimer > 0) p.wallTimer--;
       if (p.emojiTimer > 0) p.emojiTimer--;
@@ -7231,6 +7245,20 @@
       return { base: 'bocek_06', hue: 0 };
     }
 
+    let STADIUM_BG_CACHE = null;
+    function getStadiumBg() {
+      if (STADIUM_BG_CACHE) return STADIUM_BG_CACHE;
+      try {
+        const c = document.createElement('canvas');
+        c.width = Math.round(W * MATCH_DPR); c.height = Math.round(H * MATCH_DPR);
+        const cx = c.getContext('2d');
+        if (!cx) return BANANA3_STADIUM_IMG;
+        cx.drawImage(BANANA3_STADIUM_IMG, 0, 0, c.width, c.height);
+        STADIUM_BG_CACHE = c;
+        return c;
+      } catch (_) { return BANANA3_STADIUM_IMG; }
+    }
+
     function drawStadium() {
       const s = match.stadium;
       const now = performance.now();
@@ -7239,14 +7267,16 @@
 
       // 1. Ultra-Crisp AAA Nano Banana 3 Stadium Arena Backdrop
       if (BANANA3_STADIUM_IMG.complete && BANANA3_STADIUM_IMG.naturalWidth > 0) {
-        ctx.drawImage(BANANA3_STADIUM_IMG, 0, 0, W, H);
+        // 1920x1080 görsel her karede yeniden ölçeklenmez: ekran boyutunda bir kez hazırlanan kopya çizilir
+        const bgSrc = getStadiumBg();
+        ctx.drawImage(bgSrc, 0, 0, W, H);
 
         // 1b. LIVE ANIMATED CROWD WAVE! (Subtle bouncing grandstand strips so the whole stadium feels alive!)
         const isGoal = match.phase === 'goal';
         const amp = isGoal ? 5.5 : 1.9;
         const speed = isGoal ? 11.5 : 4.2;
-        const imgW = BANANA3_STADIUM_IMG.naturalWidth || W;
-        const imgH = BANANA3_STADIUM_IMG.naturalHeight || H;
+        const imgW = bgSrc.width || BANANA3_STADIUM_IMG.naturalWidth || W;
+        const imgH = bgSrc.height || BANANA3_STADIUM_IMG.naturalHeight || H;
         const sxScale = imgW / W, syScale = imgH / H;
         const crowdY = 148, crowdH = 148;
         const cols = 16;
@@ -7258,7 +7288,7 @@
         for (let i = 0; i < cols; i++) {
           const dx = i * colW;
           const dy = Math.sin(t * speed + i * 0.62) * amp;
-          ctx.drawImage(BANANA3_STADIUM_IMG, dx * sxScale, crowdY * syScale, (colW + 1) * sxScale, crowdH * syScale, dx, crowdY + dy, colW + 1, crowdH);
+          ctx.drawImage(bgSrc, dx * sxScale, crowdY * syScale, (colW + 1) * sxScale, crowdH * syScale, dx, crowdY + dy, colW + 1, crowdH);
         }
         ctx.restore();
       } else {
@@ -7593,6 +7623,26 @@
       return Math.max(0.75, Math.min(1.5, comp));
     }
 
+    // Karakter görselleri: en fazla 512 px'e indirilmiş ve renk tonu uygulanmış hazır kopyalar
+    const SPRITE_CACHE = new Map();
+    function getSpriteCanvas(img, key, hue) {
+      const ck = key + '|' + (hue || 0);
+      let c = SPRITE_CACHE.get(ck);
+      if (c) return c;
+      try {
+        const sc = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+        c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * sc));
+        c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        const cx = c.getContext('2d');
+        if (!cx) return img;
+        if (hue) cx.filter = `hue-rotate(${hue}deg)`;
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        SPRITE_CACHE.set(ck, c);
+        return c;
+      } catch (_) { return img; }
+    }
+
     function drawFighter(p) {
       ctx.save();
       const now = performance.now();
@@ -7671,10 +7721,11 @@
 
       if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
         ctx.save();
-        if (vis.hue) ctx.filter = `hue-rotate(${vis.hue}deg)`;
+        // Renk tonu bir kez hazır karta işlenir; her karede canvas filtresi çalıştırılmaz (iPhone'da takılma yapıyordu)
+        const spriteSrc = getSpriteCanvas(spriteImg, vis.base, vis.hue);
 
-        const sw = spriteImg.naturalWidth;
-        const sh = spriteImg.naturalHeight;
+        const sw = spriteSrc.width || spriteImg.naturalWidth;
+        const sh = spriteSrc.height || spriteImg.naturalHeight;
         const ankleSplit = 0.70; // Clean ankle/sock seam
 
         // PART 1: INDEPENDENT SWINGING SOCCER CLEAT (pivots cleanly at the ankle with 3% seamless overlap!)
@@ -7684,7 +7735,7 @@
         ctx.rotate(bootSwingAngle);
         ctx.translate(kickProg * 12, 0);
         ctx.drawImage(
-          spriteImg,
+          spriteSrc,
           0, sh * (ankleSplit - 0.03), sw, sh * (1 - ankleSplit + 0.03),
           -drawSize * 0.5, -drawSize * 0.03, drawSize, drawSize * (1 - ankleSplit + 0.03)
         );
@@ -7697,7 +7748,7 @@
         ctx.rotate(headTilt);
         ctx.scale(squashX, stretchY);
         ctx.drawImage(
-          spriteImg,
+          spriteSrc,
           0, 0, sw, sh * ankleSplit,
           -drawSize * 0.5, -drawSize * ankleSplit, drawSize, drawSize * ankleSplit
         );
@@ -7922,7 +7973,6 @@
         if (pt.shape === 'shard') {
           // Buz kırığı: dönen, parlak kenarlı üçgen
           fxCtx.translate(pt.x, pt.y); fxCtx.rotate(pt.rot || 0);
-          fxCtx.shadowColor = '#e0f2fe'; fxCtx.shadowBlur = 8;
           fxCtx.beginPath(); fxCtx.moveTo(0, -pt.r * 1.6); fxCtx.lineTo(pt.r, pt.r); fxCtx.lineTo(-pt.r * 0.8, pt.r * 0.7); fxCtx.closePath(); fxCtx.fill();
           fxCtx.strokeStyle = 'rgba(255,255,255,0.9)'; fxCtx.lineWidth = 1; fxCtx.stroke();
         } else if (pt.shape === 'spark') {
@@ -7958,15 +8008,15 @@
           fxCtx.ellipse(fx.x, fx.y, 18 + p * 46, 5 + p * 10, 0, 0, Math.PI * 2);
           fxCtx.stroke();
         } else if (fx.type === 'iceRing') {
-          fxCtx.lineWidth = 7 * (1 - p) + 1;
-          fxCtx.shadowColor = '#7dd3fc'; fxCtx.shadowBlur = 16;
           fxCtx.beginPath();
           for (let k = 0; k <= 12; k++) {
             const a = (k / 12) * Math.PI * 2, rr = (20 + p * 95) * (k % 2 ? 0.86 : 1);
             const px = fx.x + Math.cos(a) * rr, py = fx.y + Math.sin(a) * rr * 0.8;
             if (k === 0) fxCtx.moveTo(px, py); else fxCtx.lineTo(px, py);
           }
-          fxCtx.stroke();
+          // Parlama gölge bulanıklığı yerine geniş yarı saydam çizgiyle (çok daha hafif)
+          fxCtx.lineWidth = 16 * (1 - p) + 3; fxCtx.strokeStyle = 'rgba(125,211,252,0.35)'; fxCtx.stroke();
+          fxCtx.lineWidth = 7 * (1 - p) + 1; fxCtx.strokeStyle = fx.color; fxCtx.stroke();
         } else if (fx.type === 'hitRing') {
           fxCtx.lineWidth = 4 * (1 - p) + 1;
           fxCtx.beginPath();
