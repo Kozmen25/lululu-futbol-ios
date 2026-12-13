@@ -1735,6 +1735,13 @@
       #matchScreen button[data-ctrl="left"].prem-ctrl, #matchScreen button[data-ctrl="right"].prem-ctrl { width: 76px !important; }
       #matchScreen button[data-ctrl="lowKick"].prem-ctrl { width: 66px !important; height: 66px !important; }
     }
+    /* Süper güç tuşu: kalan hak, etkide, bitti */
+    .power-slot .pw-uses { position: absolute; top: -6px; right: -6px; z-index: 20; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+      background: #0f172a; border: 1.5px solid rgba(255,255,255,.55); color: #fff; font: 800 10px/14px "Rubik", sans-serif; text-align: center; }
+    .power-slot .pw-uses:empty { display: none; }
+    .power-slot.active { border-color: #4ade80 !important; box-shadow: 0 0 0 3px rgba(74,222,128,.28); }
+    .power-slot.active span[id^="mpw_cd_"] { color: #4ade80 !important; }
+    .power-slot.spent { opacity: .42; filter: grayscale(1); }
   </style>
 </head>
 <body class="flex flex-col items-center justify-center p-2 sm:p-4">
@@ -4402,18 +4409,23 @@
     // ==================== FAZ 1: 8 CHARACTERS + LEVEL UNLOCK SCHEME ====================
     const CHARACTERS = [{"id": "bocek_01", "name": "Lülülü Muhittin", "role": "Kaos Lordu • Lülülü Deli", "rarity": "legendary", "quote": "LÜLÜLÜLÜ! Duramıyorum, kafa 1500!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/80069c97bb0b.webp", "base": {"speed": 92, "size": 78, "jump": 88, "shoot": 94}}, {"id": "bocek_02", "name": "Duktur Lazım Cevdet", "role": "Acil Servis Efsanesi • Duktur Lazım", "rarity": "legendary", "quote": "Duktur yok mu duktur, adam ölüyor!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/4dcf81295837.webp", "base": {"speed": 82, "size": 74, "jump": 83, "shoot": 94}}, {"id": "bocek_03", "name": "Ampül Dede Hikmet", "role": "220V Kıraathane Bilgesi • Ampül Bilgesi", "rarity": "legendary", "quote": "Ben ampülüm lülülü! Kurban olduğum şuraları bi aydınlat hele!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/d5e420c31398.webp", "base": {"speed": 74, "size": 80, "jump": 85, "shoot": 86}}, {"id": "bocek_04", "name": "Diva Pelinsu", "role": "Buzlu Kahveli İkon • Diva Böcek", "rarity": "legendary", "quote": "Bana terlikle yaklaşma şekerim, buzlu kahvem dökülür!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/7b52be4b53ea.webp", "base": {"speed": 92, "size": 73, "jump": 90, "shoot": 92}}, {"id": "bocek_05", "name": "Bağışıklı Kral Şakir", "role": "Sprey Geçirmez Efsane • Lülülü Deli", "rarity": "legendary", "quote": "Böcek ilacı mı sıktın? Parfüm niyetine kullanıyorum!", "unlockLvl": 4, "unlockCost": 650, "isNY": false, "img": "img/8fb36d710fe6.webp", "base": {"speed": 88, "size": 85, "jump": 90, "shoot": 91}}, {"id": "bocek_06", "name": "Milli Takım Fanatiği Remzi", "role": "Tribün Lideri • Lülülü Deli", "rarity": "epic", "quote": "Hakem gözlüğünü sil, net penaltı bu!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/f4c81712c4bc.webp", "base": {"speed": 86, "size": 71, "jump": 80, "shoot": 90}}, {"id": "bocek_07", "name": "Berberdeki Ramazan", "role": "Enseye Jilet Ustası • Ampül Bilgesi", "rarity": "epic", "quote": "Abi yanları al, üstler kalsın dedik ne yaptın!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/befc52c658d6.webp", "base": {"speed": 78, "size": 69, "jump": 82, "shoot": 84}}, {"id": "bocek_08", "name": "Bazukalı Komando Berkay", "role": "Mutfak Özel Harekat • Lülülü Deli", "rarity": "epic", "quote": "Kırıntı operasyonu başladı, geri çekilmek yok!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/bfedc8225934.webp", "base": {"speed": 83, "size": 72, "jump": 77, "shoot": 94}}, {"id": "bocek_09", "name": "Otobüsü Kaçıran Kamil", "role": "Durak Sprinteri • Duktur Lazım", "rarity": "epic", "quote": "Şoför bey kapıyı aç, iki adım kaldım!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/7a11ff6c471b.webp", "base": {"speed": 92, "size": 64, "jump": 82, "shoot": 82}}, {"id": "bocek_10", "name": "Metrobüs Kapısı Savaşçısı Tuncay", "role": "Saat 18:00 Gazisi • Duktur Lazım", "rarity": "epic", "quote": "Arkalara doğru ilerleyelim, burada yer yok!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/cf3e84ac46bb.webp", "base": {"speed": 70, "size": 77, "jump": 80, "shoot": 85}}, {"id": "bocek_11", "name": "Zılgıtçı Kezban", "role": "Düğün Salonu Kraliçesi • Diva Böcek", "rarity": "epic", "quote": "Lülülülüüü! Halay başı benim, çekilin!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/29f6694d87e6.webp", "base": {"speed": 85, "size": 68, "jump": 82, "shoot": 88}}, {"id": "bocek_12", "name": "Vize Haftası Enes", "role": "Kafein Zombisi • Duktur Lazım", "rarity": "epic", "quote": "Bütün dönem slaytları bu gece bitiyor, duktur çağırın!", "unlockLvl": 3, "unlockCost": 450, "isNY": false, "img": "img/94f879185edf.webp", "base": {"speed": 91, "size": 62, "jump": 78, "shoot": 89}}, {"id": "bocek_13", "name": "Buzdolabı Bekçisi Osman", "role": "Gece Atıştırmacısı • Ampül Bilgesi", "rarity": "rare", "quote": "Kapıyı açtın madem, o peynirden bir parça bırak!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/ed32e233dd3d.webp", "base": {"speed": 65, "size": 71, "jump": 73, "shoot": 70}}, {"id": "bocek_14", "name": "Terlikten Seken Fikret", "role": "Akrobat Böcek • Lülülü Deli", "rarity": "rare", "quote": "42 numara terlik geldi, yine ıskaladın!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/6ffacb6f8b3d.webp", "base": {"speed": 92, "size": 59, "jump": 82, "shoot": 76}}, {"id": "bocek_15", "name": "Story Atmadan Yemeyen Buse", "role": "Masa Fotoğrafçısı • Diva Böcek", "rarity": "rare", "quote": "Dur dokunma, önce üstten açıyla çekeceğim!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/6d25528baeee.webp", "base": {"speed": 81, "size": 61, "jump": 78, "shoot": 78}}, {"id": "bocek_16", "name": "Klima Kumandası Hayri", "role": "22 Derece Muhafızı • Ampül Bilgesi", "rarity": "rare", "quote": "Kim 18'e çekti bunu, donduk burada!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/93d4806f755d.webp", "base": {"speed": 64, "size": 68, "jump": 74, "shoot": 72}}, {"id": "bocek_17", "name": "Halı Saha Kaptanı Volkan", "role": "Çalım Hastası • Lülülü Deli", "rarity": "rare", "quote": "Pas atma, ben üç kişiyi geçip vuracağım!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/fc5534d03736.webp", "base": {"speed": 86, "size": 66, "jump": 77, "shoot": 84}}, {"id": "bocek_18", "name": "Gece Kokoreççisi Rıza", "role": "Baharat Ustası • Ampül Bilgesi", "rarity": "rare", "quote": "Yarım mı olsun çeyrek mi, kimyonu bol atayım mı?", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/ee2e8378b751.webp", "base": {"speed": 69, "size": 70, "jump": 72, "shoot": 81}}, {"id": "bocek_19", "name": "Kargo Şubesi Mağduru Selin", "role": "Evde Yoktunuz Kurbanı • Duktur Lazım", "rarity": "rare", "quote": "Bütün gün evdeydim, zile bile basmadan gitmişler!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/e2b0bc6269ec.webp", "base": {"speed": 79, "size": 60, "jump": 73, "shoot": 85}}, {"id": "bocek_20", "name": "Grup Mesajına Görüldü Atan Emre", "role": "Sessiz Hayalet • Diva Böcek", "rarity": "rare", "quote": "...", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/d29f5966fc9b.webp", "base": {"speed": 84, "size": 62, "jump": 84, "shoot": 73}}, {"id": "bocek_21", "name": "Market İndirimi Avcısı Necati", "role": "Cuma 09:00 Savaşçısı • Lülülü Deli", "rarity": "rare", "quote": "Son airfryer kutusu benim, bırak o koliyi!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/8b1cee8d603a.webp", "base": {"speed": 88, "size": 65, "jump": 81, "shoot": 82}}, {"id": "bocek_22", "name": "Kira Zammı Mağduru Zeki", "role": "Hesap Makinesi • Duktur Lazım", "rarity": "rare", "quote": "Ev sahibi yine aradı, duktur kalbim sıkışıyor!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/2b3cd9f14b2a.webp", "base": {"speed": 72, "size": 63, "jump": 75, "shoot": 80}}, {"id": "bocek_23", "name": "Filtresiz Çıkmayan İrem", "role": "Ring Light Kraliçesi • Diva Böcek", "rarity": "rare", "quote": "Işık arkadan vuruyor, buradan çekmeyelim!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/c905a368dc2a.webp", "base": {"speed": 82, "size": 62, "jump": 78, "shoot": 79}}, {"id": "bocek_24", "name": "Trafikte Korna Çalan Metin", "role": "Yeşil Işık Sabırsızı • Lülülü Deli", "rarity": "uncommon", "quote": "Sarı yandı yürüsene kardeşim, ne bekliyorsun!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/a8d8013cc55e.webp", "base": {"speed": 79, "size": 57, "jump": 70, "shoot": 76}}, {"id": "bocek_25", "name": "Çay Kaşığı Şıngırdatan Dede", "role": "İnce Belli Ustası • Ampül Bilgesi", "rarity": "uncommon", "quote": "Şeker atmadım ama alışkanlık işte, karıştırmadan olmuyor.", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/ddb7f8d16ae0.webp", "base": {"speed": 58, "size": 64, "jump": 68, "shoot": 64}}, {"id": "bocek_26", "name": "Asansörde Kalan Şükrü", "role": "Panik Butonu • Duktur Lazım", "rarity": "uncommon", "quote": "İmdat, 3. katta kaldım, havasız kaldım duktur!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/6e0dc7664d53.webp", "base": {"speed": 65, "size": 56, "jump": 67, "shoot": 72}}, {"id": "bocek_27", "name": "Pazar Arabası Süren Nuriye", "role": "Tezgâh Pazarlıkçısı • Ampül Bilgesi", "rarity": "uncommon", "quote": "Oğlum bu domates yumuşamış, yarısını düş!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/c083807063ec.webp", "base": {"speed": 62, "size": 66, "jump": 68, "shoot": 74}}, {"id": "bocek_28", "name": "Şarjı %1 Kalan Mert", "role": "Priz Avcısı • Duktur Lazım", "rarity": "uncommon", "quote": "Kapanıyor, kapanıyor, Type-C kablosu olan yok mu?!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/09fc3799cccd.webp", "base": {"speed": 85, "size": 54, "jump": 71, "shoot": 75}}, {"id": "bocek_29", "name": "Diyete Pazartesi Başlayan Ece", "role": "Tatlı Kaçağı • Diva Böcek", "rarity": "uncommon", "quote": "Bugün bozduk artık, pazartesi kesin başlıyorum!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/5aaf039e3666.webp", "base": {"speed": 74, "size": 61, "jump": 72, "shoot": 68}}, {"id": "bocek_30", "name": "Sınavda Sallayan Berk", "role": "C Şıkkı İnananı • Lülülü Deli", "rarity": "uncommon", "quote": "Üç tane B üst üste geldi, bu kesin C!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/613610d733cb.webp", "base": {"speed": 76, "size": 56, "jump": 68, "shoot": 77}}, {"id": "bocek_31", "name": "Fırından Pide Kapan Hakan", "role": "Ramazan Sprinteri • Lülülü Deli", "rarity": "uncommon", "quote": "Sıcak sıcak yumurtalı susamlı çıktı, çekilin!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/668682223b80.webp", "base": {"speed": 82, "size": 62, "jump": 75, "shoot": 74}}, {"id": "bocek_32", "name": "Kafe Wi-Fi Şifresi Avcısı Arda", "role": "Laptop Gezgini • Ampül Bilgesi", "rarity": "uncommon", "quote": "Pardon, Wi-Fi şifresi hâlâ kahve123 mü?", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/e515b1fde42c.webp", "base": {"speed": 75, "size": 58, "jump": 74, "shoot": 67}}, {"id": "bocek_33", "name": "Sabah Alarmı Erteleyici Deniz", "role": "5 Dakika Daha • Duktur Lazım", "rarity": "uncommon", "quote": "07:00, 07:05, 07:10... Tamam 07:15'te kesin kalkıyorum!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/af9cdc603f32.webp", "base": {"speed": 56, "size": 63, "jump": 66, "shoot": 65}}, {"id": "bocek_34", "name": "Sahil Çekirdekçisi Tolga", "role": "Gün Batımı Filozofu • Ampül Bilgesi", "rarity": "uncommon", "quote": "Bak bu deniz var ya, insanın bütün derdini alıyor.", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/395afd17bc75.webp", "base": {"speed": 68, "size": 60, "jump": 70, "shoot": 70}}, {"id": "bocek_35", "name": "Klima Altında Üşüyen Melis", "role": "Hırka Taşıyıcı • Diva Böcek", "rarity": "uncommon", "quote": "Temmuz olabilir ama içerisi buz gibi, hırkam nerede?", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/c2707b28840f.webp", "base": {"speed": 70, "size": 57, "jump": 73, "shoot": 71}}, {"id": "bocek_36", "name": "Üst Komşu Terlik Sesi", "role": "Gece 02:00 Mobilya Taşıyıcı • Lülülü Deli", "rarity": "uncommon", "quote": "Tak tuk tak tuk... Bir dakika şu koltuğu da çekeyim!", "unlockLvl": 2, "unlockCost": 300, "isNY": false, "img": "img/697525d5c7b8.webp", "base": {"speed": 73, "size": 62, "jump": 69, "shoot": 79}}, {"id": "bocek_37", "name": "Gece Su İçmeye Kalkan Can", "role": "Karanlıkta Yürüyen • Lülülü Deli", "rarity": "common", "quote": "Işığı açmadan gideyim dedim, yine sehpaya çarptım!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/485344f39025.webp", "base": {"speed": 66, "size": 51, "jump": 62, "shoot": 62}}, {"id": "bocek_38", "name": "Kurye Bekleyen Seda", "role": "Harita İzleyici • Duktur Lazım", "rarity": "common", "quote": "Haritada 2 sokak ötede görünüyor, niye hâlâ dönmedi?!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/30731aa44b3d.webp", "base": {"speed": 70, "size": 49, "jump": 62, "shoot": 64}}, {"id": "bocek_39", "name": "Poşet Hışırtısı Cem", "role": "Market Casusu • Lülülü Deli", "rarity": "common", "quote": "Birisi cips paketi mi açtı, ses duydum!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/00d328f39e57.webp", "base": {"speed": 72, "size": 48, "jump": 66, "shoot": 60}}, {"id": "bocek_40", "name": "Balkon Çamaşırı Casusu", "role": "Rüzgâr İzleyici • Ampül Bilgesi", "rarity": "common", "quote": "Bulutlar toplandı, çamaşırları toplayın!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/8a372b1809a0.webp", "base": {"speed": 60, "size": 52, "jump": 62, "shoot": 56}}, {"id": "bocek_41", "name": "Taksi Bulamayan Yağmur Böceği", "role": "Islak Kaldırım • Duktur Lazım", "rarity": "common", "quote": "Beş taksi geçti, hepsi 'değişim saatim' diyor!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/3bf16d440fbe.webp", "base": {"speed": 68, "size": 50, "jump": 62, "shoot": 63}}, {"id": "bocek_42", "name": "Bayram Harçlığı Koleksiyoncusu", "role": "El Öpme Uzmanı • Ampül Bilgesi", "rarity": "common", "quote": "İyi bayramlar amca, okul çok iyi gidiyor!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/a4b1e319eeda.webp", "base": {"speed": 64, "size": 53, "jump": 64, "shoot": 58}}, {"id": "bocek_43", "name": "Çaycı Çırağı Ferit", "role": "Tepsi Dengeleyicisi • Lülülü Deli", "rarity": "common", "quote": "Sıcak geliyor, çekilin tepsi geçiyor!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/ad1b924cb730.webp", "base": {"speed": 74, "size": 51, "jump": 66, "shoot": 65}}, {"id": "bocek_44", "name": "İndirim Kataloğu Takipçisi Nur", "role": "Perşembe Uzmanı • Diva Böcek", "rarity": "common", "quote": "Bu hafta pembe termos gelmiş, kaçıramam!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/b2dfb11a4e63.webp", "base": {"speed": 65, "size": 51, "jump": 64, "shoot": 61}}, {"id": "bocek_45", "name": "Pazar Kahvaltısı Böceği", "role": "Menemen Sevici • Ampül Bilgesi", "rarity": "common", "quote": "Menemen soğanlı mı olur soğansız mı, kavga çıkarmayın!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/fc84d2253be6.webp", "base": {"speed": 55, "size": 56, "jump": 59, "shoot": 57}}, {"id": "bocek_46", "name": "Sıra Kaynatan Uyanık", "role": "Kuyruk Sızıcısı • Lülülü Deli", "rarity": "common", "quote": "Ben sadece bir şey sorup çıkacağım abla!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/7693ceede583.webp", "base": {"speed": 73, "size": 48, "jump": 63, "shoot": 66}}, {"id": "bocek_47", "name": "Düğün Konvoyu Tufan", "role": "Korna Şampiyonu • Lülülü Deli", "rarity": "common", "quote": "Düt düt dürüüüt! Gelin arabası geçiyor!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/8f779b2753e5.webp", "base": {"speed": 66, "size": 54, "jump": 62, "shoot": 67}}, {"id": "bocek_48", "name": "İftar Topu Bekleyen Sabırsız", "role": "Dakika Sayan • Duktur Lazım", "rarity": "common", "quote": "Son 1 dakika kaldı, kesin saat geri kalmıştır!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/1bba21ff6a3b.webp", "base": {"speed": 69, "size": 48, "jump": 62, "shoot": 65}}, {"id": "bocek_49", "name": "Koltuk Arası Bozuk Para", "role": "Kayıp Hazineci • Ampül Bilgesi", "rarity": "common", "quote": "Burası karanlık ama arada 5 lira düşüyor, fena değil.", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/e219743249d9.webp", "base": {"speed": 58, "size": 54, "jump": 63, "shoot": 55}}, {"id": "bocek_50", "name": "Mutfak Işığı Şaşkını", "role": "Klasik Acemi • Duktur Lazım", "rarity": "common", "quote": "Eyvah ışık yandı, kıpırdamazsam beni görmez!", "unlockLvl": 1, "unlockCost": 0, "isNY": false, "img": "img/0518aab18ddb.webp", "base": {"speed": 65, "size": 49, "jump": 61, "shoot": 59}}, {"id": "noel", "name": "Noel Böceği", "role": "🎄 Yılbaşı Özel • Golcü", "rarity": "newyear", "quote": "Mutlu yıllar! Karlı sahada gol şov!", "unlockLvl": 3, "unlockCost": 450, "isNY": true, "img": "img/1f443af4dd29.webp", "base": {"speed": 74, "size": 64, "jump": 74, "shoot": 78}}, {"id": "kardan", "name": "Kardan Böcek", "role": "❄️ Yılbaşı Özel • Kaleci", "rarity": "newyear", "quote": "Mutlu yıllar! Karlı sahada gol şov!", "unlockLvl": 5, "unlockCost": 550, "isNY": true, "img": "img/422c2fde982c.webp", "base": {"speed": 68, "size": 72, "jump": 76, "shoot": 74}}];
 
+    // Her güç maçta POWER_USES kez kullanılır. Etkisi 'dur' saniye sürer, sonra 'cd' saniye beklenir.
+    // Bir güç etkideyken ikinci güç açılmaz: ekranda aynı anda tek güç olur, maç sakin kalır.
+    const POWER_USES = 2;
     const SUPERPOWERS = [
-      { id: 'freeze',    icon: '❄️', name: 'Dondur',       tag: 'Saldırı', col: '#38bdf8', desc: 'Rakibi 3 sn buzda dondurur',    cd: 15 },
-      { id: 'fireBall',  icon: '🔥', name: 'Alevli Top',   tag: 'Saldırı', col: '#fb923c', desc: 'Durdurulamaz alevli roket şut', cd: 14 },
-      { id: 'bigGoal',   icon: '🥅', name: 'Büyük Kale',   tag: 'Saldırı', col: '#facc15', desc: 'Rakip kalesini 6 sn büyütür',   cd: 17 },
-      { id: 'miniGoal',  icon: '🛡️', name: 'Küçük Kale',   tag: 'Savunma', col: '#4ade80', desc: 'Kendi kaleni 6 sn küçültür',    cd: 17 },
-      { id: 'wall',      icon: '🧱', name: 'Kale Duvarı',  tag: 'Savunma', col: '#94a3b8', desc: '5 sn kırılmaz kale kalkanı',    cd: 18 },
-      { id: 'giant',     icon: '👑', name: 'Dev Oyuncu',   tag: 'Güç',     col: '#fde047', desc: '6 sn boyunca devleşirsin',      cd: 19 },
-      { id: 'shrinkOpp', icon: '🐜', name: 'Rakibi Küçült',tag: 'Kaos',    col: '#c084fc', desc: 'Rakibi 5 sn minicik yapar',     cd: 16 },
-      { id: 'bombBall',  icon: '💣', name: 'Bomba Top',    tag: 'Saldırı', col: '#f87171', desc: 'Çarpınca patlayıp rakibi iter', cd: 16 },
-      { id: 'turbo',     icon: '⚡', name: 'Süper Hız',    tag: 'Güç',     col: '#2dd4bf', desc: '5 sn turbo hız ve sıçrama',     cd: 15 },
-      { id: 'invis',     icon: '👻', name: 'Hayalet Top',  tag: 'Kaos',    col: '#a5b4fc', desc: 'Top 4 sn kaybolup belirir',     cd: 16 }
+      { id: 'freeze',    icon: '❄️', name: 'Dondur',       tag: 'Saldırı', col: '#38bdf8', desc: 'Rakibi 2 sn dondurur · maçta 2 kez',    dur: 2,   cd: 22 },
+      { id: 'fireBall',  icon: '🔥', name: 'Alevli Top',   tag: 'Saldırı', col: '#fb923c', desc: 'Alevli roket şut · maçta 2 kez',         dur: 2.5, cd: 22 },
+      { id: 'bigGoal',   icon: '🥅', name: 'Büyük Kale',   tag: 'Saldırı', col: '#facc15', desc: 'Rakip kalesini 4 sn büyütür · 2 kez',   dur: 4,   cd: 24 },
+      { id: 'miniGoal',  icon: '🛡️', name: 'Küçük Kale',   tag: 'Savunma', col: '#4ade80', desc: 'Kendi kaleni 4 sn küçültür · 2 kez',    dur: 4,   cd: 24 },
+      { id: 'wall',      icon: '🧱', name: 'Kale Duvarı',  tag: 'Savunma', col: '#94a3b8', desc: '4 sn kırılmaz kale kalkanı · 2 kez',    dur: 4,   cd: 24 },
+      { id: 'giant',     icon: '👑', name: 'Dev Oyuncu',   tag: 'Güç',     col: '#fde047', desc: '4 sn boyunca devleşirsin · 2 kez',      dur: 4,   cd: 24 },
+      { id: 'shrinkOpp', icon: '🐜', name: 'Rakibi Küçült',tag: 'Kaos',    col: '#c084fc', desc: 'Rakibi 3,5 sn minicik yapar · 2 kez',   dur: 3.5, cd: 22 },
+      { id: 'bombBall',  icon: '💣', name: 'Bomba Top',    tag: 'Saldırı', col: '#f87171', desc: 'Çarpınca patlayıp rakibi iter · 2 kez', dur: 3,   cd: 22 },
+      { id: 'turbo',     icon: '⚡', name: 'Süper Hız',    tag: 'Güç',     col: '#2dd4bf', desc: '3,5 sn turbo hız ve sıçrama · 2 kez',   dur: 3.5, cd: 22 },
+      { id: 'invis',     icon: '👻', name: 'Hayalet Top',  tag: 'Kaos',    col: '#a5b4fc', desc: 'Top 2,5 sn görünmez olur · 2 kez',      dur: 2.5, cd: 24 }
     ];
+    // Gerçek saniyeyi oyun karesine çevirir (oyun temposu yavaşken de süreler saniye saniye doğru olur)
+    function secF(sec) { return Math.round(sec * 60 * (typeof GAME_SPEED === 'number' ? GAME_SPEED : 1)); }
 
     const MATCH_EMOJIS = [
       { id: 'laugh', icon: '😂', label: 'Hahaha!' },
@@ -5833,7 +5845,13 @@
     const ctx = canvas.getContext('2d');
     const fxCanvas = document.getElementById('matchFxCanvas');
     const fxCtx = fxCanvas.getContext('2d');
-    const MATCH_DPR = Math.min(window.devicePixelRatio || 1, 2, 2048 / W); // piksel sayısı önceki gibi kalır
+    // Maç tuvali ekranın gerçek piksel sayısına göre çizilir (büyük iPhone'larda keskin görüntü), en fazla 2.25 kat
+    const MATCH_DPR = (() => {
+      const dpr = window.devicePixelRatio || 1;
+      const longSide = Math.max(window.screen ? (screen.width || 0) : 0, window.screen ? (screen.height || 0) : 0, window.innerWidth || 0);
+      const need = (longSide * dpr) / W;
+      return Math.max(1, Math.min(2.25, need || dpr));
+    })();
     canvas.width = Math.round(W * MATCH_DPR);
     canvas.height = Math.round(H * MATCH_DPR);
     fxCanvas.width = Math.round(W * MATCH_DPR);
@@ -6261,11 +6279,11 @@
       { id: 'hizli',    emoji: '⏱️', name: 'Hızlı Maç',        desc: '60 saniye, herkes daha hızlı koşuyor.' }
     ];
     function applyMatchRules(m, rule) {
-      m.rule = rule || null; m.grav = 1; m.slide = 0.5; m.ballR = 26; m.baseGoalH = BASE_GOAL_H; m.powerCdMult = 1; m.speedBoost = 1;
+      m.rule = rule || null; m.grav = 1; m.slide = 0.5; m.ballR = 28; if (m.ball) m.ball.r = 28; m.baseGoalH = BASE_GOAL_H; m.powerCdMult = 1; m.speedBoost = 1;
       if (rule === 'devtop') { m.ballR = 40; m.ball.r = 40; }
       else if (rule === 'buzlu') { m.slide = 0.93; m.stadium = { ...m.stadium, friction: 0.997, bounce: 0.84 }; }
       else if (rule === 'minikale') { m.baseGoalH = Math.round(BASE_GOAL_H * 0.72); m.goalH = [m.baseGoalH, m.baseGoalH]; }
-      else if (rule === 'guc') { m.powerCdMult = 0.45; m.powers.forEach(p => { p.cdLeft = 0; }); m.botPowerCd = 6; }
+      else if (rule === 'guc') { m.powerCdMult = 0.45; m.powers.forEach(p => { p.cdLeft = 0; p.usesLeft = 4; }); m.botPowerCd = 6; m.botPowerUses = 4; }
       else if (rule === 'ay') { m.grav = 0.55; }
       else if (rule === 'hizli') { m.timeLeft = 60; m.speedBoost = 1.22; }
     }
@@ -6401,7 +6419,7 @@
 
       const powersState = profile.equippedPowers.map(id => {
         const def = SUPERPOWERS.find(p => p.id === id);
-        return { ...def, cdLeft: 4 };
+        return { ...def, cdLeft: 8, usesLeft: POWER_USES, activeLeft: 0 };
       });
 
       match = {
@@ -6416,7 +6434,10 @@
         goalSkins: pickGoalSkins(stage), netHitAt: [0, 0], postHitAt: [0, 0],
         goalEffectTimer: [0, 0],
         powers: powersState,
-        botPowerCd: 14,
+        botPowerCd: 15,
+        botPowerUses: stage.finalBoss ? 3 : 2,
+        powerLock: [0, 0],
+        powerChips: [],
         particles: [],
         actionFx: [],
         timeLeft: 90,
@@ -6538,6 +6559,7 @@
           <div id="mpw_veil_${idx}" class="absolute bottom-0 inset-x-0 bg-black/55 pointer-events-none transition-all duration-100" style="height:50%"></div>
           <span class="relative z-10 text-lg leading-none">${pw.icon}</span>
           <span id="mpw_cd_${idx}" class="relative z-10 text-[9px] font-black text-[#ffe24a] mt-0.5">${Math.ceil(pw.cdLeft)}s</span>
+          <span id="mpw_uses_${idx}" class="pw-uses">${pw.usesLeft}</span>
         `;
         // Parmak değer değmez çalışır (koşarken ikinci parmakla da); klavye ile basışta click kullanılır
         btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); triggerSuperpower(idx); }, { passive: false });
@@ -6550,8 +6572,11 @@
     function triggerSuperpower(idx) {
       if (!match || match.phase !== 'playing') return;
       const pw = match.powers[idx];
-      if (!pw || pw.cdLeft > 0) return;
+      if (!pw || pw.cdLeft > 0 || pw.usesLeft <= 0) return;
+      if (match.powerLock && match.powerLock[0] > 0) { SFX.tap && SFX.tap(); return; } // önceki güç hâlâ etkide
       pw.cdLeft = pw.cd * (match.powerCdMult || 1);
+      if (!match.tutorial) pw.usesLeft--;
+      pw.activeLeft = pw.dur;
       profile.powersUsed = (profile.powersUsed || 0) + 1;
       if (match.stats) match.stats.powers[0]++;
       applyPowerEffect(pw.id, match.p1, match.p2);
@@ -6563,20 +6588,29 @@
     }
 
     function applyPowerEffect(id, caster, target) {
+      const def = SUPERPOWERS.find(d => d.id === id) || { dur: 3, col: '#ffffff', icon: '⭐', name: 'Güç' };
+      const F = secF(def.dur);
       haptic(18);
       SFX.crowdCheer(0.6);
       if (id !== 'freeze' && Math.random() < 0.6) setTimeout(() => SFX.commentEvent('super'), 350);
-      match.shake = 10;
-      if (id === 'freeze') { SFX.freeze(); setTimeout(() => SFX.commentEvent('buz'), 450); target.freezeTimer = 180; target.freezeMax = 180; spawnIceBlast(caster, target); showCommentator('BUZ KÜPÜ! RAKİP DONDU!'); }
-      else if (id === 'bigGoal') { SFX.grow(); match.goalH[target.side] = (match.baseGoalH || BASE_GOAL_H) + 88; match.goalEffectTimer[target.side] = 360; showCommentator('BÜYÜK KALE AKTİF!'); }
-      else if (id === 'miniGoal') { SFX.shrink(); match.goalH[caster.side] = Math.max(70, (match.baseGoalH || BASE_GOAL_H) - 72); match.goalEffectTimer[caster.side] = 360; showCommentator('KÜÇÜK KALE KALKANI!'); }
-      else if (id === 'fireBall') { SFX.fireball(); match.ball.fireTimer = 210; match.ball.vx = caster.facing * 18.5; match.ball.vy = -4.2; spawnBurst(match.ball.x, match.ball.y, '#ff7b00', 28); showCommentator('ALEVLİ ROKET ŞUT!'); }
-      else if (id === 'giant') { SFX.grow(); caster.giantTimer = 360; syncFighterRadius(caster); spawnBurst(caster.x, caster.y, '#ffe24a', 22); showCommentator('DEV KAFA SAHADA!'); }
-      else if (id === 'invis') { SFX.ghost(); match.ball.invisTimer = 240; showCommentator('HAYALET TOP! TOP KAYBOLDU!'); }
-      else if (id === 'wall') { SFX.wall(); caster.wallTimer = 300; spawnBurst(caster.side === 0 ? GOAL_W + 12 : W - GOAL_W - 12, GROUND_Y - 90, '#38bdf8', 24); showCommentator('🧱 KALE DUVARI ÖRÜLDÜ!'); }
-      else if (id === 'shrinkOpp') { SFX.shrink(); target.shrinkTimer = 300; syncFighterRadius(target); spawnBurst(target.x, target.y, '#c084fc', 22); showCommentator('🐜 RAKİP KÜÇÜLDÜ!'); triggerFighterEmoji(target, 'ANAM TERLİK! 🩴😱', 120); }
-      else if (id === 'bombBall') { SFX.bomb(); match.ball.bombTimer = 220; match.ball.vx = caster.facing * 15.5; match.ball.vy = -6; spawnBurst(match.ball.x, match.ball.y, '#ef4444', 24); showCommentator('💣 BOMBA TOP GELİYOR!'); }
-      else if (id === 'turbo') { SFX.turbo(); caster.turboTimer = 300; spawnBurst(caster.x, caster.y, '#2dd4bf', 20); showCommentator('⚡ SÜPER HIZ AKTİF!'); }
+      match.shake = Math.max(match.shake, 3);
+      if (match.powerLock) match.powerLock[caster.side] = F;
+      if (match.powerChips) {
+        match.powerChips = match.powerChips.filter(c => c.side !== caster.side);
+        match.powerChips.push({ side: caster.side, icon: def.icon, name: def.name, col: def.col, left: F, max: F, born: 0 });
+      }
+      spawnActionFx('powerRing', caster.x, caster.y - caster.r * 0.6, 1, def.col);
+      if (id === 'freeze') { SFX.freeze(); setTimeout(() => SFX.commentEvent('buz'), 450); target.freezeTimer = F; target.freezeMax = F; spawnIceBlast(caster, target); showCommentator('BUZ KÜPÜ! RAKİP DONDU!'); }
+      else if (id === 'bigGoal') { SFX.grow(); match.goalH[target.side] = (match.baseGoalH || BASE_GOAL_H) + 88; match.goalEffectTimer[target.side] = F; showCommentator('BÜYÜK KALE AKTİF!'); }
+      else if (id === 'miniGoal') { SFX.shrink(); match.goalH[caster.side] = Math.max(70, (match.baseGoalH || BASE_GOAL_H) - 72); match.goalEffectTimer[caster.side] = F; showCommentator('KÜÇÜK KALE KALKANI!'); }
+      else if (id === 'fireBall') { SFX.fireball(); match.ball.fireTimer = F; match.ball.vx = caster.facing * 17.5; match.ball.vy = -4.2; spawnBurst(match.ball.x, match.ball.y, '#ff7b00', 12); showCommentator('ALEVLİ ROKET ŞUT!'); }
+      else if (id === 'giant') { SFX.grow(); caster.giantTimer = F; syncFighterRadius(caster); spawnBurst(caster.x, caster.y, '#ffe24a', 10); showCommentator('DEV KAFA SAHADA!'); }
+      else if (id === 'invis') { SFX.ghost(); match.ball.invisTimer = F; match.ball.invisMax = F; showCommentator('HAYALET TOP! TOP KAYBOLDU!'); }
+      else if (id === 'wall') { SFX.wall(); caster.wallTimer = F; spawnBurst(caster.side === 0 ? GOAL_W + 12 : W - GOAL_W - 12, GROUND_Y - 90, '#38bdf8', 10); showCommentator('🧱 KALE DUVARI ÖRÜLDÜ!'); }
+      else if (id === 'shrinkOpp') { SFX.shrink(); target.shrinkTimer = F; syncFighterRadius(target); spawnBurst(target.x, target.y, '#c084fc', 10); showCommentator('🐜 RAKİP KÜÇÜLDÜ!'); triggerFighterEmoji(target, 'ANAM BEN KÜÇÜLDÜM!', 110); }
+      else if (id === 'bombBall') { SFX.bomb(); match.ball.bombTimer = F; match.ball.vx = caster.facing * 15; match.ball.vy = -6; spawnBurst(match.ball.x, match.ball.y, '#ef4444', 10); showCommentator('💣 BOMBA TOP GELİYOR!'); }
+      else if (id === 'turbo') { SFX.turbo(); caster.turboTimer = F; spawnBurst(caster.x, caster.y, '#2dd4bf', 10); showCommentator('⚡ SÜPER HIZ AKTİF!'); }
+      return F;
     }
 
     function triggerFighterEmoji(fighter, icon, dur = 135) {
@@ -6637,9 +6671,9 @@
           life: 45 + Math.random() * 25, max: 70, r: 8 + Math.random() * 10, color: 'rgba(224,242,254,0.55)' });
       }
       spawnActionFx('iceRing', target.x, target.y - 10, 1, '#7dd3fc');
-      match.iceFlash = 14;
+      match.iceFlash = 6;
       if (target === match.p1) match.screenFrost = 1;
-      match.shake = Math.max(match.shake, 9);
+      match.shake = Math.max(match.shake, 3);
     }
     function spawnFrostSparkle(p) {
       match.particles.push({ x: p.x + (Math.random() - 0.5) * p.r * 2.4, y: p.y - p.r * 2.6 + Math.random() * p.r * 3, vx: (Math.random() - 0.5) * 0.6, vy: -0.5 - Math.random() * 0.6, g: 0, drag: 0.99, spin: 0.1,
@@ -6658,8 +6692,8 @@
         match.particles.push({ x: p.x, y: p.y - 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0, drag: 0.88, life: 14, max: 14, r: 3, color: '#ffffff', shape: 'spark' });
       }
       spawnActionFx('iceRing', p.x, p.y - 15, 1, '#ffffff');
-      match.shake = Math.max(match.shake, 8);
-      match.iceFlash = 8;
+      match.shake = Math.max(match.shake, 3);
+      match.iceFlash = 4;
     }
 
     function spawnSparks(x, y, color, n = 10) {
@@ -6671,7 +6705,7 @@
 
     function spawnActionFx(type, x, y, dir = 1, color = '#ffe24a') {
       if (!match) return;
-      const life = type === 'iceRing' ? 26 : 18;
+      const life = type === 'iceRing' ? 26 : type === 'powerRing' ? 34 : 18;
       match.actionFx.push({ type, x, y, dir, color, life, max: life });
     }
 
@@ -6985,7 +7019,7 @@
       }
       // Bomb Ball shockwave on hit!
       if (b.bombTimer > 0 && (Math.hypot(b.x - match.p2.x, b.y - match.p2.y) < b.r + match.p2.r + 18)) {
-        b.bombTimer = 0; match.shake = 14; SFX.power();
+        b.bombTimer = 0; match.shake = 6; SFX.power();
         spawnBurst(b.x, b.y, '#ef4444', 32);
         match.p2.vx = 11; match.p2.vy = -9; match.p2.freezeTimer = 55;
         triggerFighterEmoji(match.p2, '😡');
@@ -7002,7 +7036,7 @@
       if (match.phase !== 'playing') return;
       // Rehber sırasında gol sayılmaz: top sessizce ortaya döner, adımlar bölünmez
       if (match.tutorial) {
-        match.ball = { x: W / 2, y: GROUND_Y - 298, vx: 0, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
+        match.ball = { x: W / 2, y: GROUND_Y - 298, vx: 0, vy: 0, r: match.ballR || 28, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
         spawnBurst(W / 2, GROUND_Y - 298, '#ffe24a', 10);
         return;
       }
@@ -7050,7 +7084,7 @@
     function resetKickoff(side) {
       match.p1.x = 280; match.p1.y = GROUND_Y - match.p1.r; match.p1.vx = 0; match.p1.vy = 0; match.p1.freezeTimer = 0;
       match.p2.x = W - 280; match.p2.y = GROUND_Y - match.p2.r; match.p2.vx = 0; match.p2.vy = 0; match.p2.freezeTimer = 0;
-      match.ball = { x: W / 2, y: GROUND_Y - 298, vx: side === 0 ? 2.5 : -2.5, vy: 0, r: match.ballR || 26, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
+      match.ball = { x: W / 2, y: GROUND_Y - 298, vx: side === 0 ? 2.5 : -2.5, vy: 0, r: match.ballR || 28, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
       match.p1.celebRot = 0; match.p2.celebRot = 0; match.p1.dashTimer = 0; match.p2.dashTimer = 0;
       match.celeb = null; match.rec = [];
       match.phase = 'playing';
@@ -7264,7 +7298,7 @@
     function updateMatchHUD() {
       // Yalnızca değişen değerleri yaz (her karede DOM'a dokunmak telefonda kare düşürür)
       const tTxt = match.pen ? 'PEN' : (match.goldenGoal ? 'ALTIN' : String(Math.max(0, Math.ceil(match.timeLeft))));
-      const pwKey = match.powers.map(pw => Math.ceil(pw.cdLeft * 4)).join(',');
+      const pwKey = match.powers.map(pw => `${Math.ceil(pw.cdLeft * 4)}/${pw.usesLeft}/${Math.ceil((pw.activeLeft || 0) * 4)}`).join(',') + '|' + ((match.powerLock && match.powerLock[0] > 0) ? 1 : 0);
       const key = `${match.p1.score}|${match.p2.score}|${tTxt}|${pwKey}`;
       if (match._hudKey === key) return;
       match._hudKey = key;
@@ -7276,8 +7310,16 @@
       match.powers.forEach((pw, idx) => {
         const btn = document.getElementById(`mpw_${idx}`), cdEl = document.getElementById(`mpw_cd_${idx}`), veil = document.getElementById(`mpw_veil_${idx}`);
         if (!btn || !cdEl || !veil) return;
-        if (pw.cdLeft <= 0) { btn.classList.add('ready'); cdEl.textContent = 'HAZIR'; veil.style.height = '0%'; }
-        else { btn.classList.remove('ready'); cdEl.textContent = `${Math.ceil(pw.cdLeft)}s`; veil.style.height = `${Math.min(100, Math.round((pw.cdLeft / pw.cd) * 100))}%`; }
+        const usesEl = document.getElementById(`mpw_uses_${idx}`);
+        if (usesEl) usesEl.textContent = pw.usesLeft > 0 ? pw.usesLeft : '';
+        btn.classList.toggle('spent', pw.usesLeft <= 0);
+        btn.classList.toggle('active', pw.activeLeft > 0);
+        const locked = match.powerLock && match.powerLock[0] > 0;
+        if (pw.usesLeft <= 0) { btn.classList.remove('ready'); cdEl.textContent = 'BİTTİ'; veil.style.height = '100%'; }
+        else if (pw.activeLeft > 0) { btn.classList.remove('ready'); cdEl.textContent = `${Math.ceil(pw.activeLeft)}s`; veil.style.height = '0%'; }
+        else if (pw.cdLeft <= 0 && locked) { btn.classList.remove('ready'); cdEl.textContent = 'BEKLE'; veil.style.height = '40%'; }
+        else if (pw.cdLeft <= 0) { btn.classList.add('ready'); cdEl.textContent = 'HAZIR'; veil.style.height = '0%'; }
+        else { btn.classList.remove('ready'); cdEl.textContent = `${Math.ceil(pw.cdLeft)}s`; veil.style.height = `${Math.min(100, Math.round((pw.cdLeft / (pw.cd * (match.powerCdMult || 1))) * 100))}%`; }
       });
     }
 
@@ -8012,7 +8054,7 @@
       // Golden Giant-Head / Superpower Glow Aura
       if (p.giantTimer > 0) {
         const aura = ctx.createRadialGradient(0, -p.r * 1.4, 8, 0, -p.r * 1.4, p.r * 2.15);
-        aura.addColorStop(0, 'rgba(255, 226, 74, 0.58)');
+        aura.addColorStop(0, 'rgba(255, 226, 74, 0.32)');
         aura.addColorStop(1, 'rgba(255, 226, 74, 0)');
         ctx.fillStyle = aura;
         ctx.beginPath();
@@ -8142,15 +8184,21 @@
 
     function drawBall() {
       const b = match.ball;
-      if (b.invisTimer > 0 && Math.floor(b.invisTimer / 10) % 2 === 0) return;
+      // Hayalet top yanıp sönmez (göz yorar): yumuşakça solar, gölgesi hafif kalır, sonunda yine yumuşakça belirir
+      let ghostA = 1;
+      if (b.invisTimer > 0) {
+        const mx = b.invisMax || b.invisTimer, gone = mx - b.invisTimer;
+        ghostA = Math.max(0.06, Math.min(1, Math.max(1 - gone / 14, 1 - b.invisTimer / 18)));
+      }
+      ctx.save(); ctx.globalAlpha = ghostA;
       const aComp = getMatchAspectComp();
 
       // Ground contact shadow (crisp soft ellipse)
       const bShadowScale = Math.max(0.28, 1 - (GROUND_Y - (b.y + b.r)) / 380);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.beginPath();
-      ctx.ellipse(b.x, GROUND_Y + 5, (b.r * 1.05 * bShadowScale) / aComp, 7 * bShadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, GROUND_Y + 5, (b.r * 1.1 * bShadowScale) / aComp, 8 * bShadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -8262,7 +8310,14 @@
       ctx.beginPath();
       ctx.arc(0, 0, b.r, 0, Math.PI * 2);
       ctx.stroke();
+      // Görünürlük halkası: top her arka planda seçilsin
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r + 2.4, 0, Math.PI * 2);
+      ctx.stroke();
 
+      ctx.restore();
       ctx.restore();
     }
 
@@ -8335,6 +8390,15 @@
           // Parlama gölge bulanıklığı yerine geniş yarı saydam çizgiyle (çok daha hafif)
           fxCtx.lineWidth = 16 * (1 - p) + 3; fxCtx.strokeStyle = 'rgba(125,211,252,0.35)'; fxCtx.stroke();
           fxCtx.lineWidth = 7 * (1 - p) + 1; fxCtx.strokeStyle = fx.color; fxCtx.stroke();
+        } else if (fx.type === 'powerRing') {
+          // Güç açılışı: iki yumuşak halka dışa doğru açılır (parlama/flaş yok)
+          const e = 1 - Math.pow(1 - p, 3);
+          fxCtx.globalAlpha = (1 - p) * 0.8;
+          fxCtx.lineWidth = 5 * (1 - p) + 1.5;
+          fxCtx.beginPath(); fxCtx.arc(fx.x, fx.y, 24 + e * 92, 0, Math.PI * 2); fxCtx.stroke();
+          fxCtx.globalAlpha = (1 - p) * 0.45;
+          fxCtx.lineWidth = 3 * (1 - p) + 1;
+          fxCtx.beginPath(); fxCtx.arc(fx.x, fx.y, 14 + e * 58, 0, Math.PI * 2); fxCtx.stroke();
         } else if (fx.type === 'hitRing') {
           fxCtx.lineWidth = 4 * (1 - p) + 1;
           fxCtx.beginPath();
@@ -8399,10 +8463,31 @@
       fxCtx.restore();
     }
 
+    // Etkideki süper gücü gösteren küçük çip: kimin gücü, ne, ne kadar kaldı
+    function drawPowerChips() {
+      if (!match.powerChips || !match.powerChips.length) return;
+      match.powerChips.forEach(c => {
+        const a = Math.min(1, c.born / 8, (c.left + 12) / 12);
+        if (a <= 0) return;
+        const w = 150, h = 30, x = (c.side === 0 ? W * 0.27 : W * 0.73) - w / 2, y = 118;
+        fxCtx.save(); fxCtx.globalAlpha = a * 0.95;
+        fxCtx.fillStyle = 'rgba(15,23,42,0.82)';
+        fxCtx.beginPath(); fxCtx.roundRect ? fxCtx.roundRect(x, y, w, h, 15) : fxCtx.rect(x, y, w, h); fxCtx.fill();
+        fxCtx.strokeStyle = c.col; fxCtx.lineWidth = 1.5; fxCtx.stroke();
+        fxCtx.font = '16px sans-serif'; fxCtx.textBaseline = 'middle'; fxCtx.fillStyle = '#fff';
+        fxCtx.fillText(c.icon, x + 9, y + h / 2 + 1);
+        fxCtx.font = '800 12px "Rubik", sans-serif';
+        fxCtx.fillText(c.name.toLocaleUpperCase('tr-TR'), x + 34, y + h / 2 - 3);
+        const k = Math.max(0, c.left / c.max);
+        fxCtx.fillStyle = 'rgba(255,255,255,0.18)'; fxCtx.fillRect(x + 34, y + h - 9, w - 46, 3.5);
+        fxCtx.fillStyle = c.col; fxCtx.fillRect(x + 34, y + h - 9, (w - 46) * k, 3.5);
+        fxCtx.restore();
+      });
+    }
     // Ekran kenarı buzlanması (sen donduğunda) ve buz flaşı
     function drawScreenIceFx() {
       if (match.iceFlash > 0) {
-        fxCtx.save(); fxCtx.globalAlpha = match.iceFlash / 22; fxCtx.fillStyle = '#e0f2fe'; fxCtx.fillRect(0, 0, W, H); fxCtx.restore();
+        fxCtx.save(); fxCtx.globalAlpha = match.iceFlash / 55; fxCtx.fillStyle = '#e0f2fe'; fxCtx.fillRect(0, 0, W, H); fxCtx.restore();
         match.iceFlash--;
       }
       const frozen = match.p1.freezeTimer > 0;
@@ -8411,7 +8496,7 @@
         const a = match.screenFrost;
         fxCtx.save();
         const g = fxCtx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.62);
-        g.addColorStop(0, 'rgba(186,230,253,0)'); g.addColorStop(0.75, `rgba(125,211,252,${0.28 * a})`); g.addColorStop(1, `rgba(240,249,255,${0.7 * a})`);
+        g.addColorStop(0, 'rgba(186,230,253,0)'); g.addColorStop(0.75, `rgba(125,211,252,${0.16 * a})`); g.addColorStop(1, `rgba(240,249,255,${0.42 * a})`);
         fxCtx.fillStyle = g; fxCtx.fillRect(0, 0, W, H);
         // Köşelerde buz kristali çizgileri
         fxCtx.strokeStyle = `rgba(255,255,255,${0.55 * a})`; fxCtx.lineWidth = 2;
@@ -8464,12 +8549,16 @@
     // Fizik saniyede 60 sabit adımla ilerler. Eskiden her ekran karesinde bir adım atılıyordu; telefon 30 fps'e
     // düştüğünde (Düşük Güç Modu, ısınma) karakterler ve top yarı hızda "süzülüyordu". Artık hız fps'ten bağımsız.
     const SIM_STEP = 1 / 60;
+    // Oyun temposu: maç anında fizik %78 hızla akar (top ve oyuncular daha sakin, takip etmesi kolay).
+    // Maç saati ve süper güç sayaçları gerçek saniyeyle işler, maç yine 90 sn sürer.
+    const GAME_SPEED = 0.78;
+    function simSpeed() { return (match && (match.phase === 'playing' || match.phase === 'penalty' || match.phase === 'replay')) ? GAME_SPEED : 1; }
     function loop(now) {
       if (!match) return;
       rafId = requestAnimationFrame(loop);
       const frameDt = Math.min(0.1, Math.max(0, (now - match.lastTs) / 1000));
       match.lastTs = now;
-      match.simAcc = (match.simAcc || 0) + frameDt;
+      match.simAcc = (match.simAcc || 0) + frameDt * simSpeed();
       let steps = 0;
       if (match.phase === 'paused') match.simAcc = 0;
       if (match.pauseOnPlay && (match.phase === 'playing' || match.phase === 'penalty')) { match.pauseOnPlay = false; togglePause(); }
@@ -8501,13 +8590,17 @@
       } else if (match.phase === 'playing' && match.hitStop > 0) {
         match.hitStop--; // vuruş anında çok kısa duraklama: vuruş daha tok hissedilir
       } else if (match.phase === 'playing') {
-        match.powers.forEach(pw => { if (pw.cdLeft > 0) pw.cdLeft = Math.max(0, pw.cdLeft - dt); });
+        const realDt = dt / GAME_SPEED;
+        match.powers.forEach(pw => { if (pw.cdLeft > 0) pw.cdLeft = Math.max(0, pw.cdLeft - realDt); if (pw.activeLeft > 0) pw.activeLeft = Math.max(0, pw.activeLeft - realDt); });
+        if (match.powerLock) { if (match.powerLock[0] > 0) match.powerLock[0]--; if (match.powerLock[1] > 0) match.powerLock[1]--; }
+        if (match.powerChips) { match.powerChips.forEach(c => { c.left--; c.born++; }); match.powerChips = match.powerChips.filter(c => c.left > -12); }
         match.frame++;
         [0, 1].forEach(s => { if (match.goalEffectTimer[s] > 0) { match.goalEffectTimer[s]--; if (match.goalEffectTimer[s] === 0) match.goalH[s] = match.baseGoalH || BASE_GOAL_H; } });
         if (profile.mode === '1P' && !match.tutorial) {
-          match.botPowerCd -= dt;
-          if (match.botPowerCd <= 0) {
-            match.botPowerCd = (match.stage.finalBoss ? (9 + Math.random() * 5) : (16 + Math.random() * 10)) * (match.powerCdMult || 1);
+          match.botPowerCd -= dt / GAME_SPEED;
+          if (match.botPowerCd <= 0 && (match.botPowerUses == null || match.botPowerUses > 0) && !(match.powerLock && (match.powerLock[1] > 0 || match.powerLock[0] > 0))) {
+            match.botPowerCd = (match.stage.finalBoss ? (16 + Math.random() * 6) : (22 + Math.random() * 8)) * (match.powerCdMult || 1);
+            if (match.botPowerUses != null) match.botPowerUses--;
             const botPool = ['freeze', 'fireBall', 'giant', 'miniGoal'];
             applyPowerEffect(botPool[Math.floor(Math.random() * botPool.length)], match.p2, match.p1);
             if (match.stats) match.stats.powers[1]++;
@@ -8520,7 +8613,7 @@
         updateBallPhysics();
         if (match.phase === 'playing') recordReplayFrame();
 
-        if (match.tutorial) stepTutorial(); else match.timeLeft -= dt;
+        if (match.tutorial) stepTutorial(); else match.timeLeft -= dt / GAME_SPEED;
         if (match.stats && match.stats.last >= 0 && !match.tutorial) match.stats.poss[match.stats.last]++;
         const secLeft = Math.ceil(match.timeLeft);
         if (!match.goldenGoal && secLeft > 0 && secLeft <= 5 && secLeft !== match.lastTickSec) { match.lastTickSec = secLeft; SFX.tick(); }
@@ -8554,7 +8647,8 @@
 
     function drawMatchFrame() {
       ctx.save();
-      if (match.shake > 0.3) { ctx.translate((Math.random() - 0.5) * match.shake, (Math.random() - 0.5) * match.shake); match.shake *= 0.85; }
+      // Sarsıntı yumuşak ve küçük: rastgele titreme yerine dalga, gözü yormaz
+      if (match.shake > 0.3) { const sk = Math.min(match.shake, 8) * 0.45, t = performance.now() / 1000; ctx.translate(Math.sin(t * 38) * sk, Math.cos(t * 31) * sk * 0.6); match.shake *= 0.82; }
       else match.shake = 0;
 
       fxCtx.clearRect(0, 0, W, H);
@@ -8566,6 +8660,7 @@
       drawWeatherOverlay();
       drawParticles();
       drawScreenIceFx();
+      if (match.phase === 'playing' || match.phase === 'penalty') drawPowerChips();
 
       if (match.phase === 'intro') drawCenterBanner('HAZIR OL!', `${match.stage.name}`);
       if (match.phase === 'countdown') drawCenterBanner(match.countdown > 0 ? String(match.countdown) : 'BAŞLA!', `${match.stage.name}`);
