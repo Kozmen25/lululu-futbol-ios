@@ -2360,30 +2360,30 @@
     </div>
   </div>
 
-  <!-- ==================== MİNİ OYUNLAR MODALI (KAZI KAZAN & ŞANS ÇARKI - SCREENSHOT 7!) ==================== -->
+  <!-- ==================== MİNİ OYUNLAR MODALI (şans oyunu yok: sabit fiyat, sabit ödül) ==================== -->
   <div id="miniGamesModal" class="hidden fixed inset-0 bg-[#090616]/78 backdrop-blur-md flex items-center justify-center p-3 z-50">
     <div class="modal-pop rounded-3xl max-w-2xl w-full p-5 border-3 border-[#a855f7] shadow-2xl" style="background:linear-gradient(180deg,#3b0764 0%,#1e1b4b 100%);">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="font-arcade text-2xl text-white">🎮 MİNİ OYUNLAR</h3>
-          <p class="text-xs text-purple-200 font-bold">Harika ödüller kazanabileceğin mini oyunları oyna!</p>
+          <p class="text-xs text-purple-200 font-bold">Şut çek, altınını elmasa çevir, karakterini geliştir!</p>
         </div>
         <button id="btnCloseMiniGames" type="button" class="w-9 h-9 rounded-full bg-[#ef4444] border-2 border-white text-white font-black cursor-pointer">✕</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <!-- Kazı Kazan -->
+        <!-- Elmas Takası (sabit fiyat, sabit ödül) -->
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#06b6d4] to-[#0369a1] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
-          <div class="font-arcade text-lg text-white mb-1">Kazı Kazan</div>
-          <div class="text-4xl my-2">🎟️</div>
-          <p class="text-[11px] text-sky-100 font-bold mb-3">100 Altınla kazı, 500 Altına kadar kazan!</p>
-          <button id="btnPlayScratch" type="button" class="glossy-btn btn-arcade-yellow w-full py-2 rounded-xl text-xs font-black cursor-pointer">Kazı (100 <span class="coin-ico"></span>)</button>
+          <div class="font-arcade text-lg text-white mb-1">Elmas Takası</div>
+          <div class="text-4xl my-2">💎</div>
+          <p class="text-[11px] text-sky-100 font-bold mb-3">150 Altını her zaman 12 Elmasa çevir.</p>
+          <button id="btnTradeGems" type="button" class="glossy-btn btn-arcade-yellow w-full py-2 rounded-xl text-xs font-black cursor-pointer">Takas Et (150 <span class="coin-ico"></span>)</button>
         </div>
-        <!-- Şans Çarkı -->
+        <!-- Hızlı Antrenman (sabit fiyat, sabit ödül) -->
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#9333ea] to-[#581c87] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
-          <div class="font-arcade text-lg text-white mb-1">Şans Çarkı</div>
-          <div id="wheelIcon" class="text-4xl my-2 transition-transform duration-700">🎡</div>
-          <p class="text-[11px] text-purple-100 font-bold mb-3">Çarkı çevir, elmas veya kart seviyesi kap!</p>
-          <button id="btnPlayWheel" type="button" class="glossy-btn btn-play-green w-full py-2 rounded-xl text-xs font-black cursor-pointer">Çevir (150 <span class="coin-ico"></span>)</button>
+          <div class="font-arcade text-lg text-white mb-1">Hızlı Antrenman</div>
+          <div class="text-4xl my-2">🏋️</div>
+          <p class="text-[11px] text-purple-100 font-bold mb-3">Seçili karakterin 1 seviye atlar.</p>
+          <button id="btnQuickTrain" type="button" class="glossy-btn btn-play-green w-full py-2 rounded-xl text-xs font-black cursor-pointer">Antrenman (400 <span class="coin-ico"></span>)</button>
         </div>
         <!-- Penaltı -->
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#22c55e] to-[#15803d] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
@@ -9065,7 +9065,7 @@
       showToast('🎁 GÜNÜN BÜYÜK ÖDÜLÜ: +400 Altın & +8 Elmas! Yarın yeni görevler var.');
     });
 
-    // Mini Games Modal (Kazı Kazan, Şans Çarkı, Şut Yarışı)
+    // Mini Games Modal (Elmas Takası, Hızlı Antrenman, Şut Yarışı) — rastgele ödüllü satın alma yok
     document.getElementById('btnMiniGames').addEventListener('click', () => {
       SFX.tap();
       document.getElementById('miniGamesModal').classList.remove('hidden');
@@ -9074,28 +9074,18 @@
       SFX.tap();
       document.getElementById('miniGamesModal').classList.add('hidden');
     });
-    document.getElementById('btnPlayScratch').addEventListener('click', () => {
-      if (profile.coins < 100) { showToast('100 Altın gerekli!'); return; }
-      profile.coins -= 100;
-      const prizes = [50, 150, 250, 400, 500];
-      const won = prizes[Math.floor(Math.random() * prizes.length)];
-      profile.coins += won;
-      SFX.reward(); saveProfile(); renderHub();
-      showToast(`🎟️ Kazı Kazan: +${won} Altın kazandın!`);
-    });
-    document.getElementById('btnPlayWheel').addEventListener('click', () => {
+    document.getElementById('btnTradeGems').addEventListener('click', () => {
       if (profile.coins < 150) { showToast('150 Altın gerekli!'); return; }
-      profile.coins -= 150;
-      const wIcon = document.getElementById('wheelIcon');
-      wIcon.style.transform = `rotate(${360 + Math.floor(Math.random() * 720)}deg)`;
-      SFX.turbo();
-      setTimeout(() => {
-        const roll = Math.random();
-        if (roll < 0.4) { profile.coins += 350; showToast('🎡 Şans Çarkı: +350 Altın!'); }
-        else if (roll < 0.75) { profile.gems += 12; showToast('🎡 Şans Çarkı: +12 Elmas!'); }
-        else { profile.levels[profile.selectedChar] = (profile.levels[profile.selectedChar] || 1) + 1; showToast('🎡 Şans Çarkı: Aktif Karakter +1 Seviye!'); }
-        SFX.reward(); saveProfile(); renderHub();
-      }, 650);
+      profile.coins -= 150; profile.gems += 12;
+      SFX.reward(); saveProfile(); renderHub();
+      showToast('💎 Takas: 150 Altın → +12 Elmas');
+    });
+    document.getElementById('btnQuickTrain').addEventListener('click', () => {
+      if (profile.coins < 400) { showToast('400 Altın gerekli!'); return; }
+      profile.coins -= 400;
+      profile.levels[profile.selectedChar] = (profile.levels[profile.selectedChar] || 1) + 1;
+      SFX.reward(); saveProfile(); renderHub();
+      showToast('🏋️ Hızlı Antrenman: Aktif karakter +1 Seviye!');
     });
     document.getElementById('btnPlayPenalty').addEventListener('click', () => {
       const scored = Math.random() < 0.68;
@@ -9152,6 +9142,11 @@
     });
     document.getElementById('btnCloseNY').addEventListener('click', () => { SFX.tap(); document.getElementById('newYearModal').classList.add('hidden'); });
 
+    function nextPackCharacter() {
+      const pool = CHARACTERS.filter(c => !String(c.id).startsWith('boss_'));
+      return pool.find(c => !profile.unlockedChars.includes(c.id))
+        || CHARACTERS.find(c => c.id === profile.selectedChar) || pool[0];
+    }
     document.getElementById('btnPack').addEventListener('click', () => {
       const wonImg = document.getElementById('packWonImg'), packVis = document.getElementById('packVisual');
       if (profile.coins < 300) {
@@ -9160,14 +9155,16 @@
         return;
       }
       profile.coins -= 300;
-      const pick = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
-      if (!profile.unlockedChars.includes(pick.id)) profile.unlockedChars.push(pick.id);
-      profile.levels[pick.id] = (profile.levels[pick.id] || 1) + 1;
-      const bonusGems = 5 + Math.floor(Math.random() * 10);
+      // Rastgele değil: sıradaki kilitli karakter açılır; hepsi açıksa seçili karakter 1 seviye atlar.
+      const pick = nextPackCharacter();
+      const isNew = !profile.unlockedChars.includes(pick.id);
+      if (isNew) profile.unlockedChars.push(pick.id);
+      else profile.levels[pick.id] = (profile.levels[pick.id] || 1) + 1;
+      const bonusGems = 8;
       profile.gems += bonusGems;
       SFX.reward(); saveProfile(); renderHub();
       packVis.classList.add('hidden'); wonImg.src = pick.img; wonImg.classList.remove('hidden');
-      document.getElementById('packMsg').textContent = `Tebrikler! ${pick.name} (+1 Sv) ve +${bonusGems} 💎 kazandın!`;
+      document.getElementById('packMsg').textContent = `Tebrikler! ${pick.name} ${isNew ? 'açıldı' : '+1 Seviye'} ve +${bonusGems} 💎 kazandın!`;
       document.getElementById('packModal').classList.remove('hidden');
     });
 
