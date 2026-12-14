@@ -1,0 +1,1 @@
+We removed all random-reward features (scratch card, prize wheel and random card pack) in build 16. Every in-game item now has a fixed price and a fixed reward, paid only with in-game coins earned by playing. There are no in-app purchases and no real-money rewards. We updated the age rating answers to match: Simulated Gambling None, Loot Boxes No.

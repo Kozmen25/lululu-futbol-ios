@@ -11,4 +11,4 @@ jobs:
       - name: App Store Connect bilgisini oku (yalnızca okuma)
         env:
           ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
-        run: python tools/asc_duzelt.py
+        run: python tools/asc_gonder.py
