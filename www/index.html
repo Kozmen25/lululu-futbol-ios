@@ -1434,6 +1434,94 @@
     .res-tile.big { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; background: rgba(255,226,74,0.12); border-color: rgba(255,226,74,0.4); }
     .res-tile.big .v { font-size: 15px; }
     .res-note { font-size: 12px; font-weight: 900; line-height: 1.25; }
+    /* ===== Maç sonu ekranı v2 ===== */
+    #resultOverlay > .res-card.res-v2 { position: relative; isolation: isolate; width: min(96vw, 860px); max-width: min(96vw, 860px) !important;
+      padding: 12px 18px 14px; gap: 7px; border-radius: 26px !important; border: 1.5px solid rgba(255,226,74,0.55) !important;
+      background: radial-gradient(120% 90% at 50% -10%, rgba(255,200,60,0.35) 0%, rgba(120,40,200,0.25) 38%, rgba(12,8,34,0.96) 70%) , linear-gradient(180deg, #24124d 0%, #0b0720 100%) !important;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 0 4px rgba(255,226,74,0.12), inset 0 1px 0 rgba(255,255,255,0.3) !important; }
+    #resultOverlay > .res-card.res-v2.is-draw { border-color: rgba(94,234,212,0.6) !important;
+      background: radial-gradient(120% 90% at 50% -10%, rgba(45,212,191,0.32) 0%, rgba(30,64,175,0.25) 40%, rgba(8,14,34,0.96) 72%), linear-gradient(180deg, #10284d 0%, #070b1e 100%) !important; }
+    #resultOverlay > .res-card.res-v2.is-loss { border-color: rgba(148,163,184,0.5) !important;
+      background: radial-gradient(120% 90% at 50% -10%, rgba(239,68,68,0.28) 0%, rgba(51,65,85,0.3) 40%, rgba(9,10,22,0.97) 72%), linear-gradient(180deg, #1e1b33 0%, #08070f 100%) !important; }
+    .rv-rays { position: absolute; left: 50%; top: 34px; width: 760px; height: 760px; margin-left: -380px; margin-top: -380px; z-index: -1; pointer-events: none;
+      background: repeating-conic-gradient(from 0deg, rgba(255,226,74,0.16) 0deg 9deg, rgba(255,226,74,0) 9deg 22deg);
+      -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 22%, transparent 55%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 22%, transparent 55%);
+      animation: rvSpin 26s linear infinite; }
+    .res-v2.is-draw .rv-rays { background: repeating-conic-gradient(from 0deg, rgba(94,234,212,0.12) 0deg 9deg, transparent 9deg 22deg); }
+    .res-v2.is-loss .rv-rays { display: none; }
+    @keyframes rvSpin { to { transform: rotate(360deg); } }
+    .rv-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; border-radius: inherit; }
+    .rv-confetti i { position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; opacity: 0.9; animation: rvFall 2.6s cubic-bezier(.3,.6,.5,1) forwards; }
+    @keyframes rvFall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(460px) rotate(540deg); opacity: 0; } }
+    .rv-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .rv-icon { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)); animation: rvBounce 0.7s cubic-bezier(.3,1.6,.5,1) both; }
+    .rv-title { margin: 0; font-size: 36px; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
+      background: linear-gradient(180deg, #fff7c2 0%, #ffe24a 45%, #f59e0b 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+      -webkit-text-stroke: 1.2px rgba(80,30,0,0.55); filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 8px 16px rgba(0,0,0,0.55));
+      animation: rvTitle 0.6s cubic-bezier(.2,1.5,.4,1) both; }
+    .res-v2.is-draw .rv-title { background-image: linear-gradient(180deg, #ecfeff 0%, #5eead4 50%, #0d9488 100%); filter: drop-shadow(0 3px 0 #134e4a) drop-shadow(0 8px 16px rgba(0,0,0,0.55)); -webkit-text-stroke-color: rgba(0,50,50,0.5); }
+    .res-v2.is-loss .rv-title { background-image: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 50%, #64748b 100%); filter: drop-shadow(0 3px 0 #1e293b) drop-shadow(0 8px 16px rgba(0,0,0,0.6)); -webkit-text-stroke-color: rgba(15,23,42,0.6); }
+    @keyframes rvTitle { 0% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes rvBounce { 0% { transform: translateY(-30px) scale(0.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    .rv-sub { text-align: center; font-size: 11px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.72); margin-top: -2px; }
+    .rv-board { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 14px; padding: 2px 6px; }
+    .rv-team { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rv-p1 { justify-content: flex-end; } .rv-p2 { flex-direction: row-reverse; justify-content: flex-end; }
+    .rv-ava { width: 54px; height: 54px; border-radius: 50%; padding: 3px; flex-shrink: 0; background: linear-gradient(160deg, #7dd3fc, #2563eb); box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+    .rv-p2 .rv-ava { background: linear-gradient(160deg, #fda4af, #dc2626); }
+    .rv-ava img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #120a2a; display: block; }
+    .rv-team.lost .rv-ava { filter: grayscale(0.75) brightness(0.8); }
+    .rv-team.won .rv-ava { box-shadow: 0 0 0 3px #ffe24a, 0 0 22px rgba(255,226,74,0.75); }
+    .rv-name { font-size: 13px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+    .rv-p1 .rv-name { text-align: right; }
+    .rv-scorebox { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .rv-score { font-size: 42px; line-height: 1; color: #fff; padding: 5px 20px 7px; border-radius: 18px; white-space: nowrap; letter-spacing: 0.06em;
+      background: linear-gradient(180deg, #0f0a26 0%, #1d1447 100%); border: 2px solid rgba(255,255,255,0.22); box-shadow: inset 0 3px 10px rgba(0,0,0,0.6), 0 6px 18px rgba(0,0,0,0.45);
+      text-shadow: 0 0 18px rgba(255,255,255,0.35); animation: rvBounce 0.6s 0.15s cubic-bezier(.3,1.6,.5,1) both; }
+    .rv-pen { font-size: 11px; font-weight: 900; color: #fde047; }
+    .rv-stars { display: flex; gap: 6px; min-height: 22px; }
+    .rv-stars:empty { display: none; }
+    .rv-stars span { font-size: 22px; line-height: 1; color: rgba(255,255,255,0.18); text-shadow: none; }
+    .rv-stars span.on { color: #ffe24a; text-shadow: 0 0 12px rgba(255,200,40,0.9), 0 2px 0 #92400e; animation: rvStar 0.5s cubic-bezier(.3,1.8,.5,1) both; }
+    .rv-stars span.on:nth-child(2) { animation-delay: 0.45s; } .rv-stars span.on:nth-child(3) { animation-delay: 0.7s; }
+    .rv-stars span.on:nth-child(1) { animation-delay: 0.2s; }
+    @keyframes rvStar { 0% { transform: scale(3) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    .rv-mid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr); gap: 10px; text-align: left; }
+    .rv-mid.no-stats { grid-template-columns: minmax(0, 1fr); }
+    .rv-panel { border-radius: 16px; padding: 8px 11px; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.13); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+    .rv-ptitle { text-align: center; font-size: 10.5px; font-weight: 900; color: #ffe24a; letter-spacing: 0.1em; margin-bottom: 3px; }
+    .rv-counters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .rv-chip { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 5px; border-radius: 13px; min-width: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.16); animation: rvBounce 0.5s cubic-bezier(.3,1.5,.5,1) both; }
+    .rv-chip:nth-child(2) { animation-delay: 0.08s; } .rv-chip:nth-child(3) { animation-delay: 0.16s; } .rv-chip:nth-child(4) { animation-delay: 0.24s; }
+    .rv-chip .ic { font-size: 19px; line-height: 1.1; }
+    .rv-chip .ic .coin-ico { width: 19px; height: 19px; }
+    .rv-chip .v { font-size: 17px; font-weight: 900; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rv-chip .k { font-size: 9px; font-weight: 800; color: rgba(255,255,255,0.62); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+    .rv-chip.gold .v { color: #ffe24a; } .rv-chip.gem .v { color: #67e8f9; } .rv-chip.xp .v { color: #c4b5fd; } .rv-chip.neg .v { color: #fca5a5; }
+    .rv-level { margin-top: 7px; }
+    .rv-lvrow { display: flex; align-items: center; gap: 7px; }
+    .rv-lvrow .rv-xpbar { flex: 1 1 auto; min-width: 0; }
+    .rv-lv { font-size: 10.5px; font-weight: 900; color: #fff; padding: 3px 7px; border-radius: 999px; background: linear-gradient(180deg, #a78bfa, #4f46e5); white-space: nowrap; box-shadow: 0 2px 0 #312e81; }
+    .rv-lv.next { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.75); box-shadow: none; border: 1px solid rgba(255,255,255,0.2); }
+    .rv-xpbar { position: relative; height: 13px; border-radius: 999px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.18); overflow: hidden; }
+    .rv-xpbar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #8b5cf6, #c084fc 60%, #f0abfc); box-shadow: 0 0 10px rgba(192,132,252,0.8); transition: width 0.9s cubic-bezier(.25,.8,.3,1); }
+    .rv-xpbar > b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+    .rv-lvup { margin-bottom: 5px; text-align: center; font-size: 12px; font-weight: 900; color: #3a1f00; padding: 4px 8px; border-radius: 10px;
+      background: linear-gradient(90deg, #fde047, #f59e0b, #fde047); background-size: 200% 100%; animation: rvShine 1.6s linear infinite, rvBounce 0.6s cubic-bezier(.3,1.6,.5,1) both; box-shadow: 0 0 18px rgba(253,224,71,0.6); }
+    @keyframes rvShine { to { background-position: -200% 0; } }
+    .rv-detail { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 5px; justify-content: center; }
+    .rv-detail span { font-size: 9.5px; font-weight: 800; color: rgba(255,255,255,0.78); padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+    .rv-detail span.warn { color: #fcd34d; border-color: rgba(252,211,77,0.35); }
+    .rv-goal { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 4px 8px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.18); }
+    .rv-goal img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex-shrink: 0; filter: grayscale(0.4); }
+    .rv-goal .t { font-size: 10.5px; font-weight: 800; color: rgba(255,255,255,0.85); line-height: 1.2; min-width: 0; }
+    .rv-goal .t b { color: #ffe24a; }
+    .rv-goal.ready { border-style: solid; border-color: rgba(74,222,128,0.6); background: rgba(74,222,128,0.12); }
+    .rv-goal.ready img { filter: none; }
+    .res-v2 .res-stat .lbl { font-size: 9.5px; }
+    .res-v2 .res-actions .glossy-btn { min-width: 170px; font-size: 14px; }
+    @media (prefers-reduced-motion: reduce) { .res-v2 *, .res-v2 { animation: none !important; transition: none !important; } }
     .res-note .ok { color: #4ade80; } .res-note .ev { color: #fde047; }
     .res-actions { display: flex; gap: 12px; justify-content: center; }
 
@@ -1813,7 +1901,7 @@
 
       <!-- Center Resource Pills (Level/XP, Coins+, Gems+, Fans) -->
       <div class="flex items-center gap-1.5 sm:gap-2 mx-auto overflow-x-auto no-scrollbar">
-        <div class="res-pill border-purple-300/45">
+        <div id="btnLevelRoad" role="button" tabindex="0" class="res-pill border-purple-300/45 cursor-pointer hover:brightness-110" title="Seviye Yolu">
           <span id="hubPlayerLvlBadge" class="px-1.5 py-0.5 rounded-full bg-gradient-to-b from-purple-400 to-indigo-600 text-[9px] font-black leading-none">Sv.1</span>
           <span id="hubXpTxt" class="text-[11px] font-black text-purple-100 tabular-nums">0/100</span>
         </div>
@@ -1952,7 +2040,7 @@
         <button id="btnPack" type="button" class="side-tile border-emerald-300/45">
           <span class="notif-dot">!</span>
           <span class="text-xl leading-none">🎁</span>
-          <span class="side-tile-lbl">PAKET 300🪙</span>
+          <span class="side-tile-lbl">PAKET 2500🪙</span>
         </button>
         <button id="btnSideNews" type="button" class="side-tile border-sky-300/45">
           <span class="text-xl leading-none">📰</span>
@@ -2286,15 +2374,31 @@
 
       <!-- DETAILED SCORE & REWARDS RESULT OVERLAY -->
       <div id="resultOverlay" class="hidden absolute inset-0 bg-[#090616]/75 backdrop-blur-sm flex flex-col items-center justify-center p-2 text-center z-30">
-        <div id="resCard" class="res-card modal-pop arcade-panel">
-          <div class="res-head">
-            <div id="resIcon" class="res-icon">🏆</div>
-            <h2 id="resTitle" class="font-arcade res-title">GALİBİYET!</h2>
-            <p id="resScore" class="font-arcade res-score">5 - 2</p>
+        <div id="resCard" class="res-card res-v2 modal-pop is-win">
+          <div class="rv-rays" aria-hidden="true"></div>
+          <div class="rv-confetti" id="resConfetti" aria-hidden="true"></div>
+          <div class="rv-head">
+            <div id="resIcon" class="rv-icon">🏆</div>
+            <h2 id="resTitle" class="font-arcade rv-title">GALİBİYET!</h2>
           </div>
-          <div id="resBreakdown" class="res-body">
-            <div id="resStats" class="res-col arcade-subcard"></div>
-            <div id="resRewards" class="res-col arcade-subcard"></div>
+          <div id="resSub" class="rv-sub">Aşama 1</div>
+          <div class="rv-board">
+            <div class="rv-team rv-p1"><div class="rv-ava"><img id="resP1Img" alt="" /></div><span id="resP1Name" class="rv-name">Sen</span></div>
+            <div class="rv-scorebox">
+              <div id="resScore" class="font-arcade rv-score">0 - 0</div>
+              <div id="resPen" class="rv-pen hidden"></div>
+              <div id="resStars" class="rv-stars"></div>
+            </div>
+            <div class="rv-team rv-p2"><div class="rv-ava"><img id="resP2Img" alt="" /></div><span id="resP2Name" class="rv-name">Rakip</span></div>
+          </div>
+          <div id="resBreakdown" class="rv-mid">
+            <div id="resStats" class="rv-panel"></div>
+            <div class="rv-panel rv-right">
+              <div id="resRewards" class="rv-counters"></div>
+              <div id="resLevel" class="rv-level"></div>
+              <div id="resDetail" class="rv-detail"></div>
+              <div id="resGoal"></div>
+            </div>
           </div>
           <div id="resNote" class="res-note hidden"></div>
           <div class="res-actions">
@@ -2375,21 +2479,21 @@
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#06b6d4] to-[#0369a1] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
           <div class="font-arcade text-lg text-white mb-1">Elmas Takası</div>
           <div class="text-4xl my-2">💎</div>
-          <p class="text-[11px] text-sky-100 font-bold mb-3">150 Altını her zaman 12 Elmasa çevir.</p>
-          <button id="btnTradeGems" type="button" class="glossy-btn btn-arcade-yellow w-full py-2 rounded-xl text-xs font-black cursor-pointer">Takas Et (150 <span class="coin-ico"></span>)</button>
+          <p class="text-[11px] text-sky-100 font-bold mb-3">1.000 Altını 4 Elmasa çevir.</p>
+          <button id="btnTradeGems" type="button" class="glossy-btn btn-arcade-yellow w-full py-2 rounded-xl text-xs font-black cursor-pointer">Takas Et (1.000 <span class="coin-ico"></span>)</button>
         </div>
         <!-- Hızlı Antrenman (sabit fiyat, sabit ödül) -->
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#9333ea] to-[#581c87] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
           <div class="font-arcade text-lg text-white mb-1">Hızlı Antrenman</div>
           <div class="text-4xl my-2">🏋️</div>
-          <p class="text-[11px] text-purple-100 font-bold mb-3">Seçili karakterin 1 seviye atlar.</p>
-          <button id="btnQuickTrain" type="button" class="glossy-btn btn-play-green w-full py-2 rounded-xl text-xs font-black cursor-pointer">Antrenman (400 <span class="coin-ico"></span>)</button>
+          <p class="text-[11px] text-purple-100 font-bold mb-3">+150 XP kazan. Günde 3 kez.</p>
+          <button id="btnQuickTrain" type="button" class="glossy-btn btn-play-green w-full py-2 rounded-xl text-xs font-black cursor-pointer">Antrenman (1.200 <span class="coin-ico"></span>)</button>
         </div>
         <!-- Penaltı -->
         <div class="rounded-2xl p-3 bg-gradient-to-b from-[#22c55e] to-[#15803d] border-2 border-white/70 flex flex-col items-center text-center shadow-lg">
           <div class="font-arcade text-lg text-white mb-1">Şut Yarışı</div>
           <div class="text-4xl my-2">🥅</div>
-          <p class="text-[11px] text-green-100 font-bold mb-3">Kaleciyi ters köşeye yatır, +250 Altın kazan!</p>
+          <p class="text-[11px] text-green-100 font-bold mb-3">Kaleciyi ters köşeye yatır, +100 Altın kazan! Günde 3 şut.</p>
           <button id="btnPlayPenalty" type="button" class="glossy-btn btn-arcade-yellow w-full py-2 rounded-xl text-xs font-black cursor-pointer">Şut Çek (Ücretsiz)</button>
         </div>
       </div>
@@ -2437,12 +2541,43 @@
     </div>
   </div>
 
+  <!-- SEVİYE YOLU (1-100) -->
+  <div id="levelRoadModal" class="hidden fixed inset-0 bg-[#090616]/80 backdrop-blur-sm flex items-center justify-center p-3 z-50">
+    <div class="modal-pop arcade-panel rounded-3xl w-full max-w-2xl p-4 flex flex-col" style="max-height:92dvh;">
+      <div class="flex items-center justify-between gap-3 mb-2">
+        <div class="min-w-0">
+          <h3 class="font-arcade text-xl font-bold text-[#ffe24a] uppercase leading-none">Seviye Yolu</h3>
+          <p id="lrSub" class="text-[11px] font-bold text-white/75 mt-1">Seviye 1 / 100</p>
+        </div>
+        <button id="btnCloseLevelRoad" type="button" class="w-9 h-9 rounded-full bg-[#ef4444] border-2 border-white text-white font-black cursor-pointer shrink-0">✕</button>
+      </div>
+      <div class="h-3 rounded-full bg-black/45 border border-white/15 overflow-hidden mb-2"><div id="lrBar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-400" style="width:0%"></div></div>
+      <div id="lrList" class="lr-list flex-1 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+  <style>
+    .lr-list { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .lr-row { display: grid; grid-template-columns: 54px 92px minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 4px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+    .lr-row.done { opacity: 0.55; }
+    .lr-row.cur { background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.7); box-shadow: 0 0 14px rgba(250,204,21,0.35); opacity: 1; }
+    .lr-row.mile { border-color: rgba(192,132,252,0.55); }
+    .lr-n { font-size: 13px; font-weight: 900; color: #fff; text-align: center; padding: 3px 0; border-radius: 9px; background: linear-gradient(180deg, #7c3aed, #4338ca); }
+    .lr-row.done .lr-n { background: #334155; }
+    .lr-rw { font-size: 11px; font-weight: 900; color: #fde047; white-space: nowrap; }
+    .lr-rw .g { color: #67e8f9; }
+    .lr-un { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .lr-un span { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: #fff; padding: 2px 7px 2px 3px; border-radius: 999px; background: rgba(255,255,255,0.1); white-space: nowrap; }
+    .lr-un span img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+    .lr-un span.own { background: rgba(74,222,128,0.22); }
+    .lr-un em { font-style: normal; color: rgba(255,255,255,0.55); font-size: 10px; }
+  </style>
+
   <!-- CARD PACK MODAL -->
   <div id="packModal" class="hidden fixed inset-0 bg-[#090616]/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="modal-pop arcade-panel rounded-3xl max-w-sm w-full p-5 text-center flex flex-col items-center">
       <div id="packVisual" class="text-5xl mb-2">🎁</div>
       <img id="packWonImg" alt="Kazanılan Kart" class="hidden w-32 h-32 rounded-2xl object-cover border-3 border-[#ffe24a] mb-2 shadow-xl" />
-      <h3 class="font-arcade text-2xl font-bold text-[#ffe24a] uppercase">SÜPER KART PAKETİ</h3>
+      <h3 class="font-arcade text-2xl font-bold text-[#ffe24a] uppercase">YILDIZ PAKETİ</h3>
       <p id="packMsg" class="text-sm font-bold text-white mt-2 mb-4"></p>
       <button id="btnClosePack" type="button" class="glossy-btn btn-play-green px-7 py-2.5 rounded-xl font-black text-sm cursor-pointer">Süper!</button>
     </div>
@@ -4520,12 +4655,34 @@
 
     // ==================== PERSISTENT PROFILE ====================
     const SAVE_KEY = 'bocek_kafa_topu_ios_v3_52';
+    // ==================== 100 SEVİYELİK İLERLEME ====================
+    // Karakterler artık kendiliğinden açılmaz: her karakter için hem oyuncu seviyesi hem de altın gerekir.
+    const MAX_PLAYER_LVL = 100;
+    const PROG_VERSION = 2;
+    const STARTER_CHARS = ['bocek_01', 'bocek_37', 'bocek_38', 'bocek_39'];
+    const MAX_CARD_LVL = 20;
+    const STADIUM_LVL = { grass: 1, newyear: 1, dirt: 6, desert: 12, rainy: 18, alpine: 25, cyber: 35, volcano: 45, bosphorus: 60, palace: 80 };
+    (function applyCharProgression() {
+      const set = (id, lvl, cost) => { const c = CHARACTERS.find(x => x.id === id); if (c) { c.unlockLvl = lvl; c.unlockCost = cost; } };
+      const num = n => 'bocek_' + String(n).padStart(2, '0');
+      STARTER_CHARS.forEach(id => set(id, 1, 0));
+      for (let i = 0; i <= 10; i++) set(num(40 + i), 2 + i * 2, 800 + i * 200);      // Sıradan: Sv.2-22
+      for (let i = 0; i <= 12; i++) set(num(24 + i), 12 + i * 3, 2500 + i * 450);    // Az bulunur: Sv.12-48
+      for (let i = 0; i <= 10; i++) set(num(13 + i), 30 + i * 4, 6000 + i * 900);    // Nadir: Sv.30-70
+      for (let i = 0; i <= 6; i++) set(num(6 + i), 50 + i * 6, 15000 + i * 2500);    // Epik: Sv.50-86
+      [[2, 70, 40000], [3, 80, 60000], [4, 90, 80000], [5, 100, 100000]].forEach(([n, l, c]) => set(num(n), l, c)); // Efsane
+      set('noel', 35, 12000); set('kardan', 55, 20000);
+      STADIUMS.forEach(st => { if (STADIUM_LVL[st.id]) st.unlockLvl = STADIUM_LVL[st.id]; });
+    })();
+    // Her seviye atlayışta altın, her 5 seviyede elmas
+    function levelReward(l) { return { coins: 100 + l * 25, gems: l % 5 === 0 ? 5 + l / 5 : 0 }; }
+
     function defaultProfile() {
       const lvls = {};
       CHARACTERS.forEach(c => { lvls[c.id] = 1; });
       return {
-        coins: 1500,
-        gems: 25,
+        coins: 500,
+        gems: 10,
         fans: 1250,
         playerLvl: 1,
         xp: 0,
@@ -4537,8 +4694,10 @@
         stageStars: {},
         bestScore: {},
         selectedChar: 'bocek_01',
-        unlockedChars: ['bocek_01', 'bocek_02', 'bocek_03', 'bocek_04'],
+        unlockedChars: STARTER_CHARS.slice(),
         levels: lvls,
+        progV: PROG_VERSION,
+        dailyMini: {},
         equippedPowers: ['freeze', 'bigGoal', 'fireBall'],
         maxStageUnlocked: 1,
         selectedStageId: 1,
@@ -4570,6 +4729,18 @@
         if (typeof p.seasonPts !== 'number') p.seasonPts = (p.wins || 0) * 100 + (p.totalGoals || 0) * 15;
         if (!p.stageStars || typeof p.stageStars !== 'object') p.stageStars = {};
         if (!p.bestScore || typeof p.bestScore !== 'object') p.bestScore = {};
+        if (!p.dailyMini || typeof p.dailyMini !== 'object') p.dailyMini = {};
+        // Eski kayıt (seviye 10 sınırı, karakterler kendiliğinden açılıyordu): yeni sisteme taşınır.
+        // Başlangıç karakterleri, seçili karakter, satın alınan premiumlar ve yeni seviyesine uyanlar kalır.
+        if ((parsed.progV || 0) < PROG_VERSION) {
+          const lvl = Math.max(1, Math.min(MAX_PLAYER_LVL, p.playerLvl || 1));
+          const keep = new Set(STARTER_CHARS);
+          (p.ownedPremium || []).forEach(id => keep.add(id));
+          if (p.selectedChar) keep.add(p.selectedChar);
+          CHARACTERS.forEach(c => { if (c.unlockLvl <= lvl && (p.unlockedChars || []).includes(c.id)) keep.add(c.id); });
+          p.unlockedChars = Array.from(keep);
+          p.progV = PROG_VERSION;
+        }
         return p;
       } catch (e) { return defaultProfile(); }
     }
@@ -4582,26 +4753,42 @@
     }
     let profile = loadProfile();
 
-    function xpNeededFor(lvl) { return 100 + (lvl - 1) * 80; }
+    // Seviye 1'den 100'e toplam yaklaşık 410.000 XP: aylarca oynayarak çıkılır.
+    function xpNeededFor(lvl) { return Math.round(150 + 40 * lvl + 0.6 * lvl * lvl); }
+    // Döndürdüğü değer: atlanan seviye sayısı (0 = atlamadı). Seviye ödülleri hemen verilir.
     function addXp(amount) {
-      profile.xp += amount;
-      let leveled = false;
-      while (profile.xp >= xpNeededFor(profile.playerLvl) && profile.playerLvl < 10) {
+      amount = Math.max(0, Math.round(Number(amount) || 0));
+      if (profile.playerLvl >= MAX_PLAYER_LVL) { profile.playerLvl = MAX_PLAYER_LVL; profile.xp = 0; return 0; }
+      profile.xp = (profile.xp || 0) + amount;
+      let gained = 0;
+      while (profile.playerLvl < MAX_PLAYER_LVL && profile.xp >= xpNeededFor(profile.playerLvl)) {
         profile.xp -= xpNeededFor(profile.playerLvl);
         profile.playerLvl++;
-        leveled = true;
-        // Auto-unlock characters matching new level!
-        CHARACTERS.forEach(c => {
-          if (c.unlockLvl <= profile.playerLvl && !profile.unlockedChars.includes(c.id)) {
-            profile.unlockedChars.push(c.id);
-          }
-        });
+        gained++;
+        const r = levelReward(profile.playerLvl);
+        profile.coins += r.coins; profile.gems += r.gems;
       }
-      return leveled;
+      if (profile.playerLvl >= MAX_PLAYER_LVL) profile.xp = 0;
+      return gained;
     }
     function isCharUnlocked(charObj) {
-      return profile.unlockedChars.includes(charObj.id) || profile.playerLvl >= charObj.unlockLvl;
+      return !!charObj && profile.unlockedChars.includes(charObj.id);
     }
+    function charLevelReady(charObj) { return !!charObj && !charObj.isPremium && profile.playerLvl >= (charObj.unlockLvl || 1); }
+    function cardLvlCap() { return Math.min(MAX_CARD_LVL, 2 + Math.floor(profile.playerLvl / 5)); }
+    function charUpgradeCost(lvl) { return Math.round(500 * Math.pow(1.3, lvl - 1) / 50) * 50; }
+    // Henüz açılmamış, seviyesi en yakın karakter (hub ve sonuç ekranında gösterilir)
+    function nextCharGoal() {
+      return CHARACTERS.filter(c => !c.isPremium && !profile.unlockedChars.includes(c.id))
+        .sort((a, b) => a.unlockLvl - b.unlockLvl || a.unlockCost - b.unlockCost)[0] || null;
+    }
+    // Günlük sınırlı mini oyunlar (her gün sıfırlanır)
+    function dailyMiniCount(key) {
+      const d = new Date(); const k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      if (!profile.dailyMini || profile.dailyMini.day !== k) profile.dailyMini = { day: k };
+      return profile.dailyMini[key] || 0;
+    }
+    function bumpDailyMini(key) { dailyMiniCount(key); profile.dailyMini[key] = (profile.dailyMini[key] || 0) + 1; }
 
     // ==================== AUDIO ====================
     // Tüm sesler ve müzik Web Audio ile kodda üretilir: ses dosyası yok, lisans gerekmez (bkz. SESLER.md).
@@ -5452,7 +5639,7 @@
     function getCharStats(charId) {
       const c = BOSS_CHARACTERS[charId] || CHARACTERS.find(x => x.id === charId);
       const lvl = profile.levels[charId] || 1;
-      const bonus = (lvl - 1) * 4;
+      const bonus = (lvl - 1) * 3;
       const cid = profile.activeCoachId || 'coach_wind';
       const cSpd = cid === 'coach_wind' ? 5 : (cid === 'coach_legend' ? 5 : 0);
       const cJmp = cid === 'coach_spring' ? 6 : (cid === 'coach_legend' ? 5 : 0);
@@ -5477,8 +5664,8 @@
       try { updateEventDots(); } catch (_) {}
       const lg = getCurrentLeague();
       document.getElementById('hubLeagueBadge').textContent = lg.name;
-      document.getElementById('hubPlayerLvlBadge').textContent = `SEVİYE ${profile.playerLvl}`;
-      document.getElementById('hubXpTxt').textContent = `${profile.xp}/${xpNeededFor(profile.playerLvl)}`;
+      document.getElementById('hubPlayerLvlBadge').textContent = `SV ${profile.playerLvl}/${MAX_PLAYER_LVL}`;
+      document.getElementById('hubXpTxt').textContent = profile.playerLvl >= MAX_PLAYER_LVL ? 'MAKS' : `${profile.xp}/${xpNeededFor(profile.playerLvl)}`;
       document.getElementById('hubFans').textContent = profile.fans.toLocaleString('tr-TR');
       document.getElementById('hubRecord').textContent = `${profile.wins}G - ${profile.losses}M`;
       document.getElementById('hubCoins').textContent = profile.coins;
@@ -5592,17 +5779,31 @@
       document.getElementById('heroShowcaseName').textContent = curChar.name;
       document.getElementById('heroShowcaseRole').textContent = curUnlocked
         ? `${curChar.role} • Kart Sv.${stats.lvl}`
-        : `🔒 Seviye ${curChar.unlockLvl}'de Açılır (${curChar.unlockCost}<span class="coin-ico"></span> Erken Aç)`;
+        : (curChar.isPremium ? '👑 Premium yıldız: Market\'ten alınır'
+          : (charLevelReady(curChar) ? `🔓 Açılabilir • ${curChar.unlockCost.toLocaleString('tr-TR')} altın`
+            : `🔒 Oyuncu Seviyesi ${curChar.unlockLvl} gerekli • ${curChar.unlockCost.toLocaleString('tr-TR')} altın`));
       document.getElementById('statCharTitle').textContent = curChar.name;
       document.getElementById('statCharLvl').textContent = curUnlocked ? `Sv. ${stats.lvl}` : `Kilitli`;
 
       const upBtn = document.getElementById('btnUpgradeChar');
+      const costPill = (v) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/20 text-[#3a1f00] leading-none"><span id="upgradeCost">${v}</span><span class="coin-ico"></span></span>`;
       if (curUnlocked) {
-        const cost = 200 + (stats.lvl - 1) * 150;
-        upBtn.innerHTML = `<span>⬆ YÜKSELT</span><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/20 text-[#3a1f00] leading-none"><span id="upgradeCost">${cost}</span><span class="coin-ico"></span></span>`;
-        upBtn.style.opacity = profile.coins >= cost ? '1' : '0.75';
+        const cap = cardLvlCap();
+        if (stats.lvl >= MAX_CARD_LVL) {
+          upBtn.innerHTML = `<span>⭐ MAKS. KART</span>`; upBtn.style.opacity = '0.75';
+        } else if (stats.lvl >= cap) {
+          upBtn.innerHTML = `<span>🔒 KART SV.${stats.lvl + 1} • OYUNCU SV.${(stats.lvl - 1) * 5}</span>`; upBtn.style.opacity = '0.75';
+        } else {
+          const cost = charUpgradeCost(stats.lvl);
+          upBtn.innerHTML = `<span>⬆ YÜKSELT</span>${costPill(cost.toLocaleString('tr-TR'))}`;
+          upBtn.style.opacity = profile.coins >= cost ? '1' : '0.75';
+        }
+      } else if (curChar.isPremium) {
+        upBtn.innerHTML = `<span>👑 MARKET'TE</span>`; upBtn.style.opacity = '0.75';
+      } else if (!charLevelReady(curChar)) {
+        upBtn.innerHTML = `<span>🔒 SEVİYE ${curChar.unlockLvl} GEREKLİ</span>`; upBtn.style.opacity = '0.6';
       } else {
-        upBtn.innerHTML = `<span>🔓 ERKEN AÇ</span><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/20 text-[#3a1f00] leading-none"><span id="upgradeCost">${curChar.unlockCost}</span><span class="coin-ico"></span></span>`;
+        upBtn.innerHTML = `<span>🔓 KARAKTERİ AÇ</span>${costPill(curChar.unlockCost.toLocaleString('tr-TR'))}`;
         upBtn.style.opacity = profile.coins >= curChar.unlockCost ? '1' : '0.75';
       }
 
@@ -5859,10 +6060,10 @@
         },
         {
           key: 'goals3',
-          title: '🎄 Noel Böceği Görevi (3 Gol At)',
+          title: '🎄 Noel Böceği Görevi (40 Gol At)',
           desc: 'Ödül: Noel Böceği Açılır + 200  Altın',
-          ready: profile.totalGoals >= 3,
-          prog: `${Math.min(3, profile.totalGoals)}/3 Gol`,
+          ready: profile.totalGoals >= 40,
+          prog: `${Math.min(40, profile.totalGoals)}/40 Gol`,
           claim: () => {
             if (!profile.unlockedChars.includes('noel')) profile.unlockedChars.push('noel');
             profile.coins += 200;
@@ -5871,10 +6072,10 @@
         },
         {
           key: 'wins2',
-          title: '❄️ Kardan Böcek Görevi (2 Galibiyet)',
+          title: '❄️ Kardan Böcek Görevi (25 Galibiyet)',
           desc: 'Ödül: Kardan Böcek Açılır + 350 <span class="coin-ico"></span> + 20 💎',
-          ready: profile.wins >= 2,
-          prog: `${Math.min(2, profile.wins)}/2 Galibiyet`,
+          ready: profile.wins >= 25,
+          prog: `${Math.min(25, profile.wins)}/25 Galibiyet`,
           claim: () => {
             if (!profile.unlockedChars.includes('kardan')) profile.unlockedChars.push('kardan');
             profile.coins += 350; profile.gems += 20;
@@ -7234,13 +7435,22 @@
       setTimeout(() => SFX.matchEnd(won ? 'win' : (draw ? 'draw' : 'lose')), 1350);
 
       let matchPts = won ? 100 : (draw ? 40 : 15);
-      let baseCoins = won ? stg.rewardCoins : (draw ? 80 : 45);
+      // Aşama ödülü yalnızca ilk geçişte tam verilir; aynı aşamayı tekrar kazanmak %25 altın, %60 XP verir.
+      const careerFirst = profile.mode === '1P' && !stg.kind && !((profile.stageStars || {})[stg.id] > 0);
+      const fullStageReward = !!stg.kind || careerFirst;
+      let baseCoins = won ? (fullStageReward ? stg.rewardCoins : Math.round(stg.rewardCoins * 0.25 / 5) * 5) : (draw ? 80 : 45);
       let goalCoins = s1 * 25;
       let diffBonus = (won && (s1 - s2) >= 3) ? 80 : 0;
       let cleanSheet = (won && s2 === 0) ? 100 : 0;
-      let gemsGain = won ? stg.rewardGems : 0;
-      let xpGain = (won ? stg.xp : (draw ? 60 : 35)) + s1 * 20;
+      let gemsGain = (won && fullStageReward) ? stg.rewardGems : 0;
+      let xpGain = (won ? (fullStageReward ? stg.xp : Math.round(stg.xp * 0.6)) : (draw ? 60 : 35)) + s1 * 20;
       let fanDelta = won ? 450 : (draw ? 100 : -120);
+      // Sponsor, VIP Kart ve Efsane Menajer bonusları (menüde yazanlar maçta gerçekten uygulanır)
+      let sponsorCoins = 0;
+      if (profile.managerSponsor === 'goal_bonus') sponsorCoins = s1 * 15;
+      else if (profile.managerSponsor === 'win_bonus' && won) sponsorCoins = 50;
+      else if (profile.managerSponsor === 'xp_boost') xpGain = Math.round(xpGain * 1.3);
+      const boostPct = (profile.hasVipCard ? 25 : 0) + (profile.activeCoachId === 'coach_legend' ? 20 : 0);
 
       let stageUnlockMsg = '';
       let nextStage = null, starsEarned = 0;
@@ -7304,51 +7514,115 @@
       }
       profile.coins += eventCoins; profile.gems += eventGems;
 
-      const totalCoins = baseCoins + goalCoins + diffBonus + cleanSheet;
+      const rawCoins = baseCoins + goalCoins + diffBonus + cleanSheet + sponsorCoins;
+      const boostCoins = Math.round(rawCoins * boostPct / 100);
+      const totalCoins = rawCoins + boostCoins;
       profile.coins += totalCoins;
       profile.gems += gemsGain;
       profile.fans = Math.max(0, profile.fans + fanDelta);
       if (stg.isBoss) profile.bossMatches = (profile.bossMatches || 0) + 1;
       if (won && s2 === 0) profile.cleanSheets = (profile.cleanSheets || 0) + 1;
+      const lvlBefore = profile.playerLvl, xpBefore = profile.xp || 0;
+      const coinsBeforeLvl = profile.coins, gemsBeforeLvl = profile.gems;
       const leveledUp = addXp(xpGain);
+      const lvlCoins = profile.coins - coinsBeforeLvl, lvlGems = profile.gems - gemsBeforeLvl;
       saveProfile();
       GameCenter.submit(profile.seasonPts);
 
-      document.getElementById('resIcon').textContent = won ? '🏆' : (draw ? '🤝' : '😔');
-      document.getElementById('resTitle').textContent = won ? 'GALİBİYET!' : (draw ? 'BERABERE' : 'MAĞLUBİYET');
-      document.getElementById('resScore').textContent = `${s1} - ${s2}` + (pw != null ? `  (Pen. ${match.penScore[0]}-${match.penScore[1]})` : '');
+      renderResultScreen({
+        won, draw, s1, s2, pw, stg, starsEarned, careerMatch, fullStageReward,
+        coins: totalCoins + eventCoins, gems: gemsGain + eventGems, xpGain, fanDelta,
+        baseCoins, goalCoins, diffBonus, cleanSheet, sponsorCoins, boostCoins, boostPct, eventRows,
+        lvlBefore, xpBefore, leveledUp, lvlCoins, lvlGems, stageUnlockMsg, eventMsg, matchPts, goalPts
+      });
 
-      const rows = [
-        [`Maç Puanı (${won ? 'Galibiyet' : (draw ? 'Beraberlik' : 'Katılım')})`, `+${matchPts} Puan`],
-        s1 ? [`Gol Puanı (${s1} Gol × 15)`, `+${goalPts} Puan`] : null,
-        [`Toplam Sezon Puanı`, `${profile.seasonPts} Puan`],
-        starsEarned ? [`Aşama Yıldızı`, `${'⭐'.repeat(starsEarned)}${'☆'.repeat(3 - starsEarned)}`] : null,
-        [`Aşama Ödülü (${stg.name.split(':')[0]})`, `+${baseCoins}  Altın`],
-        [`Gol Bonusu (${s1} Gol × 25)`, `+${goalCoins}  Altın`],
-        diffBonus ? [`Farklı Galibiyet Bonusu (3+ Fark)`, `+${diffBonus}  Altın`] : null,
-        cleanSheet ? [`Temiz Kale Bonusu (0 Gol)`, `+${cleanSheet}  Altın`] : null,
-        gemsGain ? [`Aşama Elmas Ödülü`, `+${gemsGain} 💎`] : null,
-        [`Kazanılan XP`, `+${xpGain} XP`],
-        [`Taraftar`, `${fanDelta >= 0 ? '+' : ''}${fanDelta} 👥`],
-        pw != null ? [`Penaltı Atışları`, `${match.penScore[0]} - ${match.penScore[1]} ${pw === 0 ? '✅' : '❌'}`] : null,
-        ...eventRows
-      ].filter(Boolean);
+      const again = document.getElementById('btnPlayAgain');
+      if (again) again.textContent = nextLaunch === 'cup' ? '⏭ Sonraki Tur' : nextLaunch === 'weekly' ? '🔁 Tekrar Meydan Oku'
+        : (nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene'));
+      document.getElementById('resultOverlay').classList.remove('hidden');
+      fitResultCard();
+      requestAnimationFrame(fitResultCard);
+    }
 
-      // Ödüller: iki sütunlu küçük kartlar (kaydırma gerektirmez)
+    // ==================== MAÇ SONU EKRANI ====================
+    function renderResultScreen(r) {
+      const $ = id => document.getElementById(id);
+      const fmt = n => Number(n || 0).toLocaleString('tr-TR');
       const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-      const tile = ([k, v]) => {
-        const big = /^Toplam Sezon/.test(k);
-        return `<div class="res-tile${big ? ' big' : ''}" title="${esc(k)}: ${esc(String(v).trim())}"><span class="k">${k}</span><span class="v">${String(v).replace(/\s{2,}/g, ' ').trim()}</span></div>`;
-      };
-      document.getElementById('resRewards').innerHTML = `<div class="res-col-title">🎁 ÖDÜLLER</div><div class="res-tiles">${rows.map(tile).join('')}</div>`;
-      const noteEl = document.getElementById('resNote');
-      const notes = [leveledUp ? `<span class="ok">🎉 SEVİYE ATLADIN!</span>` : '', stageUnlockMsg ? `<span class="ok">${stageUnlockMsg}</span>` : '', eventMsg ? `<span class="ev">${eventMsg}</span>` : ''].filter(Boolean);
+      const card = $('resCard');
+      card.classList.remove('is-win', 'is-draw', 'is-loss');
+      card.classList.add(r.won ? 'is-win' : (r.draw ? 'is-draw' : 'is-loss'));
+      $('resIcon').textContent = r.won ? '🏆' : (r.draw ? '🤝' : '💔');
+      $('resTitle').textContent = r.won ? 'GALİBİYET!' : (r.draw ? 'BERABERE' : 'MAĞLUBİYET');
+      const stgName = r.stg.kind === 'cup' ? (r.stg.tag || 'Kupa Maçı') : r.stg.kind === 'weekly' ? 'Haftalık Meydan Okuma'
+        : (profile.mode === '2P' ? 'Arkadaşla Maç' : (r.stg.name || ''));
+      $('resSub').textContent = stgName;
+      $('resScore').textContent = `${r.s1} - ${r.s2}`;
+      const pen = $('resPen');
+      pen.classList.toggle('hidden', r.pw == null);
+      pen.textContent = r.pw != null ? `Penaltılar ${match.penScore[0]} - ${match.penScore[1]}` : '';
+      // Oyuncular
+      const p1c = match.p1 && match.p1.char, p2c = match.p2 && match.p2.char;
+      if (p1c) $('resP1Img').src = p1c.img;
+      if (p2c) $('resP2Img').src = p2c.img;
+      $('resP1Name').textContent = ($('mP1Name') && $('mP1Name').textContent) || (p1c ? p1c.name : 'Sen');
+      $('resP2Name').textContent = p2c ? p2c.name : 'Rakip';
+      const t1 = card.querySelector('.rv-p1'), t2 = card.querySelector('.rv-p2');
+      t1.classList.toggle('won', r.won); t1.classList.toggle('lost', !r.won && !r.draw);
+      t2.classList.toggle('won', !r.won && !r.draw); t2.classList.toggle('lost', r.won);
+      // Yıldızlar (kariyer maçları)
+      const stars = $('resStars');
+      stars.innerHTML = r.careerMatch ? [0, 1, 2].map(i => `<span class="${i < r.starsEarned ? 'on' : ''}">★</span>`).join('') : '';
+      // Ödül sayaçları
+      const chip = (cls, ic, val, key) => `<div class="rv-chip ${cls}"><span class="ic">${ic}</span><span class="v" data-to="${val}">${val > 0 ? '+' : ''}${fmt(val)}</span><span class="k">${key}</span></div>`;
+      $('resRewards').innerHTML =
+        chip('gold', '<span class="coin-ico"></span>', r.coins + r.lvlCoins, 'Altın') +
+        chip('gem', '💎', r.gems + r.lvlGems, 'Elmas') +
+        chip('xp', '⚡', r.xpGain, 'XP') +
+        chip(r.fanDelta < 0 ? 'neg' : 'fan', '👥', r.fanDelta, 'Taraftar');
+      // Seviye çubuğu
+      const lvNow = profile.playerLvl, maxed = lvNow >= MAX_PLAYER_LVL;
+      const needNow = maxed ? 1 : xpNeededFor(lvNow);
+      const pctNow = maxed ? 100 : Math.max(0, Math.min(100, Math.round(profile.xp * 100 / needNow)));
+      const pctBefore = r.leveledUp ? 0 : Math.max(0, Math.min(100, Math.round(r.xpBefore * 100 / needNow)));
+      $('resLevel').innerHTML = `
+        ${r.leveledUp ? `<div class="rv-lvup">🎉 SEVİYE ${lvNow}! Seviye ödülü: +${fmt(r.lvlCoins)} altın${r.lvlGems ? ` +${r.lvlGems} 💎` : ''}</div>` : ''}
+        <div class="rv-lvrow"><span class="rv-lv">SV ${lvNow}</span>
+        <div class="rv-xpbar"><i style="width:${pctBefore}%"></i><b>${maxed ? 'EN YÜKSEK SEVİYE' : `${fmt(profile.xp)} / ${fmt(needNow)} XP`}</b></div>
+        <span class="rv-lv next">${maxed ? 'MAKS' : `SV ${lvNow + 1}`}</span></div>`;
+      const bar = $('resLevel').querySelector('.rv-xpbar > i');
+      setTimeout(() => { bar.style.width = pctNow + '%'; }, 450);
+      // Ödül dökümü (küçük etiketler)
+      const det = [];
+      if (r.won) det.push(r.fullStageReward ? `Aşama ödülü ${fmt(r.baseCoins)}` : `<span class="warn">Tekrar oynama: %25 ödül (${fmt(r.baseCoins)})</span>`);
+      else det.push(`${r.draw ? 'Beraberlik' : 'Katılım'} ${fmt(r.baseCoins)}`);
+      if (r.goalCoins) det.push(`Gol bonusu ${fmt(r.goalCoins)}`);
+      if (r.diffBonus) det.push(`Farklı galibiyet ${fmt(r.diffBonus)}`);
+      if (r.cleanSheet) det.push(`Gol yemedin ${fmt(r.cleanSheet)}`);
+      if (r.sponsorCoins) det.push(`Sponsor ${fmt(r.sponsorCoins)}`);
+      if (r.boostCoins) det.push(`Bonus %${r.boostPct} ${fmt(r.boostCoins)}`);
+      (r.eventRows || []).forEach(([k, v]) => det.push(`${esc(k)} ${esc(String(v).replace(/\s+/g, ' ').trim())}`));
+      det.push(`Sezon puanı +${fmt(r.matchPts + r.goalPts)}`);
+      let detHtml = det.map(t => t.startsWith('<span') ? t : `<span>${t}</span>`).join('');
+      // Sıradaki karakter hedefi
+      const goal = nextCharGoal();
+      if (goal) {
+        const ready = profile.playerLvl >= goal.unlockLvl;
+        const txt = ready
+          ? (profile.coins >= goal.unlockCost ? `<b>${esc(goal.name)}</b> açılabilir! ${fmt(goal.unlockCost)} altın` : `<b>${esc(goal.name)}</b> için seviye tamam, ${fmt(goal.unlockCost - profile.coins)} altın eksik`)
+          : `Sıradaki: <b>${esc(goal.name)}</b> • Seviye ${goal.unlockLvl} • ${fmt(goal.unlockCost)} altın`;
+        $('resGoal').innerHTML = `<div class="rv-goal${ready && profile.coins >= goal.unlockCost ? ' ready' : ''}"><img src="${goal.img}" alt="" /><div class="t">${txt}</div></div>`;
+      } else $('resGoal').innerHTML = '';
+      $('resDetail').innerHTML = detHtml;
+      // Notlar
+      const noteEl = $('resNote');
+      const notes = [r.stageUnlockMsg ? `<span class="ok">${r.stageUnlockMsg}</span>` : '', r.eventMsg ? `<span class="ev">${r.eventMsg}</span>` : ''].filter(Boolean);
       noteEl.innerHTML = notes.join(' &nbsp;•&nbsp; ');
       noteEl.classList.toggle('hidden', !notes.length);
-      // Maç istatistikleri: şut, vole, topla oynama, süper güç
+      // Maç istatistikleri
       const st = match.stats;
-      const statsEl = document.getElementById('resStats');
-      document.getElementById('resBreakdown').classList.toggle('no-stats', !st);
+      const statsEl = $('resStats');
+      $('resBreakdown').classList.toggle('no-stats', !st);
       statsEl.classList.toggle('hidden', !st);
       if (st) {
         const pt = st.poss[0] + st.poss[1];
@@ -7359,20 +7633,32 @@
             <span class="b">${b2}</span></div>`;
         const share = (a, b2) => (a + b2) ? Math.round(a * 100 / (a + b2)) : 50;
         statsEl.innerHTML = `
-            <div class="res-col-title">📊 MAÇ İSTATİSTİKLERİ</div>
+            <div class="rv-ptitle">📊 MAÇ İSTATİSTİKLERİ</div>
             ${statRow('Topla Oynama', '%' + pos0, '%' + (100 - pos0), pos0)}
             ${statRow('Şut', st.shots[0], st.shots[1], share(st.shots[0], st.shots[1]))}
             ${statRow('Vole / Röveşata', st.volleys[0], st.volleys[1], share(st.volleys[0], st.volleys[1]))}
             ${statRow('Çalım', st.dribbles[0], st.dribbles[1], share(st.dribbles[0], st.dribbles[1]))}
             ${statRow('Süper Güç', st.powers[0], st.powers[1], share(st.powers[0], st.powers[1]))}`;
       } else statsEl.innerHTML = '';
-
-      const again = document.getElementById('btnPlayAgain');
-      if (again) again.textContent = nextLaunch === 'cup' ? '⏭ Sonraki Tur' : nextLaunch === 'weekly' ? '🔁 Tekrar Meydan Oku'
-        : (nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene'));
-      document.getElementById('resultOverlay').classList.remove('hidden');
-      fitResultCard();
-      requestAnimationFrame(fitResultCard);
+      // Sayaçlar sıfırdan sayar, galibiyette konfeti
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce) {
+        card.querySelectorAll('.rv-chip .v').forEach(el => {
+          const to = Number(el.dataset.to) || 0; if (!to) return;
+          const t0 = performance.now(), dur = 900, sign = to > 0 ? '+' : '';
+          const step = (t) => { const k = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - k, 3);
+            el.textContent = sign + fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); else el.textContent = sign + fmt(to); };
+          el.textContent = sign + '0'; requestAnimationFrame(step);
+        });
+      }
+      const conf = $('resConfetti');
+      conf.innerHTML = '';
+      if (r.won && !reduce) {
+        const cols = ['#ffe24a', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#c084fc'];
+        let h = '';
+        for (let i = 0; i < 34; i++) h += `<i style="left:${(i * 29) % 100}%;background:${cols[i % cols.length]};animation-delay:${((i * 7) % 12) / 10}s;transform:rotate(${i * 37}deg)"></i>`;
+        conf.innerHTML = h;
+      }
     }
 
     // Sonuç kartı ekrana sığmazsa kaydırma yerine orantılı küçültülür
@@ -9021,27 +9307,36 @@
     document.getElementById('btnUpgradeChar').addEventListener('click', () => {
       const cur = CHARACTERS.find(c => c.id === profile.selectedChar);
       const btn = document.getElementById('btnUpgradeChar');
+      const shake = () => { btn.classList.add('shake-no'); setTimeout(() => btn.classList.remove('shake-no'), 320); };
       if (!isCharUnlocked(cur)) {
+        if (cur.isPremium) { shake(); showToast('👑 Premium yıldızlar Market\'ten alınır.'); return; }
+        if (!charLevelReady(cur)) {
+          shake();
+          showToast(`🔒 ${cur.name} için Oyuncu Seviyesi ${cur.unlockLvl} gerekli (şu an ${profile.playerLvl}). Maç oynayıp XP topla!`);
+          return;
+        }
         if (profile.coins >= cur.unlockCost) {
           profile.coins -= cur.unlockCost;
           profile.unlockedChars.push(cur.id);
           SFX.reward(); saveProfile(); renderHub(true);
-          showToast(`🔓 ${cur.name} açıldı!`);
+          showToast(`🔓 ${cur.name} kadroya katıldı!`);
         } else {
-          btn.classList.add('shake-no'); setTimeout(() => btn.classList.remove('shake-no'), 320);
-          showToast(`<span class="coin-ico"></span> Yetersiz altın! (${cur.unlockCost} <span class="coin-ico"></span> veya Sv.${cur.unlockLvl})`);
+          shake();
+          showToast(`<span class="coin-ico"></span> Yetersiz altın! ${cur.unlockCost.toLocaleString('tr-TR')} gerekli, ${(cur.unlockCost - profile.coins).toLocaleString('tr-TR')} eksik.`);
         }
         return;
       }
       const lvl = profile.levels[cur.id] || 1;
-      const cost = 200 + (lvl - 1) * 150;
+      if (lvl >= MAX_CARD_LVL) { shake(); showToast(`⭐ ${cur.name} en yüksek kart seviyesinde!`); return; }
+      if (lvl >= cardLvlCap()) { shake(); showToast(`🔒 Kart Sv.${lvl + 1} için Oyuncu Seviyesi ${(lvl - 1) * 5} gerekli.`); return; }
+      const cost = charUpgradeCost(lvl);
       if (profile.coins >= cost) {
         profile.coins -= cost; profile.levels[cur.id] = lvl + 1;
         SFX.power(); saveProfile(); renderHub(true);
         showToast(`⬆ ${cur.name} Sv.${lvl + 1} oldu!`);
       } else {
         btn.classList.add('shake-no'); setTimeout(() => btn.classList.remove('shake-no'), 320);
-        showToast(`<span class="coin-ico"></span> Yetersiz altın! (${cost} <span class="coin-ico"></span> gerekli)`);
+        showToast(`<span class="coin-ico"></span> Yetersiz altın! (${cost.toLocaleString('tr-TR')} <span class="coin-ico"></span> gerekli)`);
       }
     });
 
@@ -9075,27 +9370,31 @@
       document.getElementById('miniGamesModal').classList.add('hidden');
     });
     document.getElementById('btnTradeGems').addEventListener('click', () => {
-      if (profile.coins < 150) { showToast('150 Altın gerekli!'); return; }
-      profile.coins -= 150; profile.gems += 12;
+      if (profile.coins < 1000) { showToast('1.000 Altın gerekli!'); return; }
+      profile.coins -= 1000; profile.gems += 4;
       SFX.reward(); saveProfile(); renderHub();
-      showToast('💎 Takas: 150 Altın → +12 Elmas');
+      showToast('💎 Takas: 1.000 Altın → +4 Elmas');
     });
     document.getElementById('btnQuickTrain').addEventListener('click', () => {
-      if (profile.coins < 400) { showToast('400 Altın gerekli!'); return; }
-      profile.coins -= 400;
-      profile.levels[profile.selectedChar] = (profile.levels[profile.selectedChar] || 1) + 1;
+      if (dailyMiniCount('train') >= 3) { showToast('🏋️ Bugünkü 3 antrenman hakkın bitti. Yarın yenilenir!'); return; }
+      if (profile.coins < 1200) { showToast('1.200 Altın gerekli!'); return; }
+      profile.coins -= 1200; bumpDailyMini('train');
+      const lv = addXp(150);
       SFX.reward(); saveProfile(); renderHub();
-      showToast('🏋️ Hızlı Antrenman: Aktif karakter +1 Seviye!');
+      showToast(`🏋️ Hızlı Antrenman: +150 XP!${lv ? ` 🎉 Seviye ${profile.playerLvl}!` : ''} (Bugün ${3 - dailyMiniCount('train')} hak kaldı)`);
     });
     document.getElementById('btnPlayPenalty').addEventListener('click', () => {
+      if (dailyMiniCount('pen') >= 3) { showToast('🥅 Bugünkü 3 şut hakkın bitti. Yarın yenilenir!'); return; }
+      bumpDailyMini('pen');
+      const left = 3 - dailyMiniCount('pen');
       const scored = Math.random() < 0.68;
       if (scored) {
-        profile.coins += 250; profile.totalGoals = (profile.totalGoals || 0) + 1;
+        profile.coins += 100; profile.totalGoals = (profile.totalGoals || 0) + 1;
         SFX.goal(); saveProfile(); renderHub();
-        showToast('🥅 GOOOOL! Kaleci ters köşe: +250 Altın!');
+        showToast(`🥅 GOOOOL! Kaleci ters köşe: +100 Altın! (${left} şut kaldı)`);
       } else {
-        SFX.post();
-        showToast('🥅 Direkten döndü! Tekrar dene!');
+        SFX.post(); saveProfile();
+        showToast(`🥅 Direkten döndü! (${left} şut kaldı)`);
       }
     });
 
@@ -9142,31 +9441,58 @@
     });
     document.getElementById('btnCloseNY').addEventListener('click', () => { SFX.tap(); document.getElementById('newYearModal').classList.add('hidden'); });
 
-    function nextPackCharacter() {
-      const pool = CHARACTERS.filter(c => !String(c.id).startsWith('boss_'));
-      return pool.find(c => !profile.unlockedChars.includes(c.id))
-        || CHARACTERS.find(c => c.id === profile.selectedChar) || pool[0];
-    }
+    // Yıldız Paketi: sabit içerik (rastgele değil). Karakter açmaz; karakterler seviye + altınla açılır.
+    const PACK_COST = 2500, PACK_XP = 350, PACK_GEMS = 5, PACK_DAILY = 2;
     document.getElementById('btnPack').addEventListener('click', () => {
       const wonImg = document.getElementById('packWonImg'), packVis = document.getElementById('packVisual');
-      if (profile.coins < 300) {
-        const b = document.getElementById('btnPack'); b.classList.add('shake-no'); setTimeout(() => b.classList.remove('shake-no'), 320);
-        showToast('<span class="coin-ico"></span> Paket açmak için 300 altın gerekli!');
-        return;
-      }
-      profile.coins -= 300;
-      // Rastgele değil: sıradaki kilitli karakter açılır; hepsi açıksa seçili karakter 1 seviye atlar.
-      const pick = nextPackCharacter();
-      const isNew = !profile.unlockedChars.includes(pick.id);
-      if (isNew) profile.unlockedChars.push(pick.id);
-      else profile.levels[pick.id] = (profile.levels[pick.id] || 1) + 1;
-      const bonusGems = 8;
-      profile.gems += bonusGems;
+      const b = document.getElementById('btnPack');
+      const no = (msg) => { b.classList.add('shake-no'); setTimeout(() => b.classList.remove('shake-no'), 320); showToast(msg); };
+      if (dailyMiniCount('pack') >= PACK_DAILY) { no(`🎁 Bugünkü ${PACK_DAILY} paket hakkın bitti. Yarın yenilenir!`); return; }
+      if (profile.coins < PACK_COST) { no(`<span class="coin-ico"></span> Yıldız Paketi için ${PACK_COST.toLocaleString('tr-TR')} altın gerekli!`); return; }
+      profile.coins -= PACK_COST;
+      bumpDailyMini('pack');
+      profile.gems += PACK_GEMS;
+      const lv = addXp(PACK_XP);
       SFX.reward(); saveProfile(); renderHub();
-      packVis.classList.add('hidden'); wonImg.src = pick.img; wonImg.classList.remove('hidden');
-      document.getElementById('packMsg').textContent = `Tebrikler! ${pick.name} ${isNew ? 'açıldı' : '+1 Seviye'} ve +${bonusGems} 💎 kazandın!`;
+      packVis.classList.remove('hidden'); wonImg.classList.add('hidden');
+      document.getElementById('packMsg').textContent = `+${PACK_XP} XP ve +${PACK_GEMS} 💎 kazandın!${lv ? ` 🎉 Seviye ${profile.playerLvl} oldun!` : ''} (Bugün ${PACK_DAILY - dailyMiniCount('pack')} hak kaldı)`;
       document.getElementById('packModal').classList.remove('hidden');
     });
+
+    // Seviye Yolu: 1-100 arası her seviyenin ödülü ve o seviyede açılabilen karakter, stadyum, koç
+    function renderLevelRoad() {
+      const fmt = n => Number(n).toLocaleString('tr-TR');
+      const lv = profile.playerLvl;
+      document.getElementById('lrSub').textContent = lv >= MAX_PLAYER_LVL ? `Seviye ${lv} / ${MAX_PLAYER_LVL} • Zirvedesin!`
+        : `Seviye ${lv} / ${MAX_PLAYER_LVL} • Sonraki seviyeye ${fmt(xpNeededFor(lv) - profile.xp)} XP`;
+      document.getElementById('lrBar').style.width = `${Math.round(lv * 100 / MAX_PLAYER_LVL)}%`;
+      const coaches = (typeof COACHES !== 'undefined') ? COACHES : [];
+      let h = '';
+      for (let l = 1; l <= MAX_PLAYER_LVL; l++) {
+        const r = levelReward(l);
+        const un = [];
+        CHARACTERS.filter(c => !c.isPremium && c.unlockLvl === l && !STARTER_CHARS.includes(c.id)).forEach(c => {
+          const own = profile.unlockedChars.includes(c.id);
+          un.push(`<span class="${own ? 'own' : ''}"><img src="${c.img}" alt="" />${c.name.split(' ').slice(0, 2).join(' ')} <em>${own ? '✓' : fmt(c.unlockCost) + ' altın'}</em></span>`);
+        });
+        STADIUMS.filter(st => (st.unlockLvl || 1) === l && l > 1).forEach(st => un.push(`<span>${st.badge} ${st.name}</span>`));
+        coaches.filter(co => co.unlockLvl === l && l > 1).forEach(co => un.push(`<span>${co.icon} ${co.name}</span>`));
+        if (l > 1 && l % 5 === 0 && l / 5 + 2 <= MAX_CARD_LVL + 1) un.push(`<span>⬆ Kart sınırı Sv.${Math.min(MAX_CARD_LVL, 2 + l / 5)}</span>`);
+        const cls = l < lv ? 'done' : (l === lv ? 'cur' : '');
+        h += `<div class="lr-row ${cls}${l % 10 === 0 ? ' mile' : ''}" data-l="${l}">
+          <div class="lr-n">${l === lv ? '▶ ' : ''}${l}</div>
+          <div class="lr-rw">${l === 1 ? 'Başlangıç' : `+${fmt(r.coins)} 🪙${r.gems ? ` <span class="g">+${r.gems} 💎</span>` : ''}`}</div>
+          <div class="lr-un">${un.join('') || '<em>—</em>'}</div></div>`;
+      }
+      const list = document.getElementById('lrList');
+      list.innerHTML = h;
+      const cur = list.querySelector('.lr-row.cur');
+      if (cur) requestAnimationFrame(() => { list.scrollTop = Math.max(0, cur.offsetTop - list.offsetTop - 60); });
+    }
+    const openLevelRoad = () => { SFX.tap(); renderLevelRoad(); document.getElementById('levelRoadModal').classList.remove('hidden'); };
+    document.getElementById('btnLevelRoad').addEventListener('click', openLevelRoad);
+    document.getElementById('btnLevelRoad').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openLevelRoad(); });
+    document.getElementById('btnCloseLevelRoad').addEventListener('click', () => { SFX.tap(); document.getElementById('levelRoadModal').classList.add('hidden'); });
 
     document.getElementById('btnClosePack').addEventListener('click', () => { SFX.tap(); document.getElementById('packModal').classList.add('hidden'); });
     document.getElementById('btnSound').addEventListener('click', () => {
@@ -9789,7 +10115,7 @@
               <p class="text-xs text-white/85 font-bold mt-0.5">+%25 ekstra maç altını • 10 stadyumun tamamı sınırsız açık • Altın VIP profil & kulüp rozeti</p>
             </div>
           </div>
-          <button id="btnBuyVipCard" type="button" class="glossy-btn btn-arcade-yellow px-6 py-3 rounded-2xl text-sm font-black text-[#3a1f00] shrink-0 cursor-pointer">12 💎 Al</button>
+          <button id="btnBuyVipCard" type="button" class="glossy-btn btn-arcade-yellow px-6 py-3 rounded-2xl text-sm font-black text-[#3a1f00] shrink-0 cursor-pointer">250 💎 Al</button>
         </div>
 
         <!-- 4 Exclusive Premium 3D Characters -->
@@ -9803,16 +10129,19 @@
           <button data-crate="silver" type="button" class="crate-buy-btn page-glass-card p-4 text-center cursor-pointer hover:bg-white/15 transition">
             <div class="text-4xl">🥈</div>
             <div class="text-sm font-black mt-2">Gümüş Sandık</div>
-            <div class="text-xs font-black text-[#fde047] mt-1">200 🪙</div>
+            <div class="text-[10px] font-bold text-white/70 mt-1">+3 💎 • +100 XP</div>
+            <div class="text-xs font-black text-[#fde047] mt-1">600 🪙</div>
           </button>
           <button data-crate="gold" type="button" class="crate-buy-btn page-glass-card p-4 text-center cursor-pointer border-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20 transition">
             <div class="text-4xl">🏆</div>
             <div class="text-sm font-black mt-2">Altın Sandık</div>
-            <div class="text-xs font-black text-[#fde047] mt-1">450 🪙</div>
+            <div class="text-[10px] font-bold text-white/70 mt-1">+8 💎 • +300 XP</div>
+            <div class="text-xs font-black text-[#fde047] mt-1">1.500 🪙</div>
           </button>
           <button data-crate="legend" type="button" class="crate-buy-btn page-glass-card p-4 text-center cursor-pointer border-fuchsia-300/45 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 transition">
             <div class="text-4xl">💎</div>
             <div class="text-sm font-black mt-2">Efsane Kasa</div>
+            <div class="text-[10px] font-bold text-white/70 mt-1">+400 🪙 • +120 XP</div>
             <div class="text-xs font-black text-cyan-300 mt-1">10 💎</div>
           </button>
         </div>
@@ -9960,10 +10289,10 @@
 
       // 2. Register 4 Exclusive Market Premium 3D Characters directly into CHARACTERS & CHAR_PIXAR_MAP!
       const PREMIUM_CATALOG = [
-        { id: 'prem_cyber_king', name: 'Cyber Kral Muhittin', role: 'PREMİUM • Siber Şampiyon', rarity: 'legendary', isPremium: true, gemCost: 15, coinCost: 900, baseSprite: 'bocek_05', hue: 145, quote: 'Gelecekten gol atmaya geldim!', base: { speed: 95, size: 90, jump: 94, shoot: 98 } },
-        { id: 'prem_fire_lord',  name: 'Alev Lordu Böcek',    role: 'PREMİUM • Volkanik Forvet', rarity: 'legendary', isPremium: true, gemCost: 15, coinCost: 900, baseSprite: 'bocek_08', hue: -115, quote: 'Top elimde alev alır!', base: { speed: 97, size: 88, jump: 92, shoot: 96 } },
-        { id: 'prem_ice_emp',    name: 'Buz İmparatoru',      role: 'PREMİUM • Kutup Efsanesi',  rarity: 'legendary', isPremium: true, gemCost: 18, coinCost: 1100, baseSprite: 'kardan', hue: 25, quote: 'Sahayı tek dokunuşla dondururum!', base: { speed: 93, size: 95, jump: 96, shoot: 95 } },
-        { id: 'prem_gold_diva',  name: 'Altın Diva VIP',      role: 'PREMİUM • Altın İkon',      rarity: 'legendary', isPremium: true, gemCost: 20, coinCost: 1250, baseSprite: 'bocek_04', hue: 55, quote: 'VIP tribünden direkt doksana!', base: { speed: 95, size: 88, jump: 96, shoot: 99 } }
+        { id: 'prem_cyber_king', name: 'Cyber Kral Muhittin', role: 'PREMİUM • Siber Şampiyon', rarity: 'legendary', isPremium: true, gemCost: 180, coinCost: 75000, baseSprite: 'bocek_05', hue: 145, quote: 'Gelecekten gol atmaya geldim!', base: { speed: 95, size: 90, jump: 94, shoot: 98 } },
+        { id: 'prem_fire_lord',  name: 'Alev Lordu Böcek',    role: 'PREMİUM • Volkanik Forvet', rarity: 'legendary', isPremium: true, gemCost: 180, coinCost: 75000, baseSprite: 'bocek_08', hue: -115, quote: 'Top elimde alev alır!', base: { speed: 97, size: 88, jump: 92, shoot: 96 } },
+        { id: 'prem_ice_emp',    name: 'Buz İmparatoru',      role: 'PREMİUM • Kutup Efsanesi',  rarity: 'legendary', isPremium: true, gemCost: 220, coinCost: 90000, baseSprite: 'kardan', hue: 25, quote: 'Sahayı tek dokunuşla dondururum!', base: { speed: 93, size: 95, jump: 96, shoot: 95 } },
+        { id: 'prem_gold_diva',  name: 'Altın Diva VIP',      role: 'PREMİUM • Altın İkon',      rarity: 'legendary', isPremium: true, gemCost: 250, coinCost: 110000, baseSprite: 'bocek_04', hue: 55, quote: 'VIP tribünden direkt doksana!', base: { speed: 95, size: 88, jump: 96, shoot: 99 } }
       ];
 
       PREMIUM_CATALOG.forEach((pc) => {
@@ -9991,9 +10320,9 @@
 
       const COACHES = [
         { id: 'coach_wind',   icon: '🏃', name: 'Koç Rüzgar',           unlockLvl: 1, perk: '+5 Hız',                  desc: 'Kontra ataklarda rakibi geride bırak.' },
-        { id: 'coach_spring', icon: '🦘', name: 'Koç Yaylı',            unlockLvl: 2, perk: '+6 Zıplama',              desc: 'Hava toplarında tam hakimiyet.' },
-        { id: 'coach_rocket', icon: '💥', name: 'Koç Roket',            unlockLvl: 3, perk: '+7 Şut Gücü',             desc: 'Ağları delen füze şutlar.' },
-        { id: 'coach_legend', icon: '🧠', name: 'Efsane Menajer Lülülü', unlockLvl: 5, perk: '+5 Tüm Güçler • +%20 Altın', desc: 'Tam kadro süper menajer desteği.' }
+        { id: 'coach_spring', icon: '🦘', name: 'Koç Yaylı',            unlockLvl: 12, perk: '+6 Zıplama',              desc: 'Hava toplarında tam hakimiyet.' },
+        { id: 'coach_rocket', icon: '💥', name: 'Koç Roket',            unlockLvl: 30, perk: '+7 Şut Gücü',             desc: 'Ağları delen füze şutlar.' },
+        { id: 'coach_legend', icon: '🧠', name: 'Efsane Menajer Lülülü', unlockLvl: 60, perk: '+5 Tüm Güçler • +%20 Altın', desc: 'Tam kadro süper menajer desteği.' }
       ];
 
       const SPONSORS = [
@@ -10091,7 +10420,7 @@
                     ${owned
                       ? `<button data-equip-prem="${pc.id}" type="button" class="px-3 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black cursor-pointer">✓ Seç & Oyna</button>`
                       : `<button data-buy-gem="${pc.id}" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-400 text-slate-950 text-[10px] font-black cursor-pointer">${pc.gemCost} 💎</button>
-                         <button data-buy-coin="${pc.id}" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer">${pc.coinCost} 🪙</button>`
+                         <button data-buy-coin="${pc.id}" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer">${pc.coinCost.toLocaleString('tr-TR')} 🪙</button>`
                     }
                   </div>
                 </div>
@@ -10117,7 +10446,7 @@
             btn.addEventListener('click', () => {
               const pc = PREMIUM_CATALOG.find(x => x.id === btn.dataset.buyCoin);
               if (!pc) return;
-              if (profile.coins < pc.coinCost) { showToast(`Yetersiz altın! (${pc.coinCost} 🪙 gerekli)`); return; }
+              if (profile.coins < pc.coinCost) { showToast(`Yetersiz altın! (${pc.coinCost.toLocaleString('tr-TR')} 🪙 gerekli)`); return; }
               profile.coins -= pc.coinCost;
               profile.ownedPremium.push(pc.id);
               if (!profile.unlockedChars.includes(pc.id)) profile.unlockedChars.push(pc.id);
@@ -10139,7 +10468,7 @@
         }
         const vipBtn = document.getElementById('btnBuyVipCard');
         if (vipBtn) {
-          vipBtn.textContent = profile.hasVipCard ? '✓ VIP Aktif' : '12 💎 Al';
+          vipBtn.textContent = profile.hasVipCard ? '✓ VIP Aktif' : '250 💎 Al';
           vipBtn.disabled = !!profile.hasVipCard;
         }
       }
@@ -10147,8 +10476,8 @@
       document.getElementById('btnCloseMarket')?.addEventListener('click', () => document.getElementById('marketModal')?.classList.add('hidden'));
       document.getElementById('btnBuyVipCard')?.addEventListener('click', () => {
         if (profile.hasVipCard) return;
-        if (profile.gems < 12) { showToast('VIP Kulüp Kartı için 12 💎 gerekli!'); return; }
-        profile.gems -= 12;
+        if (profile.gems < 250) { showToast('VIP Kulüp Kartı için 250 💎 gerekli!'); return; }
+        profile.gems -= 250;
         profile.hasVipCard = true;
         saveProfile(); syncNickUI(); renderHub(); renderMarketModal();
         SFX.reward();
@@ -10157,19 +10486,22 @@
       document.querySelectorAll('.crate-buy-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const kind = btn.dataset.crate;
+          // Sabit içerik; hiçbiri harcadığından fazla altın vermez (sonsuz altın döngüsü yok)
+          let lv = 0;
           if (kind === 'silver') {
-            if (profile.coins < 200) { showToast('200 Altın gerekli!'); return; }
-            profile.coins -= 200; profile.coins += 260; profile.gems += 2;
-            showToast('🥈 Gümüş Sandık: +260 Altın & +2 💎!');
+            if (profile.coins < 600) { showToast('600 Altın gerekli!'); return; }
+            profile.coins -= 600; profile.gems += 3; lv = addXp(100);
+            showToast('🥈 Gümüş Sandık: +3 💎 & +100 XP!');
           } else if (kind === 'gold') {
-            if (profile.coins < 450) { showToast('450 Altın gerekli!'); return; }
-            profile.coins -= 450; profile.coins += 550; profile.gems += 5;
-            showToast('🏆 Altın Sandık: +550 Altın & +5 💎!');
+            if (profile.coins < 1500) { showToast('1.500 Altın gerekli!'); return; }
+            profile.coins -= 1500; profile.gems += 8; lv = addXp(300);
+            showToast('🏆 Altın Sandık: +8 💎 & +300 XP!');
           } else {
             if (profile.gems < 10) { showToast('10 💎 gerekli!'); return; }
-            profile.gems -= 10; profile.coins += 900; profile.xp += 120;
-            showToast('💎 Efsane Kasa: +900 Altın & +120 XP!');
+            profile.gems -= 10; profile.coins += 400; lv = addXp(120);
+            showToast('💎 Efsane Kasa: +400 Altın & +120 XP!');
           }
+          if (lv) setTimeout(() => showToast(`🎉 Seviye ${profile.playerLvl} oldun!`), 900);
           saveProfile(); renderHub(); SFX.reward();
         });
       });
