@@ -48,6 +48,10 @@
       -webkit-touch-callout: none;
     }
     canvas { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    /* Basılı tutunca metin seçme / kopyala-paylaş menüsü / görsel kaydetme çıkmasın (nick kutusu hariç) */
+    html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    img { -webkit-user-drag: none; user-drag: none; }
+    input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     input, textarea, select { font-size: 16px; }
     #rosterGrid { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
     #rarityFilterBar { overscroll-behavior: contain; touch-action: pan-x; -webkit-overflow-scrolling: touch; }
@@ -1876,7 +1880,6 @@
         <canvas id="hubWeatherCanvas" width="320" height="440" class="hidden"></canvas>
         <div class="relative flex flex-col items-center justify-center">
           <div id="heroStageWrap" class="hero-bob relative w-[180px] h-[180px] sm:w-[225px] sm:h-[225px] flex items-center justify-center">
-            <button id="btnOpen360Viewer" type="button" title="360° 3B İncele" class="glossy-btn absolute top-1 right-0 z-20 px-2 py-0.5 rounded-full bg-gradient-to-b from-[#38bdf8] to-[#0284c7] text-[9px] font-black text-white shadow-lg cursor-pointer">🔄 360°</button>
             <div class="hero-floor-glow"></div>
             <img id="heroShowcaseImg" alt="Aktif Futbolcu" class="w-full h-full object-contain block relative z-10" />
           </div>
@@ -4468,7 +4471,22 @@
       { id: 7, name: '☣️ BOSS: Süper Böcek İlacı',  stadiumId: 'rainy',   weather: 'clear',   botChar: 'boss_sprey',    botSkill: 1.11, rewardCoins: 850, rewardGems: 20, xp: 420, isBoss: true },
       { id: 8, name: '🍌 BOSS: Muz Bananito',       stadiumId: 'desert',  weather: 'clear',   botChar: 'boss_bananito', botSkill: 1.16, rewardCoins: 1000,rewardGems: 30, xp: 500, isBoss: true },
       { id: 9, name: 'Aşama 9: 🌋 Volkan Krateri',  stadiumId: 'volcano', weather: 'clear',   botChar: 'prem_fire_lord', botSkill: 1.19, rewardCoins: 1150,rewardGems: 34, xp: 560, isBoss: false },
-      { id: 10, name: '👑 FİNAL BOSS: Kral Hamamböceği', stadiumId: 'palace', weather: 'clear', botChar: 'boss_kral',  botSkill: 1.22, rewardCoins: 1500,rewardGems: 50, xp: 700, isBoss: true, finalBoss: true }
+      { id: 10, name: '👑 FİNAL BOSS: Kral Hamamböceği', stadiumId: 'palace', weather: 'clear', botChar: 'boss_kral',  botSkill: 1.22, rewardCoins: 1500,rewardGems: 50, xp: 700, isBoss: true, finalBoss: true },
+      // ---- 2. SEZON: DÜNYA TURU (her aşamanın kendine has bir kuralı var) ----
+      { id: 11, season: 2, name: 'Aşama 11: 🏔️ Alp Zirvesi',      stadiumId: 'alpine',    weather: 'snow',  rule: 'buzlu',    botChar: 'prem_ice_emp',   botSkill: 1.12, rewardCoins: 1200, rewardGems: 20, xp: 520, isBoss: false },
+      { id: 12, season: 2, name: 'Aşama 12: 🌆 Neon Gece',         stadiumId: 'cyber',     weather: 'clear', rule: 'hizli',    botChar: 'prem_cyber_king', botSkill: 1.13, rewardCoins: 1250, rewardGems: 22, xp: 540, isBoss: false },
+      { id: 13, season: 2, name: 'Aşama 13: 🌙 Ay Kupası',          stadiumId: 'bosphorus', weather: 'clear', rule: 'ay',       botChar: 'bocek_04',       botSkill: 1.14, rewardCoins: 1300, rewardGems: 24, xp: 560, isBoss: false },
+      { id: 14, season: 2, name: 'Aşama 14: 🌬️ Rüzgârlı Liman',    stadiumId: 'bosphorus', weather: 'rain',  rule: 'ruzgar',   botChar: 'bocek_02',       botSkill: 1.15, rewardCoins: 1350, rewardGems: 26, xp: 580, isBoss: false },
+      { id: 15, season: 2, name: '👹 RÖVANŞ: 42 Numara Terlik',     stadiumId: 'dirt',      weather: 'rain',  rule: 'devtop',   botChar: 'boss_terlik',    botSkill: 1.17, rewardCoins: 1500, rewardGems: 30, xp: 620, isBoss: true },
+      { id: 16, season: 2, name: 'Aşama 16: 🏀 Lastik Top Şenliği', stadiumId: 'grass',     weather: 'clear', rule: 'lastik',   botChar: 'bocek_07',       botSkill: 1.17, rewardCoins: 1550, rewardGems: 32, xp: 640, isBoss: false },
+      { id: 17, season: 2, name: '☣️ RÖVANŞ: Süper Böcek İlacı',    stadiumId: 'cyber',     weather: 'clear', rule: 'minikale', botChar: 'boss_sprey',     botSkill: 1.19, rewardCoins: 1700, rewardGems: 36, xp: 680, isBoss: true },
+      { id: 18, season: 2, name: 'Aşama 18: 🌋 Lav Rüzgârı',        stadiumId: 'volcano',   weather: 'clear', rule: 'ruzgar',   botChar: 'prem_fire_lord', botSkill: 1.2,  rewardCoins: 1800, rewardGems: 40, xp: 720, isBoss: false },
+      { id: 19, season: 2, name: '🍌 RÖVANŞ: Muz Bananito',         stadiumId: 'desert',    weather: 'clear', rule: 'guc',      botChar: 'boss_bananito',  botSkill: 1.21, rewardCoins: 2000, rewardGems: 45, xp: 760, isBoss: true },
+      { id: 20, season: 2, name: '👑 SÜPER FİNAL: Kral Hamamböceği', stadiumId: 'palace',   weather: 'clear', rule: 'lastik',   botChar: 'boss_kral',      botSkill: 1.24, rewardCoins: 2500, rewardGems: 80, xp: 900, isBoss: true, finalBoss: true }
+    ];
+    const SEASONS = [
+      { id: 1, name: '1. SEZON • MAHALLE LİGİ', from: 1, to: 10 },
+      { id: 2, name: '2. SEZON • DÜNYA TURU', from: 11, to: 20, note: 'Her aşamanın kendi kuralı var' }
     ];
     // Final boss avatarı: kendi resmi yok, oyundaki böcek resmini kullanır (maçta renk ve taç ile çizilir)
     if (!BOSS_CHARACTERS.boss_kral.img) BOSS_CHARACTERS.boss_kral.img = (CHARACTERS.find(c => c.id === 'bocek_17') || CHARACTERS[0]).img;
@@ -4587,6 +4605,16 @@
 
     // ==================== AUDIO ====================
     // Tüm sesler ve müzik Web Audio ile kodda üretilir: ses dosyası yok, lisans gerekmez (bkz. SESLER.md).
+    // Basılı tutma: iOS'un kopyala/seç menüsü ve sağ tık menüsü oyunda açılmasın (yazı kutuları hariç)
+    (() => {
+      const editable = (t) => t && t.closest && t.closest('input, textarea, [contenteditable="true"]');
+      document.addEventListener('contextmenu', e => { if (!editable(e.target)) e.preventDefault(); }, { capture: true });
+      document.addEventListener('selectstart', e => { if (!editable(e.target)) e.preventDefault(); }, { capture: true });
+      document.addEventListener('dragstart', e => { if (!editable(e.target)) e.preventDefault(); }, { capture: true });
+      document.addEventListener('selectionchange', () => {
+        try { const a = document.activeElement; if (editable(a)) return; const sel = window.getSelection(); if (sel && sel.rangeCount && !sel.isCollapsed) sel.removeAllRanges(); } catch (_) {}
+      });
+    })();
     const SFX_PREF = {
       get(key, def) { try { const v = localStorage.getItem(key); return v === null ? def : v === '1'; } catch (_) { return def; } },
       set(key, val) { try { localStorage.setItem(key, val ? '1' : '0'); } catch (_) {} }
@@ -4636,6 +4664,8 @@
           }
         }
         if (this.ctx && this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {});
+        // Spiker seslerini ilk dokunuşta yükle: maç girişindeki takdim de hazır olsun
+        if (this.ctx && !this.spiker.loading && this.loadCommentary) { try { this.loadCommentary(); } catch (_) {} }
         // iOS bazen ilk dokunuşta bağlamı açar ama ses vermez: çok kısa sessiz bir tampon çalmak kilidi kesin açar
         if (this.ctx && !this._primed) {
           try {
@@ -5030,7 +5060,7 @@
         if (g && this.on && this.commentaryOn) {
           this.spiker.lastEvent = performance.now();
           this.speak(g, 0.85);
-          return Math.min(330, Math.max(120, Math.ceil(g.duration * 60) + 18));
+          return Math.min(330, Math.max(120, Math.ceil((g.duration || 4.6) * 60) + 18));
         }
         return 120;
       },
@@ -5248,8 +5278,7 @@
       loadCommentary() {
         if (this.spiker.loading || !this.ctx) return this.spiker.loading;
         const files = ['audio/spiker-2.mp3', 'audio/spiker-3.mp3', 'audio/spiker-4.mp3', 'audio/spiker-5.mp3', 'audio/spiker-6.mp3'];
-        const load = (u) => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
-          .then(ab => new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej))).catch(() => null);
+        const load = (u) => this.loadClip(u);
         const ev = this.SPIKER_EVENTS;
         // "Ve maç başladı!" (spiker-1) artık rastgele değil, düdükten hemen sonra çalar.
         const evFile = (k) => k === 'basla' ? 'audio/spiker-1.mp3' : `audio/spiker-${k}.mp3`;
@@ -5263,6 +5292,34 @@
         Object.keys(crowd).forEach(k => load(crowd[k]).then(b => { this.crowdBufs[k] = b; if (k === 'amb' && b && this.ambNodes && !this.ambNodes.real) { this.stopStadiumAmbience(); this.startStadiumAmbience(); } }));
         return this.spiker.loading;
       },
+      // Ses dosyası yükleyici. iOS'ta fetch veya decodeAudioData bazen sessizce başarısız olur; bu durumda
+      // önce XMLHttpRequest denenir, o da olmazsa dosya <audio> öğesiyle çalınır. Böylece spiker hiç susmaz.
+      clipStats: { ok: 0, media: 0, fail: 0 },
+      loadClip(u) {
+        const viaFetch = () => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status));
+        const viaXhr = () => new Promise((res, rej) => {
+          try { const x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
+            x.onload = () => (x.status === 200 || x.status === 0) && x.response && x.response.byteLength ? res(x.response) : rej(x.status);
+            x.onerror = () => rej('xhr'); x.send(); } catch (e) { rej(e); }
+        });
+        const decode = (ab) => new Promise((res, rej) => {
+          try { const pr = this.ctx.decodeAudioData(ab, res, rej); if (pr && pr.then) pr.then(res, rej); } catch (e) { rej(e); }
+        });
+        const asMedia = () => new Promise((res) => {
+          try {
+            const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
+            let done = false; const fin = (ok) => { if (done) return; done = true; res(ok ? { media: true, url: u } : null); };
+            a.addEventListener('canplaythrough', () => fin(true), { once: true });
+            a.addEventListener('error', () => fin(false), { once: true });
+            setTimeout(() => fin(true), 4000);
+            a.src = u; try { a.load(); } catch (_) {}
+          } catch (_) { res(null); }
+        });
+        if (!this.ctx) return asMedia().then(b => { this.clipStats[b ? 'media' : 'fail']++; return b; });
+        return viaFetch().catch(viaXhr).then(decode)
+          .then(b => { this.clipStats.ok++; return b; })
+          .catch(() => asMedia().then(b => { this.clipStats[b ? 'media' : 'fail']++; return b; }));
+      },
       crowdBufs: {},
       playCrowd(k, vol) {
         const b = this.crowdBufs[k];
@@ -5270,8 +5327,21 @@
         try { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.dest()); s.start(); return true; } catch (_) { return false; }
       },
       speak(buf, vol) {
-        if (!buf || !this.on || !this.commentaryOn || !this.ctx) return;
+        if (!buf || !this.on || !this.commentaryOn) return;
         try { if (this.spiker.src) this.spiker.src.stop(); } catch (_) {}
+        this.spiker.src = null;
+        if (buf.media) {
+          // Yedek yol: <audio> öğesiyle çal (iOS bu öğede ses düzeyini değiştirmez, cihaz sesiyle çalar)
+          try {
+            const a = new Audio(buf.url); a.setAttribute('playsinline', ''); a.volume = Math.min(1, vol + 0.2);
+            const h = { stop: () => { try { a.pause(); } catch (_) {} } };
+            this.spiker.src = h;
+            a.onended = a.onerror = () => { if (this.spiker.src === h) this.spiker.src = null; };
+            const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (this.spiker.src === h) this.spiker.src = null; });
+          } catch (_) { this.spiker.src = null; }
+          return;
+        }
+        if (!this.ctx) return;
         const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
         s.buffer = buf; g.gain.value = vol;
         s.connect(g); g.connect(this.dest()); s.start();
@@ -5291,7 +5361,7 @@
             let k = Math.floor(Math.random() * clips.length);
             if (clips.length > 1 && k === this.spiker.last) k = (k + 1) % clips.length;
             this.spiker.last = k;
-            this.speak(clips[k], 0.55);
+            this.speak(clips[k], 0.75);
           }
           this.spiker.timer = setTimeout(tickFn, 5000 + Math.random() * 6000);
         };
@@ -5302,14 +5372,14 @@
         try { if (this.spiker.src) this.spiker.src.stop(); } catch (_) {}
         this.spiker.src = null;
       },
-      commentGoal() { this.spiker.lastEvent = performance.now(); this.speak(this.spiker.goal, 0.8); },
+      commentGoal() { this.spiker.lastEvent = performance.now(); this.speak(this.spiker.goal, 0.95); },
       // Olay anonsları: son saniyeler ve buz. Spiker konuşurken veya az önce konuştuysa araya girmez.
       commentEvent(kind) {
         const buf = this.spiker[kind];
         const now = performance.now();
         if (!buf || this.spiker.src || now - this.spiker.lastEvent < 2500) return;
         this.spiker.lastEvent = now;
-        this.speak(buf, 0.7);
+        this.speak(buf, 0.85);
       },
       setCommentary(v) {
         this.commentaryOn = !!v;
@@ -5576,6 +5646,15 @@
       // Render 5 Career Stages
       stagesPanel.innerHTML = '';
       STAGES.forEach(sg => {
+        const season = SEASONS.find(se => se.from === sg.id);
+        if (season) {
+          const hd = document.createElement('div');
+          const open = season.from <= profile.maxStageUnlocked;
+          hd.className = 'w-full px-1 pt-1.5 pb-0.5 flex items-center justify-between gap-2 text-[10px] font-black tracking-wide';
+          hd.innerHTML = `<span class="text-[#ffe24a] text-stroke truncate">${open ? '' : '🔒 '}${season.name}</span>`
+            + `<span class="text-sky-100/80 truncate">${open ? (season.note || '') : `Aşama ${season.from - 1}'i kazan`}</span>`;
+          stagesPanel.appendChild(hd);
+        }
         const unlocked = sg.id <= profile.maxStageUnlocked;
         const stars = (profile.stageStars || {})[sg.id] || 0;
         const best = (profile.bestScore || {})[sg.id];
@@ -5591,7 +5670,7 @@
         btn.innerHTML = `
           <div class="min-w-0">
             <div class="text-[11px] font-black text-white truncate text-stroke">${unlocked ? stObj.badge : '🔒'} ${sg.name}</div>
-            <div class="text-[10px] text-sky-100/90">${stObj.name} • +${sg.rewardCoins}<span class="coin-ico"></span> ${sg.rewardGems ? `+${sg.rewardGems}💎` : ''}${best ? ` • En iyi ${best}` : ''}</div>
+            <div class="text-[10px] text-sky-100/90">${sg.rule ? (() => { const R = ALL_RULES.find(r => r.id === sg.rule); return R ? `<span class="text-[#fde047]">${R.emoji} ${R.name}</span> • ` : ''; })() : ''}${stObj.name} • +${sg.rewardCoins}<span class="coin-ico"></span> ${sg.rewardGems ? `+${sg.rewardGems}💎` : ''}${best ? ` • En iyi ${best}` : ''}</div>
           </div>
           <div class="flex flex-col items-end gap-0.5 shrink-0">
             <span class="text-[11px] leading-none tracking-tight">${unlocked ? [1, 2, 3].map(i => i <= stars ? '⭐' : '<span style="opacity:.28;filter:grayscale(1)">⭐</span>').join('') : ''}</span>
@@ -6278,6 +6357,12 @@
       { id: 'ay',       emoji: '🌙', name: 'Ay Çekimi',        desc: 'Yerçekimi az: top ve karakterler havada uzun kalıyor.' },
       { id: 'hizli',    emoji: '⏱️', name: 'Hızlı Maç',        desc: '60 saniye, herkes daha hızlı koşuyor.' }
     ];
+    // Yalnızca 2. Sezon aşamalarında görülen yeni kurallar (haftalık meydan okuma listesi değişmesin diye ayrı)
+    const STAGE_ONLY_RULES = [
+      { id: 'ruzgar', emoji: '🌬️', name: 'Rüzgârlı Gün', desc: 'Rüzgâr havadaki topu bir yana itiyor, yönü birkaç saniyede bir değişiyor.' },
+      { id: 'lastik', emoji: '🏀', name: 'Lastik Top',   desc: 'Top yerden ve duvarlardan çok yüksek seker.' }
+    ];
+    const ALL_RULES = WEEKLY_RULES.concat(STAGE_ONLY_RULES);
     function applyMatchRules(m, rule) {
       m.rule = rule || null; m.grav = 1; m.slide = 0.5; m.ballR = 28; if (m.ball) m.ball.r = 28; m.baseGoalH = BASE_GOAL_H; m.powerCdMult = 1; m.speedBoost = 1;
       if (rule === 'devtop') { m.ballR = 40; m.ball.r = 40; }
@@ -6286,6 +6371,10 @@
       else if (rule === 'guc') { m.powerCdMult = 0.45; m.powers.forEach(p => { p.cdLeft = 0; p.usesLeft = 4; }); m.botPowerCd = 6; m.botPowerUses = 4; }
       else if (rule === 'ay') { m.grav = 0.55; }
       else if (rule === 'hizli') { m.timeLeft = 60; m.speedBoost = 1.22; }
+      else if (rule === 'ruzgar') { m.wind = { dir: Math.random() < 0.5 ? -1 : 1, left: secF(6), force: 0.16 }; }
+      else if (rule === 'lastik') { m.stadium = { ...m.stadium, bounce: 0.9 }; m.wallBounce = 1.0; }
+      if (rule !== 'ruzgar') m.wind = null;
+      if (rule !== 'lastik') m.wallBounce = 0.85;
     }
     function weekKey(d = new Date()) {
       const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -6464,7 +6553,7 @@
         profile.dashTipShown = true; saveProfile();
         setTimeout(() => showToast('💨 YENİ: Bir yöne iki kez hızlı bas, ÇALIM at ve rakibi geç!'), 2600);
       }
-      if (stage.rule) { const R = WEEKLY_RULES.find(r => r.id === stage.rule); if (R) setTimeout(() => showCommentator(`${R.emoji} ${R.name.toUpperCase()}!`), 900); }
+      if (stage.rule) { const R = ALL_RULES.find(r => r.id === stage.rule); if (R) setTimeout(() => showCommentator(`${R.emoji} ${R.name.toUpperCase()}!`), 900); }
       if (typeof ThreeBridge !== 'undefined') ThreeBridge.setupMatchActors(p1Char, p2Char, stadium, mWeather);
       renderMatchPowerBar();
       renderMatchEmojiBar();
@@ -6936,7 +7025,14 @@
       if (b.invisTimer > 0) b.invisTimer--;
       if (b.bombTimer > 0) b.bombTimer--;
 
-      b.vy += 0.66 * (match.grav || 1); if (b.vy > 24) b.vy = 24; b.x += b.vx; b.y += b.vy;
+      b.vy += 0.66 * (match.grav || 1); if (b.vy > 24) b.vy = 24;
+      // Rüzgâr: yalnızca havadaki topu iter, yönü birkaç saniyede bir değişir
+      if (match.wind) {
+        const wd = match.wind;
+        if (--wd.left <= 0) { wd.dir = -wd.dir; wd.left = secF(5 + Math.random() * 3); if (typeof showCommentator === 'function') showCommentator(wd.dir > 0 ? '🌬️ RÜZGÂR SAĞA DÖNDÜ!' : '🌬️ RÜZGÂR SOLA DÖNDÜ!'); }
+        if (b.y + b.r < GROUND_Y - 6 && match.phase === 'playing') b.vx += wd.force * wd.dir;
+      }
+      b.x += b.vx; b.y += b.vy;
       b.vx *= match.stadium.friction;
       b.angle += b.vx * 0.048;
 
@@ -6968,8 +7064,8 @@
         if (b.y < gTopR && b.y + b.r >= gTopR - 6) { b.y = gTopR - 6 - b.r; b.vy = -Math.abs(b.vy) * 0.75 - 1.5; b.vx = Math.min(b.vx, -3.8); if (match.postHitAt) match.postHitAt[1] = performance.now(); SFX.post(); nearMissOoh(); }
         else if (Math.abs(b.x - (W - GOAL_W)) < b.r + 6 && Math.abs(b.y - gTopR) < b.r + 6) { b.vx = -Math.abs(b.vx) * 0.9 - 2; b.vy = -Math.abs(b.vy) * 0.8 - 2; if (match.postHitAt) match.postHitAt[1] = performance.now(); SFX.post(); showCommentator('DİREKTEN DÖNDÜ!'); match.shake = 6; SFX.crowdOoh(); SFX.commentEvent('direk'); }
       }
-      if (b.y < gTopL && b.x - b.r < 8) { b.x = 8 + b.r; b.vx = Math.abs(b.vx) * 0.85; SFX.bounce(); }
-      if (b.y < gTopR && b.x + b.r > W - 8) { b.x = W - 8 - b.r; b.vx = -Math.abs(b.vx) * 0.85; SFX.bounce(); }
+      if (b.y < gTopL && b.x - b.r < 8) { b.x = 8 + b.r; b.vx = Math.abs(b.vx) * (match.wallBounce || 0.85); SFX.bounce(); }
+      if (b.y < gTopR && b.x + b.r > W - 8) { b.x = W - 8 - b.r; b.vx = -Math.abs(b.vx) * (match.wallBounce || 0.85); SFX.bounce(); }
 
       [match.p1, match.p2].forEach(p => {
         if (b.carrier && b.carrier !== p) return; // çalımda top ayakta: rakibe çarpmaz
@@ -7158,7 +7254,8 @@
           profile.starsEarnedTotal = (profile.starsEarnedTotal || 0) + starsEarned;
           if (stg.id >= profile.maxStageUnlocked && profile.maxStageUnlocked < STAGES.length) {
             profile.maxStageUnlocked = Math.min(STAGES.length, stg.id + 1);
-            stageUnlockMsg = `🎉 ${STAGES[profile.maxStageUnlocked - 1].name} açıldı!`;
+            const ns = STAGES[profile.maxStageUnlocked - 1];
+            stageUnlockMsg = ns.id === 11 ? '🌍 2. SEZON AÇILDI: Dünya Turu! Her aşamada yeni bir kural seni bekliyor.' : `🎉 ${ns.name} açıldı!`;
           }
           nextStage = STAGES.find(x => x.id === stg.id + 1 && x.id <= profile.maxStageUnlocked) || null;
         }
@@ -8464,6 +8561,23 @@
     }
 
     // Etkideki süper gücü gösteren küçük çip: kimin gücü, ne, ne kadar kaldı
+    // Rüzgâr göstergesi: üstte ortada küçük ok ve hafif rüzgâr çizgileri (göz yormayacak kadar silik)
+    function drawWindIndicator() {
+      const wd = match.wind, t = performance.now() / 1000;
+      fxCtx.save();
+      const cx = W / 2, cy = 150, w = 120, h = 26;
+      fxCtx.globalAlpha = 0.85; fxCtx.fillStyle = 'rgba(15,23,42,0.7)';
+      fxCtx.beginPath(); fxCtx.roundRect ? fxCtx.roundRect(cx - w / 2, cy - h / 2, w, h, 13) : fxCtx.rect(cx - w / 2, cy - h / 2, w, h); fxCtx.fill();
+      fxCtx.fillStyle = '#e0f2fe'; fxCtx.font = '800 12px "Rubik", sans-serif'; fxCtx.textAlign = 'center'; fxCtx.textBaseline = 'middle';
+      fxCtx.fillText(wd.dir > 0 ? 'RÜZGÂR  ➜' : '⬅  RÜZGÂR', cx, cy + 1);
+      fxCtx.globalAlpha = 0.16; fxCtx.strokeStyle = '#e0f2fe'; fxCtx.lineWidth = 2;
+      for (let i = 0; i < 7; i++) {
+        const y = 210 + i * 46, len = 60 + (i % 3) * 24;
+        const x = ((t * 260 * wd.dir + i * 197) % (W + 200) + (W + 200)) % (W + 200) - 100;
+        fxCtx.beginPath(); fxCtx.moveTo(x, y); fxCtx.lineTo(x - len * wd.dir, y); fxCtx.stroke();
+      }
+      fxCtx.restore();
+    }
     function drawPowerChips() {
       if (!match.powerChips || !match.powerChips.length) return;
       match.powerChips.forEach(c => {
@@ -8661,6 +8775,7 @@
       drawParticles();
       drawScreenIceFx();
       if (match.phase === 'playing' || match.phase === 'penalty') drawPowerChips();
+      if (match.wind && match.phase === 'playing') drawWindIndicator();
 
       if (match.phase === 'intro') drawCenterBanner('HAZIR OL!', `${match.stage.name}`);
       if (match.phase === 'countdown') drawCenterBanner(match.countdown > 0 ? String(match.countdown) : 'BAŞLA!', `${match.stage.name}`);
@@ -9386,7 +9501,8 @@
         document.getElementById('btnT360Tab3D')?.classList.add('bg-white/15', 'text-white');
       }
 
-      document.getElementById('btnOpen360Viewer')?.addEventListener('click', open360Viewer);
+      // Karakterin kendisine dokununca 360° 3B görünüm açılır (ayrı tuş kaldırıldı)
+      document.getElementById('heroShowcaseImg')?.addEventListener('click', open360Viewer);
       document.getElementById('btnClose360')?.addEventListener('click', close360Viewer);
       document.getElementById('btnT360Tab3D')?.addEventListener('click', showTab3D);
       document.getElementById('btnT360TabArt')?.addEventListener('click', showTabArt);
@@ -10622,6 +10738,10 @@
                 <span>🎙️ Maç Spikeri</span>
                 <input id="chkSettingsCommentary" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
               </label>
+              <div class="flex items-center justify-between gap-2 text-[10px] font-black">
+                <span id="spikerTestInfo" class="text-white/60 truncate">Spiker sesini buradan deneyebilirsin</span>
+                <button id="btnSpikerTest" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-[#3a1f00] cursor-pointer">▶ Spikeri Dene</button>
+              </div>
               <label class="flex items-center justify-between text-xs font-black cursor-pointer">
                 <span>📳 Dokunsal Titreşim</span>
                 <input id="chkSettingsHaptic" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
@@ -10811,6 +10931,18 @@
       });
       document.getElementById('chkSettingsCommentary')?.addEventListener('change', (e) => {
         if (typeof SFX !== 'undefined') SFX.setCommentary(!!e.target.checked);
+      });
+      document.getElementById('btnSpikerTest')?.addEventListener('click', () => {
+        if (typeof SFX === 'undefined') return;
+        const info = document.getElementById('spikerTestInfo');
+        SFX.unlock();
+        if (!SFX.on) { if (info) info.textContent = 'Oyun sesleri kapalı, önce aç'; return; }
+        if (info) info.textContent = 'Yükleniyor…';
+        Promise.resolve(SFX.loadCommentary()).then(() => {
+          const st = SFX.clipStats, buf = SFX.spiker.basla || SFX.spiker.goal || (SFX.spiker.clips || [])[0];
+          if (info) info.textContent = buf ? `Spiker hazır (${st.ok + st.media} ses)` : 'Spiker sesleri yüklenemedi';
+          if (buf) { const was = SFX.commentaryOn; SFX.commentaryOn = true; SFX.speak(buf, 0.95); SFX.commentaryOn = was; }
+        });
       });
       document.getElementById('chkSettingsHaptic')?.addEventListener('change', (e) => {
         ctrlLayout.haptics = !!e.target.checked;
