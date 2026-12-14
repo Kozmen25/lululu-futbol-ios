@@ -24,6 +24,14 @@ else:
 print("NOTES_SET")
 subs = req("GET", f"/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS")["data"]
 for s in subs: print("SUB", s["id"], s["attributes"]["state"])
+# Önceki denemede açılan boş gönderiyi kapat
+for s in subs:
+    if s["id"] != "a74201b4-d804-4d9a-9e08-324fcefe326f" and s["attributes"]["state"] == "READY_FOR_REVIEW":
+        it = req("GET", f"/v1/reviewSubmissions/{s['id']}/items", ok_fail=True)
+        if it is not None and not it.get("data"):
+            req("PATCH", f"/v1/reviewSubmissions/{s['id']}", {"data": {"type": "reviewSubmissions", "id": s["id"], "attributes": {"canceled": True}}}, ok_fail=True)
+            print("CANCELED_EMPTY", s["id"])
+subs = [s for s in subs if s["id"] == "a74201b4-d804-4d9a-9e08-324fcefe326f"]
 open_sub = [s for s in subs if s["attributes"]["state"] in ("UNRESOLVED_ISSUES", "READY_FOR_REVIEW")]
 done = False
 if open_sub:
@@ -33,6 +41,7 @@ if open_sub:
     r = req("PATCH", f"/v1/reviewSubmissions/{sid}", {"data": {"type": "reviewSubmissions", "id": sid, "attributes": {"submitted": True}}}, ok_fail=True)
     if r: print("RESUBMITTED", sid, r["data"]["attributes"]["state"]); done = True
 if not done:
+    raise SystemExit("NOT_SUBMITTED")
     new = req("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}})
     sid = new["data"]["id"]
     req("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sid}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
