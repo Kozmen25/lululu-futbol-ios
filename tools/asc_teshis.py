@@ -17,3 +17,5 @@ rd = get(f"/v1/appStoreVersions/{vid}/appStoreReviewDetail")["data"]["attributes
 pr = get(f"/v1/apps/6845250053/appPriceSchedule"); print("PRICE", bool(pr.get("data")))
 for k in ["ageRatingDeclaration"]:
     pass
+rs = get("/v1/reviewSubmissions?filter[app]=6845250053&limit=10&include=items")
+for s in rs.get("data", []): print("SUB", s["id"][:8], json.dumps(s["attributes"]))
