@@ -1,0 +1,27 @@
+name: mihrab-ekran
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mihrab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: mihrab/package-lock.json }
+      - run: npm ci
+      - run: npx expo export -p web
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          (cd dist && python3 -m http.server 8080 &) ; sleep 2
+          OUT=/tmp/ekran python3 tools/ekran.py
+      - name: Görselleri mihrab-ekran dalına koy
+        run: |
+          cd ..
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan mihrab-ekran; git rm -rqf .
+          cp /tmp/ekran/*.png . ; git add *.png; git commit -qm "Mihrab ekran görüntüleri"
+          git push -f origin mihrab-ekran

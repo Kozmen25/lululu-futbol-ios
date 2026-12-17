@@ -1,0 +1,19 @@
+# App Store ekran görüntüleri: web derlemesini 6.9" iPhone boyutunda (1320x2868) çeker
+import asyncio, os
+from playwright.async_api import async_playwright
+OUT = os.environ.get("OUT", "ekran"); os.makedirs(OUT, exist_ok=True)
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        ctx = await b.new_context(viewport={"width": 440, "height": 956}, device_scale_factor=3, locale="tr-TR",
+                                  timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
+        pg = await ctx.new_page()
+        await pg.goto("http://localhost:8080/", wait_until="networkidle"); await pg.wait_for_timeout(3000)
+        async def shot(name):
+            await pg.wait_for_timeout(1500); await pg.screenshot(path=f"{OUT}/{name}.png"); print("ok", name)
+        await shot("1-vakitler")
+        for i, label in enumerate(["Kıble", "Kur’an", "Takvim", "İbadet"], start=2):
+            await pg.get_by_text(label, exact=True).last.click()
+            await shot(f"{i}-{label}")
+        await b.close()
+asyncio.run(main())
