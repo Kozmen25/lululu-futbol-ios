@@ -1,0 +1,14 @@
+Mihrab: Ezan Vakti & Takvim, geleneksel duvar takvimi kültürünü modern, sade ve tamamen reklamsız bir iOS deneyimiyle birleştirir.
+
+ÖNE ÇIKAN ÖZELLİKLER
+• Çevrimdışı & Diyanet Uyumlu Vakitler: Türkiye'nin 81 ili, büyükşehir ilçeleri ve GPS konum desteğiyle internet bağlantısı olmadan hassas namaz vakitleri.
+• Klasik Takvim Yaprağı: Miladi, Hicri ve Rumi tarih bir arada. Haftalık hızlı gün şeridi, günün ayeti, hadis-i şerifi, duası ve hikmetli sözü.
+• Canlı Kıble Pusulası: Açılış ekranındaki anlık mini kıble göstergesi ve tam ekran sensörlü pusula ile Kâbe yönünü ve mesafesini hassas biçimde bulun.
+• Kur’an Sûreleri, Esmâü’l-Hüsnâ & Hatim: Namaz sûreleri ve Âyetel Kürsî (Arapça, Türkçe okunuş, meal ve yazı boyutu ayarı), Esmâü’l-Hüsnâ’dan tek dokunuşla zikirmatik aktarımı ve 30 cüz hatim takibi.
+• Kaza Namazı & İbadet Serisi: Günlük 5 vakit namaz çetelesi, 7 günlük seri özeti, kaza namazı ve oruç borcu takipçisi.
+• Zikirmatik & Dini Günler: Dokunsal titreşimli zikirmatik, 7/30 günlük imsakiye çizelgesi, kandiller ve bayramlar için geri sayım.
+• Yakındaki Camiler & Vakit Bildirimleri: Haritada en yakın camilere tek tıkla ulaşın, dilediğiniz vakitler için hatırlatma kurun.
+• İki Özel Tema: Göz yormayan Klasik Kağıt (gündüz) ve Gece Sükûnu (koyu) teması.
+
+GİZLİLİK VE SADE TASARIM
+Mihrab hiçbir kişisel veri toplamaz, kullanıcı takibi yapmaz ve reklam göstermez. Konum bilginiz yalnızca cihazınızda vakit ve kıble hesabı için anlık kullanılır.
