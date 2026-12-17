@@ -1,0 +1,81 @@
+{
+  "expo": {
+    "name": "Mihrab",
+    "slug": "mihrab-ezan-vakti",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mihrab.ezanvakti",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": [
+          "tr"
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Bulunduğunuz il/ilçeye göre Diyanet uyumlu namaz vakitlerini ve kıble yönünü cihazınızda çevrimdışı hesaplamak için konum izni kullanılır.",
+        "NSMotionUsageDescription": "Kıble pusulasının Kâbe yönünü hassas ve canlı biçimde gösterebilmesi için cihaz hareket sensörlerine erişim gereklidir."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "com.mihrab.ezanvakti",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#114B3C",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#114B3C"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Namaz vakitlerini ve kıble açısını konumunuza göre hesaplamak için kullanılır."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#114B3C"
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}

@@ -1,0 +1,126 @@
+import React, { useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+} from 'react-native-safe-area-context';
+import { AppProvider, useApp } from './src/context/AppContext';
+import { TodayScreen } from './src/screens/TodayScreen';
+import { QiblaScreen } from './src/screens/QiblaScreen';
+import { QuranScreen } from './src/screens/QuranScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
+import {
+  SubTab as ZikirSubTab,
+  ZikirSettingsScreen,
+} from './src/screens/ZikirSettingsScreen';
+import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
+import { CityPickerModal } from './src/components/CityPickerModal';
+
+const AppShell: React.FC = () => {
+  const { city, setCity, detectLocationCity, isLocating, theme } = useApp();
+  const [activeTab, setActiveTab] = useState<TabKey>('today');
+  const [zikirTargetSubTab, setZikirTargetSubTab] =
+    useState<ZikirSubTab>('zikir');
+  const [subTabSignal, setSubTabSignal] = useState(0);
+  const [cityModalVisible, setCityModalVisible] = useState(false);
+
+  const openZikirSubTab = (sub: ZikirSubTab) => {
+    setZikirTargetSubTab(sub);
+    setSubTabSignal((s) => s + 1);
+    setActiveTab('zikir');
+  };
+
+  return (
+    <View
+      style={[
+        styles.outerFrame,
+        { backgroundColor: Platform.OS === 'web' ? theme.surfaceMuted : theme.bg },
+      ]}
+    >
+      <SafeAreaView
+        edges={['top']}
+        style={[
+          styles.phoneFrame,
+          {
+            backgroundColor: theme.bg,
+            borderColor: theme.borderStrong,
+          },
+        ]}
+      >
+        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+
+        <View style={styles.screenArea}>
+          {activeTab === 'today' && (
+            <TodayScreen
+              onOpenCityPicker={() => setCityModalVisible(true)}
+              onOpenQibla={() => setActiveTab('qibla')}
+              onOpenKaza={() => openZikirSubTab('kaza')}
+            />
+          )}
+          {activeTab === 'qibla' && (
+            <QiblaScreen
+              onOpenCityPicker={() => setCityModalVisible(true)}
+            />
+          )}
+          {activeTab === 'quran' && (
+            <QuranScreen
+              onOpenZikirWithCustom={() => openZikirSubTab('zikir')}
+            />
+          )}
+          {activeTab === 'calendar' && <CalendarScreen />}
+          {activeTab === 'zikir' && (
+            <ZikirSettingsScreen
+              onOpenCityPicker={() => setCityModalVisible(true)}
+              initialSubTab={zikirTargetSubTab}
+              subTabSignal={subTabSignal}
+            />
+          )}
+        </View>
+
+        <BottomTabBar
+          activeTab={activeTab}
+          onChangeTab={setActiveTab}
+          theme={theme}
+        />
+
+        <CityPickerModal
+          visible={cityModalVisible}
+          selectedCity={city}
+          isLocating={isLocating}
+          theme={theme}
+          onClose={() => setCityModalVisible(false)}
+          onSelectCity={setCity}
+          onUseGPS={detectLocationCity}
+        />
+      </SafeAreaView>
+    </View>
+  );
+};
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  outerFrame: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  phoneFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 430 : undefined,
+    borderLeftWidth: Platform.OS === 'web' ? 1 : 0,
+    borderRightWidth: Platform.OS === 'web' ? 1 : 0,
+  },
+  screenArea: {
+    flex: 1,
+  },
+});
