@@ -3,6 +3,7 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: macos-26
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: mihrab
@@ -29,6 +30,8 @@ jobs:
           security create-keychain -p ci ci.keychain
           security default-keychain -s ci.keychain
           security unlock-keychain -p ci ci.keychain
+          security set-keychain-settings -lut 21600 ci.keychain
+          security list-keychains -d user -s ci.keychain login.keychain
           security import cert.p12 -k ci.keychain -P "$CERT_PASS" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci ci.keychain
           pip3 install --break-system-packages -q pyjwt cryptography requests
@@ -47,6 +50,7 @@ jobs:
           E=$(ls Mihrab/*.entitlements 2>/dev/null | head -1)
           if [ -n "$E" ]; then /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$E" 2>/dev/null || true; cat "$E"; fi
           ruby -e "require 'xcodeproj'; pr=Xcodeproj::Project.open('Mihrab.xcodeproj'); t=pr.targets.find{|x|x.name=='Mihrab'}; t.build_configurations.each{|c| c.build_settings['CODE_SIGN_STYLE']='Manual'; c.build_settings['DEVELOPMENT_TEAM']='QZPNL7CYM7'; c.build_settings['PROVISIONING_PROFILE_SPECIFIER']='mihrab AppStore'; c.build_settings['CODE_SIGN_IDENTITY']='Apple Distribution'; c.build_settings['PRODUCT_BUNDLE_IDENTIFIER']='com.mihrab.ezanvakti'}; pr.save"
+          security unlock-keychain -p ci ci.keychain
           xcodebuild -workspace Mihrab.xcworkspace -scheme Mihrab -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }}
           printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.mihrab.ezanvakti</key><string>mihrab AppStore</string></dict></dict></plist>' > export.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist export.plist
