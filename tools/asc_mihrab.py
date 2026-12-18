@@ -4,9 +4,9 @@ H={"Authorization": "Bearer "+tok}
 B="https://api.appstoreconnect.apple.com/v1"
 APP="6848850472"
 for i in range(12):
-    r=requests.get(f"{B}/builds",headers=H,params={"filter[app]":APP,"sort":"-uploadedDate","limit":5,"include":"preReleaseVersion","fields[builds]":"version,processingState,uploadedDate"}).json()
+    r=requests.get(f"{B}/builds",headers=H,params={"filter[app]":APP,"sort":"-uploadedDate","limit":5,"include":"preReleaseVersion","fields[builds]":"version,processingState,uploadedDate,preReleaseVersion"}).json()
     pre={x["id"]:x["attributes"]["version"] for x in r.get("included",[])}
-    rows=[(b["attributes"]["version"],b["attributes"]["processingState"],pre.get((b["relationships"]["preReleaseVersion"]["data"] or {}).get("id"))) for b in r["data"]]
+    rows=[(b["attributes"]["version"],b["attributes"]["processingState"],pre.get(((b.get("relationships",{}).get("preReleaseVersion",{}) or {}).get("data") or {}).get("id"))) for b in r["data"]]
     print(rows)
     if any(v=="2" and s!="PROCESSING" for v,s,_ in rows): break
     time.sleep(60)
