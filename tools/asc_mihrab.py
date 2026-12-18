@@ -1,16 +1,8 @@
-# Mihrab: TestFlight iç test grubu kur, hesap sahibini ekle
+# Mihrab: inceleme notunu güncelle (Ömer onayladı 12-19)
 import os, time, json, jwt, requests
 tok = jwt.encode({"iss": "9d221dfb-0698-476a-8a98-7c618247a45b", "iat": int(time.time()), "exp": int(time.time()) + 1200, "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY"], algorithm="ES256", headers={"kid": "5WTX2UXSDK", "typ": "JWT"})
 H={"Authorization":"Bearer "+tok,"Content-Type":"application/json"}; B="https://api.appstoreconnect.apple.com"
-APP="6848850472"
-def req(m,p,body=None,**k):
-    r=requests.request(m,B+p,headers=H,json=body,params=k); print(m,p,r.status_code)
-    if r.status_code>=400: print(r.text[:1200])
-    return r.json() if r.text else {}
-u=req("GET","/v1/users")["data"][0]["attributes"]; em=u["username"]
-g=req("POST","/v1/betaGroups",{"data":{"type":"betaGroups","attributes":{"name":"Ömer","isInternalGroup":True,"hasAccessToAllBuilds":True},"relationships":{"app":{"data":{"type":"apps","id":APP}}}}})
-gid=g["data"]["id"]; print("GROUP",gid)
-t=req("POST","/v1/betaTesters",{"data":{"type":"betaTesters","attributes":{"email":em,"firstName":u.get("firstName"),"lastName":u.get("lastName")},"relationships":{"betaGroups":{"data":[{"type":"betaGroups","id":gid}]}}}})
-print("TESTER", t.get("data",{}).get("id"), t.get("data",{}).get("attributes",{}).get("state"))
-bs=req("GET",f"/v1/betaGroups/{gid}/builds")
-print("BUILDS",[x["attributes"]["version"] for x in bs.get("data",[])])
+RD="8a386133-3803-441c-98be-3bb6fd237124"
+NOTES=json.loads('"Answers to App Review (Guideline 2.1 - Information Needed):\\n\\n1. Screen recording: a screen recording of the app running on iPhone, starting from app launch, is included in the Attachment field of the App Review Information.\\n\\n2. Purpose and audience: Mihrab is a Turkish-language prayer times app for Muslims in Türkiye. It shows the five daily prayer times for the user\'s city or district with a countdown to the next prayer, a Qibla compass, short Quran chapters and the 99 Names of Allah with Turkish meanings, a Hijri/Gregorian calendar with religious days, and a dhikr counter. It helps users know prayer times and the Qibla direction without an internet connection.\\n\\n3. How to use: No account, login or setup is needed. On first launch the app asks for location permission (optional). If allowed, times are calculated for the current location; if not, the user picks a city from the list. Tabs: Vakitler (prayer times), Kıble (compass, needs a physical device), Kur\'an (chapters and Names), Takvim (calendar), İbadet (dhikr and reminder settings). Prayer reminders are local notifications.\\n\\n4. External services: None. Prayer times are calculated on the device with the open-source \\"adhan\\" library. Location uses Apple Core Location, the compass uses the device sensors, reminders use local notifications. The app makes no network requests and has no ads, analytics, login, payments or AI services.\\n\\n5. Regional differences: None. The app works the same in every region where it is available; its interface is in Turkish.\\n\\n6. Regulated industry / third-party material: Not applicable. The Arabic Quran text is scripture; the Turkish meanings and other texts were written for the app.\\n\\n7. In-App Purchases: None. The app is free.\\n\\nUygulama konum iznini yalnızca cihaz üzerinde namaz vakitlerini ve kıble pusulasını hesaplamak için kullanır. İzin verilmeden de 81 il/ilçe listesinden manuel seçimle tüm özellikler eksiksiz çalışır. Hesap girişi gerekmez. Bildirimler yalnızca cihazda planlanan yerel vakit hatırlatmalarıdır.\\n\\nThe app uses location only on-device to calculate prayer times and the Qibla direction. Without permission, every feature works by picking a city from the list. No account or login is required. Notifications are local reminders scheduled on the device."')
+r=requests.patch(B+f"/v1/appStoreReviewDetails/{RD}",headers=H,json={"data":{"type":"appStoreReviewDetails","id":RD,"attributes":{"notes":NOTES}}})
+print("PATCH",r.status_code,len(NOTES)); print(r.text[:500] if r.status_code>=400 else "ok")
