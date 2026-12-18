@@ -13,7 +13,4 @@ NONE = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", 
 FALSE = ["advertising", "datingAndRelationships", "gambling", "healthOrWellnessTopics", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance",
          "sharedLocation", "socialMedia", "unrestrictedWebAccess", "userGeneratedContent"]
 attrs = {**{k: "NONE" for k in NONE}, **{k: False for k in FALSE}}
-req("PATCH", f"/v1/ageRatingDeclarations/{AI}", {"data": {"type": "ageRatingDeclarations", "id": AI, "attributes": attrs}})
-req("PATCH", f"/v1/apps/{AID}", {"data": {"type": "apps", "id": AID, "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}})
-print("RIGHTS", req("GET", f"/v1/apps/{AID}")["data"]["attributes"].get("contentRightsDeclaration"))
-print("RATING", req("GET", f"/v1/apps/{AID}/appInfos")["data"][0]["attributes"].get("appStoreAgeRating"))
+print("RIGHTS", req("GET", f"/v1/apps/{AID}?fields[apps]=contentRightsDeclaration")["data"]["attributes"])
