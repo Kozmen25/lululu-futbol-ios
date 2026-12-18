@@ -19,10 +19,11 @@ jobs:
       - run: |
           (cd dist && python3 -m http.server 8080 &) ; sleep 2
           OUT=/tmp/ekran python3 tools/ekran.py
+          OUT=/tmp/ekran/ipad DEVICE=ipad python3 tools/ekran.py
       - name: Görselleri mihrab-ekran dalına koy
         run: |
           cd ..
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git checkout --orphan mihrab-ekran; git rm -rqf .
-          cp /tmp/ekran/*.png . ; git add *.png; git commit -qm "Mihrab ekran görüntüleri"
+          cp /tmp/ekran/*.png . ; mkdir -p ipad; cp /tmp/ekran/ipad/*.png ipad/ ; git add *.png ipad; git commit -qm "Mihrab ekran görüntüleri"
           git push -f origin mihrab-ekran
