@@ -15,8 +15,10 @@ async def main():
             if (el.childElementCount === 0) continue;
             const t = el.innerText || '';
             if (t.startsWith('Web önizleme') || (t.includes('Web önizleme') && t.length < 120 && el.parentElement && (el.parentElement.innerText||'').length > 200)) { el.style.display = 'none'; } } }"""
+        WIDE = """() => { for (const el of document.querySelectorAll('div')) { if (getComputedStyle(el).maxWidth === '430px') el.style.maxWidth = 'none'; } }"""
         async def shot(name):
-            await pg.wait_for_timeout(1500); await pg.evaluate(HIDE); await pg.wait_for_timeout(300); await pg.screenshot(path=f"{OUT}/{name}.png"); print("ok", name)
+            await pg.wait_for_timeout(1500); await pg.evaluate(HIDE)
+            if IPAD: await pg.evaluate(WIDE) await pg.wait_for_timeout(300); await pg.screenshot(path=f"{OUT}/{name}.png"); print("ok", name)
         await shot("1-vakitler")
         for i, label in enumerate(["Kıble", "Kur’an", "Takvim", "İbadet"], start=2):
             await pg.get_by_text(label, exact=True).last.click()
