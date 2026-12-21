@@ -11,6 +11,7 @@ for b in r["data"]:
         u=t["templateUrl"].replace("{w}","256").replace("{h}","256").replace("{f}","png")
         img=requests.get(u,timeout=30); print(" IMG",img.status_code,len(img.content))
         open(f"/tmp/ik/{a['version']}.png","wb").write(img.content)
+import subprocess; subprocess.run("pip install -q pillow",shell=True)
 import hashlib,glob
 for f in sorted(glob.glob("/tmp/ik/*.png")):
     from PIL import Image
