@@ -16,9 +16,13 @@ import {
 } from './src/screens/ZikirSettingsScreen';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { CityPickerModal } from './src/components/CityPickerModal';
+import { IntroSplash } from './src/components/IntroSplash';
+import { Onboarding } from './src/components/Onboarding';
 
 const AppShell: React.FC = () => {
-  const { city, setCity, detectLocationCity, isLocating, theme } = useApp();
+  const { city, setCity, detectLocationCity, isLocating, theme, hydrated, hasOnboarded } =
+    useApp();
+  const [introDone, setIntroDone] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [zikirTargetSubTab, setZikirTargetSubTab] =
     useState<ZikirSubTab>('zikir');
@@ -56,6 +60,7 @@ const AppShell: React.FC = () => {
               onOpenCityPicker={() => setCityModalVisible(true)}
               onOpenQibla={() => setActiveTab('qibla')}
               onOpenKaza={() => openZikirSubTab('kaza')}
+              onOpenNotifications={() => openZikirSubTab('ayarlar')}
             />
           )}
           {activeTab === 'qibla' && (
@@ -84,16 +89,25 @@ const AppShell: React.FC = () => {
           theme={theme}
         />
 
-        <CityPickerModal
-          visible={cityModalVisible}
-          selectedCity={city}
-          isLocating={isLocating}
-          theme={theme}
-          onClose={() => setCityModalVisible(false)}
-          onSelectCity={setCity}
-          onUseGPS={detectLocationCity}
-        />
       </SafeAreaView>
+
+      {hydrated && !hasOnboarded && (
+        <Onboarding onOpenCityPicker={() => setCityModalVisible(true)} />
+      )}
+
+      <CityPickerModal
+        visible={cityModalVisible}
+        selectedCity={city}
+        isLocating={isLocating}
+        theme={theme}
+        onClose={() => setCityModalVisible(false)}
+        onSelectCity={setCity}
+        onUseGPS={detectLocationCity}
+        />
+
+      {!introDone && (
+        <IntroSplash ready={hydrated} onDone={() => setIntroDone(true)} />
+      )}
     </View>
   );
 };

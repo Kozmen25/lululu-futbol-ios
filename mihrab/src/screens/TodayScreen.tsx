@@ -27,12 +27,14 @@ interface Props {
   onOpenCityPicker: () => void;
   onOpenQibla: () => void;
   onOpenKaza: () => void;
+  onOpenNotifications: () => void;
 }
 
 export const TodayScreen: React.FC<Props> = ({
   onOpenCityPicker,
   onOpenQibla,
   onOpenKaza,
+  onOpenNotifications,
 }) => {
   const {
     city,
@@ -40,6 +42,7 @@ export const TodayScreen: React.FC<Props> = ({
     toggleTheme,
     completedPrayers,
     togglePrayerCompleted,
+    notificationSettings,
   } = useApp();
 
   const [now, setNow] = useState(() => new Date());
@@ -140,61 +143,73 @@ export const TodayScreen: React.FC<Props> = ({
         theme={theme}
       />
 
-      {/* Quick Utility Shortcuts: Nearby Mosques + Kaza Tracker */}
-      <View style={styles.quickRow}>
-        <Pressable
-          onPress={handleOpenNearbyMosques}
-          style={({ pressed }) => [
-            styles.quickBtn,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: pressed ? 0.78 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[styles.quickIcon, { backgroundColor: theme.primarySoft }]}
+      {/* Hızlı erişim */}
+      <View style={styles.quickGrid}>
+        {[
+          {
+            key: 'notif',
+            icon: 'notifications-outline' as const,
+            title: 'Ezan Bildirimi',
+            sub: notificationSettings.enabled
+              ? `Açık • ${notificationSettings.reminderMinutes ? notificationSettings.reminderMinutes + ' dk kala' : 'vaktinde'}`
+              : 'Kapalı • Aç',
+            tint: theme.accentRed,
+            bg: theme.goldSoft,
+            onPress: onOpenNotifications,
+          },
+          {
+            key: 'qibla',
+            icon: 'compass-outline' as const,
+            title: 'Kıble Pusulası',
+            sub: 'Canlı yön bul',
+            tint: theme.primary,
+            bg: theme.primarySoft,
+            onPress: onOpenQibla,
+          },
+          {
+            key: 'mosque',
+            icon: 'map-outline' as const,
+            title: 'Yakındaki Camiler',
+            sub: 'Haritada göster',
+            tint: theme.primary,
+            bg: theme.primarySoft,
+            onPress: handleOpenNearbyMosques,
+          },
+          {
+            key: 'kaza',
+            icon: 'checkbox-outline' as const,
+            title: 'Kaza & Seri',
+            sub: 'İbadet takibi',
+            tint: theme.gold,
+            bg: theme.goldSoft,
+            onPress: onOpenKaza,
+          },
+        ].map((item) => (
+          <Pressable
+            key={item.key}
+            onPress={item.onPress}
+            style={({ pressed }) => [
+              styles.quickBtn,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
           >
-            <Ionicons name="map-outline" size={18} color={theme.primary} />
-          </View>
-          <View style={styles.quickTextWrap}>
-            <Text style={[styles.quickTitle, { color: theme.text }]}>
-              Yakındaki Camiler
-            </Text>
-            <Text style={[styles.quickSub, { color: theme.textMuted }]}>
-              Haritada göster
-            </Text>
-          </View>
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenKaza}
-          style={({ pressed }) => [
-            styles.quickBtn,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              opacity: pressed ? 0.78 : 1,
-            },
-          ]}
-        >
-          <View style={[styles.quickIcon, { backgroundColor: theme.goldSoft }]}>
-            <Ionicons
-              name="checkbox-outline"
-              size={18}
-              color={theme.gold}
-            />
-          </View>
-          <View style={styles.quickTextWrap}>
-            <Text style={[styles.quickTitle, { color: theme.text }]}>
-              Kaza & Seri
-            </Text>
-            <Text style={[styles.quickSub, { color: theme.textMuted }]}>
-              İbadet takibi
-            </Text>
-          </View>
-        </Pressable>
+            <View style={[styles.quickIcon, { backgroundColor: item.bg }]}>
+              <Ionicons name={item.icon} size={20} color={item.tint} />
+            </View>
+            <View style={styles.quickTextWrap}>
+              <Text style={[styles.quickTitle, { color: theme.text }]}>
+                {item.title}
+              </Text>
+              <Text style={[styles.quickSub, { color: theme.textMuted }]} numberOfLines={1}>
+                {item.sub}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
       </View>
 
       <View style={styles.bottomSpacer} />
@@ -211,12 +226,15 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 12,
   },
-  quickRow: {
+  quickGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   quickBtn: {
-    flex: 1,
+    flexBasis: '47%',
+    flexGrow: 1,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -225,9 +243,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -235,7 +253,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   quickTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   quickSub: {

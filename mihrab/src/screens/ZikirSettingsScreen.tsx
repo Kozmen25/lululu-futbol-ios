@@ -14,7 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { KazaKey, useApp } from '../context/AppContext';
 import { ZIKIR_PRESETS } from '../data/dailyContent';
 import { PrayerKey, toDateKey } from '../services/prayerService';
-import { NotificationSoundProfile } from '../services/notificationService';
+import {
+  NotificationSoundProfile,
+  ReminderMinutes,
+  sendTestNotification,
+} from '../services/notificationService';
 
 interface Props {
   onOpenCityPicker: () => void;
@@ -25,11 +29,10 @@ interface Props {
 export type SubTab = 'zikir' | 'kaza' | 'ayarlar';
 
 const TARGET_OPTIONS = [33, 99, 100, 0];
-const MINUTES_OPTIONS: (0 | 10 | 15 | 30)[] = [0, 10, 15, 30];
+const MINUTES_OPTIONS: ReminderMinutes[] = [0, 15, 30, 45, 60];
 const SOUND_OPTIONS: { key: NotificationSoundProfile; label: string }[] = [
-  { key: 'ezan', label: 'Klasik Ezan' },
-  { key: 'sabah', label: 'Sabah Ezanı' },
-  { key: 'zil', label: 'Sakin Zil' },
+  { key: 'zil', label: 'Mihrab Zili' },
+  { key: 'varsayilan', label: 'Telefon Sesi' },
   { key: 'sessiz', label: 'Sessiz' },
 ];
 const PRAYER_NOTIF_ROWS: { key: PrayerKey; label: string }[] = [
@@ -72,6 +75,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
     addKazaYears,
     resetKaza,
   } = useApp();
+  const [testNotifMsg, setTestNotifMsg] = useState<string | null>(null);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
 
@@ -847,7 +851,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                   VAKİT BİLDİRİMLERİ & EZAN SESİ
                 </Text>
                 <Text style={[styles.notifSub, { color: theme.textSecondary }]}>
-                  Namaz vakti girdiğinde yerel hatırlatma gönder
+                  Vakit girince zil sesiyle ve vakitten önce hatırlatma bildirimi
                 </Text>
               </View>
               <Switch
@@ -911,22 +915,36 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                   </View>
                 </View>
 
+                <View style={[styles.prayerSwitchRow, { marginTop: 10 }]}>
+                  <Text style={[styles.prayerSwitchLabel, { color: theme.text }]}>
+                    Vakit girince bildir
+                  </Text>
+                  <Switch
+                    value={notificationSettings.atTime}
+                    onValueChange={(v) =>
+                      updateNotificationSettings((prev) => ({ ...prev, atTime: v }))
+                    }
+                    trackColor={{ false: theme.borderStrong, true: theme.primary }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+
                 <View style={styles.minutesWrap}>
                   <Text
                     style={[styles.minutesLabel, { color: theme.textMuted }]}
                   >
-                    Hatırlatma Zamanı
+                    Vakitten Önce Hatırlat
                   </Text>
                   <View style={styles.minutesPills}>
                     {MINUTES_OPTIONS.map((m) => {
-                      const active = notificationSettings.minutesBefore === m;
+                      const active = notificationSettings.reminderMinutes === m;
                       return (
                         <Pressable
                           key={m}
                           onPress={() =>
                             updateNotificationSettings((prev) => ({
                               ...prev,
-                              minutesBefore: m,
+                              reminderMinutes: m,
                             }))
                           }
                           style={[
@@ -948,13 +966,43 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                               },
                             ]}
                           >
-                            {m === 0 ? 'Vaktinde' : `${m} dk önce`}
+                            {m === 0 ? 'Kapalı' : `${m} dk`}
                           </Text>
                         </Pressable>
                       );
                     })}
                   </View>
+                  {notificationSettings.reminderMinutes > 0 && (
+                    <Text style={[styles.notifSub, { color: theme.textMuted, marginTop: 8 }]}>
+                      Örnek: “İkindi ezanının okunmasına {notificationSettings.reminderMinutes} dakika kaldı.”
+                    </Text>
+                  )}
                 </View>
+
+                <Pressable
+                  onPress={async () => {
+                    const ok = await sendTestNotification(notificationSettings, city.name);
+                    setTestNotifMsg(
+                      ok
+                        ? '5 saniye içinde örnek bildirim gelecek.'
+                        : 'Bildirim izni yok. Ayarlar > Mihrab > Bildirimler bölümünden izin verebilirsin.'
+                    );
+                  }}
+                  style={({ pressed }) => [
+                    styles.testNotifBtn,
+                    { borderColor: theme.primary, opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <Ionicons name="notifications-outline" size={16} color={theme.primary} />
+                  <Text style={[styles.testNotifText, { color: theme.primary }]}>
+                    Bildirimi Dene
+                  </Text>
+                </Pressable>
+                {testNotifMsg ? (
+                  <Text style={[styles.notifSub, { color: theme.textSecondary, marginTop: 6 }]}>
+                    {testNotifMsg}
+                  </Text>
+                ) : null}
 
                 <View
                   style={[
@@ -1007,7 +1055,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               kaza namazı takibini tek çatı altında, tamamen reklamsız sunar.
             </Text>
             <Text style={[styles.versionText, { color: theme.textMuted }]}>
-              Sürüm 1.1.0 • Reklamsız & Çevrimdışı
+              Sürüm 1.0.2 • Reklamsız & Çevrimdışı
             </Text>
           </View>
 
@@ -1403,5 +1451,19 @@ const styles = StyleSheet.create({
   versionText: {
     fontSize: 11.5,
     fontWeight: '600',
+  },
+  testNotifBtn: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+  },
+  testNotifText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,6 +13,7 @@ import { City, CITIES, DEFAULT_CITY } from '../data/cities';
 import { AppTheme, getTheme, ThemeMode } from '../theme/theme';
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
+  migrateNotificationSettings,
   NotificationSettings,
   requestNotificationPermission,
   reschedulePrayerNotifications,
@@ -26,6 +28,7 @@ const STORAGE_KEYS = {
   ZIKIR: '@mihrab/zikir_v1',
   KAZA: '@mihrab/kaza_v1',
   HATIM: '@mihrab/hatim_v1',
+  ONBOARDED: '@mihrab/onboarded_v1',
 };
 
 export interface ZikirState {
@@ -71,6 +74,11 @@ const DEFAULT_KAZA_COUNTS: KazaCounts = {
 };
 
 interface AppContextValue {
+  hydrated: boolean;
+  hasOnboarded: boolean;
+  completeOnboarding: () => void;
+  /** İzin sonrası bildirimleri yeniden planlar */
+  refreshNotifications: () => void;
   city: City;
   setCity: (city: City) => void;
   detectLocationCity: () => Promise<{ ok: boolean; message: string }>;
@@ -140,6 +148,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [kazaCounts, setKazaCounts] = useState<KazaCounts>(DEFAULT_KAZA_COUNTS);
   const [completedCuz, setCompletedCuz] = useState<number[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [hasOnboarded, setHasOnboarded] = useState(true);
+  const [notifTick, setNotifTick] = useState(0);
+  const notifRef = useRef<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
 
   useEffect(() => {
     let active = true;
@@ -153,6 +164,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           savedZikir,
           savedKaza,
           savedHatim,
+          savedOnboarded,
         ] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.CITY),
           AsyncStorage.getItem(STORAGE_KEYS.THEME),
@@ -161,6 +173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           AsyncStorage.getItem(STORAGE_KEYS.ZIKIR),
           AsyncStorage.getItem(STORAGE_KEYS.KAZA),
           AsyncStorage.getItem(STORAGE_KEYS.HATIM),
+          AsyncStorage.getItem(STORAGE_KEYS.ONBOARDED),
         ]);
 
         if (!active) return;
@@ -174,12 +187,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         if (savedTheme === 'light' || savedTheme === 'dark') {
           setThemeModeState(savedTheme);
         }
-        if (savedNotif) {
-          setNotificationSettings({
-            ...DEFAULT_NOTIFICATION_SETTINGS,
-            ...JSON.parse(savedNotif),
-          });
+        {
+          const migrated = migrateNotificationSettings(
+            savedNotif ? JSON.parse(savedNotif) : null
+          );
+          notifRef.current = migrated;
+          setNotificationSettings(migrated);
         }
+        // Daha önce şehir seçmiş (eski sürüm) kullanıcıya tanıtımı gösterme
+        setHasOnboarded(savedOnboarded === '1' || !!savedCity);
         if (savedCompleted) {
           setCompletedPrayers(JSON.parse(savedCompleted));
         }
@@ -216,7 +232,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (!hydrated) return;
     reschedulePrayerNotifications(city, notificationSettings);
-  }, [hydrated, city, notificationSettings]);
+  }, [hydrated, city, notificationSettings, notifTick]);
+
+  const refreshNotifications = useCallback(() => {
+    setNotifTick((t) => t + 1);
+  }, []);
+
+  const completeOnboarding = useCallback(() => {
+    setHasOnboarded(true);
+    AsyncStorage.setItem(STORAGE_KEYS.ONBOARDED, '1').catch(() => {});
+  }, []);
 
   const setCity = useCallback((nextCity: City) => {
     setCityState(nextCity);
@@ -300,13 +325,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateNotificationSettings = useCallback(
     async (updater: (prev: NotificationSettings) => NotificationSettings) => {
-      let nextState = DEFAULT_NOTIFICATION_SETTINGS;
-      setNotificationSettings((prev) => {
-        nextState = updater(prev);
-        return nextState;
-      });
+      // Önceki sürümde durum güncelleyicinin içinde hesaplanan değer
+      // kaydedilmeden önce okunuyordu; ayarlar varsayılana dönüyordu.
+      const nextState = updater(notifRef.current);
+      notifRef.current = nextState;
+      setNotificationSettings(nextState);
       if (nextState.enabled) {
-        await requestNotificationPermission();
+        const ok = await requestNotificationPermission();
+        if (ok) setNotifTick((t) => t + 1);
       }
       await AsyncStorage.setItem(
         STORAGE_KEYS.NOTIFICATIONS,
@@ -439,6 +465,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const value = useMemo<AppContextValue>(
     () => ({
+      hydrated,
+      hasOnboarded,
+      completeOnboarding,
+      refreshNotifications,
       city,
       setCity,
       detectLocationCity,
@@ -463,6 +493,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       resetHatim,
     }),
     [
+      hydrated,
+      hasOnboarded,
+      completeOnboarding,
+      refreshNotifications,
       city,
       setCity,
       detectLocationCity,

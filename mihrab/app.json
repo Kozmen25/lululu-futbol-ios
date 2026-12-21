@@ -2,14 +2,14 @@
   "expo": {
     "name": "Mihrab",
     "slug": "mihrab-ezan-vakti",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mihrab.ezanvakti",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -38,7 +38,7 @@
     },
     "android": {
       "package": "com.mihrab.ezanvakti",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#114B3C",
         "foregroundImage": "./assets/icon.png"
@@ -57,10 +57,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 220,
+          "image": "./assets/splash-mosque.png",
+          "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#8C1608"
+          "backgroundColor": "#D2521A"
         }
       ],
       [
@@ -72,7 +72,11 @@
       [
         "expo-notifications",
         {
-          "color": "#114B3C"
+          "color": "#B23C12",
+          "sounds": [
+            "./assets/sounds/vakit_zili.wav",
+            "./assets/sounds/hatirlatma.wav"
+          ]
         }
       ],
       "expo-font"
