@@ -18,12 +18,14 @@ import {
   SurahEntry,
 } from '../data/quranAndEsma';
 import { normalizeTurkish } from '../data/cities';
+import { TajweedText } from '../components/TajweedText';
+import { TajweedLessons } from '../components/TajweedLessons';
 
 interface Props {
   onOpenZikirWithCustom: () => void;
 }
 
-type QuranTab = 'sureler' | 'esma' | 'hatim';
+type QuranTab = 'sureler' | 'tecvid' | 'esma' | 'hatim';
 
 export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
   const {
@@ -40,6 +42,7 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
   );
   const [fontScale, setFontScale] = useState<number>(1);
   const [showTranslit, setShowTranslit] = useState(true);
+  const [tajweedOn, setTajweedOn] = useState(true);
   const [esmaQuery, setEsmaQuery] = useState('');
 
   const filteredEsma = useMemo(() => {
@@ -95,7 +98,8 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
         {(
           [
             { key: 'sureler', label: 'Sûreler' },
-            { key: 'esma', label: 'Esmâü’l-Hüsnâ' },
+            { key: 'tecvid', label: 'Tecvid' },
+            { key: 'esma', label: 'Esmâ' },
             { key: 'hatim', label: 'Hatim & Dua' },
           ] as { key: QuranTab; label: string }[]
         ).map((tab) => {
@@ -218,21 +222,41 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
 
               <View style={styles.readerBody}>
                 {/* Arabic Text */}
-                <Text
-                  style={[
-                    styles.arabicPassage,
-                    {
-                      color: theme.text,
-                      fontSize: 22 * fontScale,
-                      lineHeight: 39 * fontScale,
-                    },
-                  ]}
-                >
-                  {selectedSurah.arabic}
-                </Text>
+                <TajweedText
+                  arabic={selectedSurah.arabic}
+                  colored={tajweedOn}
+                  theme={theme}
+                  style={{
+                    ...styles.arabicPassage,
+                    color: theme.text,
+                    fontSize: 24 * fontScale,
+                    lineHeight: 46 * fontScale,
+                  }}
+                />
 
                 {/* Toggle Transliteration */}
                 <View style={styles.toggleRow}>
+                  <Pressable
+                    onPress={() => setTajweedOn((v) => !v)}
+                    style={[
+                      styles.togglePill,
+                      { backgroundColor: tajweedOn ? theme.primary : theme.surfaceMuted },
+                    ]}
+                  >
+                    <Ionicons
+                      name="color-palette-outline"
+                      size={14}
+                      color={tajweedOn ? theme.textOnPrimary : theme.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.togglePillText,
+                        { color: tajweedOn ? theme.textOnPrimary : theme.primary },
+                      ]}
+                    >
+                      {tajweedOn ? 'Tecvidli' : 'Tecvidsiz'}
+                    </Text>
+                  </Pressable>
                   <Pressable
                     onPress={() => setShowTranslit((v) => !v)}
                     style={[
@@ -312,6 +336,8 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
           <View style={{ height: 24 }} />
         </ScrollView>
       )}
+
+      {subTab === 'tecvid' && <TajweedLessons theme={theme} />}
 
       {subTab === 'esma' && (
         <ScrollView
@@ -668,6 +694,7 @@ const styles = StyleSheet.create({
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
+    gap: 8,
   },
   togglePill: {
     flexDirection: 'row',
