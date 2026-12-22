@@ -98,6 +98,21 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
+/**
+ * İlk açılışta izni bir kez kendiliğinden ister. Kullanıcı daha önce
+ * karar verdiyse (izin ya da ret) yeniden sormaz.
+ */
+export async function autoRequestNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.status === 'granted') return true;
+  if (current.status === 'denied' || current.canAskAgain === false) return false;
+  const { status } = await Notifications.requestPermissionsAsync({
+    ios: { allowAlert: true, allowSound: true, allowBadge: false },
+  });
+  return status === 'granted';
+}
+
 function soundFor(
   profile: NotificationSoundProfile,
   kind: 'vakit' | 'hatirlatma'

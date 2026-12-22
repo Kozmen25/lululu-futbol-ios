@@ -16,7 +16,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../context/AppContext';
-import { requestNotificationPermission } from '../services/notificationService';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+} from '../services/notificationService';
 import { SUNSET } from './IntroSplash';
 
 interface Props {
@@ -40,6 +43,13 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
   const [notifState, setNotifState] = useState<'idle' | 'ok' | 'denied'>('idle');
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const scroller = useRef<any>(null);
+
+  React.useEffect(() => {
+    const id = setInterval(() => {
+      getNotificationPermission().then((ok) => ok && setNotifState('ok'));
+    }, 1500);
+    return () => clearInterval(id);
+  }, []);
 
   const goTo = (i: number) => {
     scroller.current?.scrollTo({ x: i * width, animated: true });

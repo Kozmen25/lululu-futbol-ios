@@ -2,14 +2,14 @@
   "expo": {
     "name": "Mihrab",
     "slug": "mihrab-ezan-vakti",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mihrab.ezanvakti",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -34,11 +34,12 @@
             ]
           }
         ]
-      }
+      },
+      "appleTeamId": "QZPNL7CYM7"
     },
     "android": {
       "package": "com.mihrab.ezanvakti",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#114B3C",
         "foregroundImage": "./assets/icon.png"
@@ -79,7 +80,8 @@
           ]
         }
       ],
-      "expo-font"
+      "expo-font",
+      "@bacons/apple-targets"
     ]
   }
 }

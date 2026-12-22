@@ -42,6 +42,9 @@ jobs:
           r = requests.get("https://api.appstoreconnect.apple.com/v1/profiles/X3H6G9Q985", headers={"Authorization": "Bearer " + tok}, timeout=60); r.raise_for_status()
           p = pathlib.Path.home() / "Library/MobileDevice/Provisioning Profiles/mihrab.mobileprovision"
           p.write_bytes(base64.b64decode(r.json()["data"]["attributes"]["profileContent"])); print("profil indirildi")
+          r = requests.get("https://api.appstoreconnect.apple.com/v1/profiles/B7PX664MT4", headers={"Authorization": "Bearer " + tok}, timeout=60); r.raise_for_status()
+          p = pathlib.Path.home() / "Library/MobileDevice/Provisioning Profiles/mihrab-widget.mobileprovision"
+          p.write_bytes(base64.b64decode(r.json()["data"]["attributes"]["profileContent"])); print("widget profili indirildi")
           PY
       - name: Build
         run: |
@@ -49,10 +52,29 @@ jobs:
           ls
           E=$(ls Mihrab/*.entitlements 2>/dev/null | head -1)
           if [ -n "$E" ]; then /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$E" 2>/dev/null || true; cat "$E"; fi
-          ruby -e "require 'xcodeproj'; pr=Xcodeproj::Project.open('Mihrab.xcodeproj'); t=pr.targets.find{|x|x.name=='Mihrab'}; t.build_configurations.each{|c| c.build_settings['CODE_SIGN_STYLE']='Manual'; c.build_settings['DEVELOPMENT_TEAM']='QZPNL7CYM7'; c.build_settings['PROVISIONING_PROFILE_SPECIFIER']='mihrab AppStore'; c.build_settings['CODE_SIGN_IDENTITY']='Apple Distribution'; c.build_settings['PRODUCT_BUNDLE_IDENTIFIER']='com.mihrab.ezanvakti'}; pr.save"
+          cat > sign.rb <<'RB'
+          require 'xcodeproj'
+          pr = Xcodeproj::Project.open('Mihrab.xcodeproj')
+          pr.targets.each do |t|
+            puts "target: #{t.name} (#{t.product_type})"
+            app = t.name == 'Mihrab'
+            ext = t.product_type.to_s.include?('app-extension')
+            next unless app || ext
+            t.build_configurations.each do |c|
+              c.build_settings['CODE_SIGN_STYLE'] = 'Manual'
+              c.build_settings['DEVELOPMENT_TEAM'] = 'QZPNL7CYM7'
+              c.build_settings['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
+              c.build_settings['PROVISIONING_PROFILE_SPECIFIER'] = app ? 'mihrab AppStore' : 'mihrab widget AppStore'
+              c.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = app ? 'com.mihrab.ezanvakti' : 'com.mihrab.ezanvakti.widget'
+            end
+          end
+          pr.save
+          RB
+          ruby sign.rb
+          VER=$(node -p "require('../app.json').expo.version")
           security unlock-keychain -p ci ci.keychain
-          xcodebuild -workspace Mihrab.xcworkspace -scheme Mihrab -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }}
-          printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.mihrab.ezanvakti</key><string>mihrab AppStore</string></dict></dict></plist>' > export.plist
+          xcodebuild -workspace Mihrab.xcworkspace -scheme Mihrab -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$VER
+          printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.mihrab.ezanvakti</key><string>mihrab AppStore</string><key>com.mihrab.ezanvakti.widget</key><string>mihrab widget AppStore</string></dict></dict></plist>' > export.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist export.plist
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: mihrab/ios/build/out/*.ipa }

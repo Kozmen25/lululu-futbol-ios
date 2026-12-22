@@ -18,11 +18,22 @@ import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { CityPickerModal } from './src/components/CityPickerModal';
 import { IntroSplash } from './src/components/IntroSplash';
 import { Onboarding } from './src/components/Onboarding';
+import { autoRequestNotificationPermission } from './src/services/notificationService';
 
 const AppShell: React.FC = () => {
   const { city, setCity, detectLocationCity, isLocating, theme, hydrated, hasOnboarded } =
     useApp();
   const [introDone, setIntroDone] = useState(false);
+  const { refreshNotifications } = useApp();
+
+  // Uygulama ilk açıldığında (açılış animasyonu biter bitmez) bildirim
+  // iznini kendiliğinden ister; izin verilince vakit bildirimleri kurulur.
+  React.useEffect(() => {
+    if (!introDone || !hydrated) return;
+    autoRequestNotificationPermission().then((granted) => {
+      if (granted) refreshNotifications();
+    });
+  }, [introDone, hydrated]);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [zikirTargetSubTab, setZikirTargetSubTab] =
     useState<ZikirSubTab>('zikir');
