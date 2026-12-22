@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { City } from '../data/cities';
 import { calculatePrayerSchedule, PrayerKey } from './prayerService';
+import { formatQuote, pickQuote } from '../data/notificationQuotes';
 
 export type NotificationSoundProfile = 'zil' | 'varsayilan' | 'sessiz';
 export type ReminderMinutes = 0 | 10 | 15 | 30 | 45 | 60;
@@ -165,7 +166,7 @@ export async function reschedulePrayerNotifications(
       targetDate.setDate(targetDate.getDate() + offset);
       const schedule = calculatePrayerSchedule(city, targetDate);
 
-      for (const p of schedule.prayers) {
+      for (const [pi, p] of schedule.prayers.entries()) {
         if (count >= MAX_PENDING) break;
         if (!settings.prayers[p.key]) continue;
         const isSunrise = p.key === 'sunrise';
@@ -176,13 +177,13 @@ export async function reschedulePrayerNotifications(
             await Notifications.scheduleNotificationAsync({
               content: {
                 title: `${p.label} vaktine ${settings.reminderMinutes} dk kaldı`,
-                body: reminderBody(
+                body: `${reminderBody(
                   p.label,
                   p.key,
                   settings.reminderMinutes,
                   p.formatted,
                   city.name
-                ),
+                )}\n${formatQuote(pickQuote(p.time, pi, 0))}`,
                 sound: soundFor(settings.soundProfile, 'hatirlatma'),
                 data: { prayer: p.key, kind: 'hatirlatma' },
               },
@@ -203,10 +204,12 @@ export async function reschedulePrayerNotifications(
           if (at > now + 5000) {
             await Notifications.scheduleNotificationAsync({
               content: {
-                title: isSunrise ? 'Güneş doğdu' : `${p.label} vakti girdi`,
+                title: isSunrise
+                  ? `${p.formatted} Güneş doğdu`
+                  : `${p.formatted} ${p.label} vakti girdi`,
                 body: isSunrise
-                  ? `Kerahat vakti başladı (${p.formatted}). Yaklaşık 45 dakika namaz kılınmaz.`
-                  : `${city.name} için ${p.label} ezanı vakti (${p.formatted}). Hayırlı vakitler.`,
+                  ? `Kerahat vakti başladı. Yaklaşık 45 dakika namaz kılınmaz.`
+                  : `${formatQuote(pickQuote(p.time, pi, 1))}\n${city.name} için hayırlı vakitler.`,
                 sound: soundFor(settings.soundProfile, 'vakit'),
                 data: { prayer: p.key, kind: 'vakit' },
               },
@@ -241,7 +244,7 @@ export async function sendTestNotification(
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `İkindi vaktine ${mins} dk kaldı`,
-      body: `İkindi ezanının okunmasına ${mins} dakika kaldı. (Örnek bildirim, ${cityName})`,
+      body: `İkindi ezanının okunmasına ${mins} dakika kaldı. (Örnek bildirim, ${cityName})\n${formatQuote(pickQuote(new Date(), 3, 0))}`,
       sound: soundFor(settings.soundProfile, 'hatirlatma'),
     },
     trigger: {
