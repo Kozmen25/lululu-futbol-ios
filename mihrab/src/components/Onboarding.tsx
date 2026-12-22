@@ -168,9 +168,9 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
           <View style={styles.bigIcon}>
             <Ionicons name="location" size={58} color="#FFF4DE" />
           </View>
-          <Text style={styles.h1}>Şehrini seç</Text>
+          <Text style={styles.h1}>Konumun otomatik</Text>
           <Text style={styles.p}>
-            Vakitler bulunduğun yere göre hesaplanır. Konum yalnızca telefonunda kullanılır.
+            Mihrab bulunduğun yeri GPS ile kendisi bulur, vakitleri ona göre ayarlar. Konum yalnızca telefonunda kullanılır.
           </Text>
 
           <View style={styles.cityCard}>
@@ -186,12 +186,12 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
               ) : (
                 <Ionicons name="navigate" size={18} color="#7A1608" />
               )}
-              <Text style={styles.ctaText}>Konumumu kullan</Text>
+              <Text style={styles.ctaText}>Konumumu bul</Text>
             </Pressable>
           )}
           <Pressable onPress={onOpenCityPicker} style={({ pressed }) => [styles.ctaGhost, { opacity: pressed ? 0.8 : 1 }]}>
             <Ionicons name="list" size={18} color="#FFF4DE" />
-            <Text style={styles.ctaGhostText}>Listeden il / ilçe seç</Text>
+            <Text style={styles.ctaGhostText}>Ya da listeden seç</Text>
           </Pressable>
           {locMsg && <Text style={styles.note}>{locMsg}</Text>}
         </View>

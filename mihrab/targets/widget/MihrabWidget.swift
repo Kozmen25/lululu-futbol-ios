@@ -1,4 +1,5 @@
 import AppIntents
+import CoreLocation
 import SwiftUI
 import WidgetKit
 
@@ -15,12 +16,35 @@ struct CityEntity: AppEntity {
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 
   init(_ c: MihrabCity) { id = c.id; name = c.name; lat = c.lat; lon = c.lon }
+  init(id: String, name: String, lat: Double, lon: Double) {
+    self.id = id; self.name = name; self.lat = lat; self.lon = lon
+  }
   static let istanbul = CityEntity(MIHRAB_CITIES[0])
+  /// "Konumum": telefonun konumu (uygulamaya verilen konum izniyle)
+  static let gps = CityEntity(id: "gps", name: "Konumum", lat: MIHRAB_CITIES[0].lat, lon: MIHRAB_CITIES[0].lon)
+}
+
+/// Widget için son bilinen konumu ve en yakın şehir adını verir.
+func resolveCity(_ selected: CityEntity?) -> CityEntity {
+  let chosen = selected ?? .gps
+  guard chosen.id == "gps" else { return chosen }
+  let manager = CLLocationManager()
+  guard let loc = manager.location else { return .istanbul }
+  let lat = loc.coordinate.latitude, lon = loc.coordinate.longitude
+  var best = MIHRAB_CITIES[0]
+  var bestD = Double.greatestFiniteMagnitude
+  for c in MIHRAB_CITIES {
+    let d = (c.lat - lat) * (c.lat - lat) + (c.lon - lon) * (c.lon - lon)
+    if d < bestD { bestD = d; best = c }
+  }
+  return CityEntity(id: "gps", name: best.name, lat: lat, lon: lon)
 }
 
 struct CityQuery: EntityStringQuery {
   func entities(for identifiers: [String]) async throws -> [CityEntity] {
-    MIHRAB_CITIES.filter { identifiers.contains($0.id) }.map(CityEntity.init)
+    var out = MIHRAB_CITIES.filter { identifiers.contains($0.id) }.map(CityEntity.init)
+    if identifiers.contains("gps") { out.insert(.gps, at: 0) }
+    return out
   }
   func entities(matching string: String) async throws -> [CityEntity] {
     let q = string.lowercased(with: Locale(identifier: "tr_TR"))
@@ -28,8 +52,8 @@ struct CityQuery: EntityStringQuery {
       .filter { $0.name.lowercased(with: Locale(identifier: "tr_TR")).contains(q) }
       .map(CityEntity.init)
   }
-  func suggestedEntities() async throws -> [CityEntity] { MIHRAB_CITIES.map(CityEntity.init) }
-  func defaultResult() async -> CityEntity? { .istanbul }
+  func suggestedEntities() async throws -> [CityEntity] { [.gps] + MIHRAB_CITIES.map(CityEntity.init) }
+  func defaultResult() async -> CityEntity? { .gps }
 }
 
 struct CityIntent: WidgetConfigurationIntent {
@@ -64,11 +88,11 @@ struct Provider: AppIntentTimelineProvider {
   func placeholder(in context: Context) -> PrayerEntry { makeEntry(at: Date(), city: .istanbul) }
 
   func snapshot(for configuration: CityIntent, in context: Context) async -> PrayerEntry {
-    makeEntry(at: Date(), city: configuration.city ?? .istanbul)
+    makeEntry(at: Date(), city: resolveCity(configuration.city))
   }
 
   func timeline(for configuration: CityIntent, in context: Context) async -> Timeline<PrayerEntry> {
-    let city = configuration.city ?? .istanbul
+    let city = resolveCity(configuration.city)
     let now = Date()
     var points: [Date] = [now]
     let cal = Calendar.current
@@ -83,6 +107,10 @@ struct Provider: AppIntentTimelineProvider {
       points.append(midnight)
     }
     let entries = points.sorted().map { makeEntry(at: $0, city: city) }
+    // Konumum seçiliyse en geç 1 saatte bir konumu tazele
+    if (configuration.city ?? .gps).id == "gps" {
+      return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
+    }
     return Timeline(entries: entries, policy: .atEnd)
   }
 }
@@ -206,7 +234,7 @@ struct MihrabWidget: Widget {
       MihrabWidgetView(e: entry)
     }
     .configurationDisplayName("Namaz Vakitleri")
-    .description("Sıradaki vakit, geri sayım ve günün vakitleri. Şehri değiştirmek için widget'ı düzenle.")
+    .description("Bulunduğun yerin vakitleri ve sıradaki ezana geri sayım. Başka şehir için widget'ı düzenle.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
   }
 }

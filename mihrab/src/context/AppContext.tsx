@@ -29,6 +29,7 @@ const STORAGE_KEYS = {
   KAZA: '@mihrab/kaza_v1',
   HATIM: '@mihrab/hatim_v1',
   ONBOARDED: '@mihrab/onboarded_v1',
+  AUTO_LOCATION: '@mihrab/auto_location_v1',
 };
 
 export interface ZikirState {
@@ -79,6 +80,10 @@ interface AppContextValue {
   completeOnboarding: () => void;
   /** İzin sonrası bildirimleri yeniden planlar */
   refreshNotifications: () => void;
+  /** Konum GPS ile kendiliğinden güncellensin mi (elle seçim kapatır) */
+  autoLocation: boolean;
+  /** Sessizce konumu bulur; izin hiç sorulmadıysa sorar. */
+  autoDetectLocation: () => Promise<boolean>;
   city: City;
   setCity: (city: City) => void;
   detectLocationCity: () => Promise<{ ok: boolean; message: string }>;
@@ -150,6 +155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const [hydrated, setHydrated] = useState(false);
   const [hasOnboarded, setHasOnboarded] = useState(true);
   const [notifTick, setNotifTick] = useState(0);
+  const [autoLocation, setAutoLocation] = useState(true);
   const notifRef = useRef<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
 
   useEffect(() => {
@@ -165,6 +171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           savedKaza,
           savedHatim,
           savedOnboarded,
+          savedAutoLoc,
         ] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.CITY),
           AsyncStorage.getItem(STORAGE_KEYS.THEME),
@@ -174,6 +181,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           AsyncStorage.getItem(STORAGE_KEYS.KAZA),
           AsyncStorage.getItem(STORAGE_KEYS.HATIM),
           AsyncStorage.getItem(STORAGE_KEYS.ONBOARDED),
+          AsyncStorage.getItem(STORAGE_KEYS.AUTO_LOCATION),
         ]);
 
         if (!active) return;
@@ -196,6 +204,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         // Daha önce şehir seçmiş (eski sürüm) kullanıcıya tanıtımı gösterme
         setHasOnboarded(savedOnboarded === '1' || !!savedCity);
+        setAutoLocation(savedAutoLoc !== '0');
         if (savedCompleted) {
           setCompletedPrayers(JSON.parse(savedCompleted));
         }
@@ -243,12 +252,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     AsyncStorage.setItem(STORAGE_KEYS.ONBOARDED, '1').catch(() => {});
   }, []);
 
-  const setCity = useCallback((nextCity: City) => {
+  const storeCity = useCallback((nextCity: City) => {
     setCityState(nextCity);
     AsyncStorage.setItem(STORAGE_KEYS.CITY, JSON.stringify(nextCity)).catch(
       () => {}
     );
   }, []);
+
+  const setAutoLocationStored = useCallback((v: boolean) => {
+    setAutoLocation(v);
+    AsyncStorage.setItem(STORAGE_KEYS.AUTO_LOCATION, v ? '1' : '0').catch(
+      () => {}
+    );
+  }, []);
+
+  /** Listeden elle seçim: otomatik konumu kapatır. */
+  const setCity = useCallback(
+    (nextCity: City) => {
+      storeCity(nextCity);
+      setAutoLocationStored(nextCity.id === 'gps');
+    },
+    [storeCity, setAutoLocationStored]
+  );
+
+  const resolveGpsCity = useCallback(async (): Promise<City | null> => {
+    let pos: Location.LocationObject | null = null;
+    try {
+      pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+    } catch {
+      pos = await Location.getLastKnownPositionAsync().catch(() => null);
+    }
+    if (!pos) return null;
+    const { latitude, longitude } = pos.coords;
+    let resolvedName: string | null = null;
+    let resolvedCountry = 'Türkiye';
+    try {
+      const geocode = await Location.reverseGeocodeAsync({ latitude, longitude });
+      if (geocode.length > 0) {
+        const place = geocode[0];
+        const cityPart = place.city || place.region;
+        const districtPart = place.subregion || place.district;
+        if (cityPart && districtPart && cityPart !== districtPart) {
+          resolvedName = `${cityPart} / ${districtPart}`;
+        } else {
+          resolvedName = cityPart || districtPart || null;
+        }
+        resolvedCountry = place.country || 'Konumunuz';
+      }
+    } catch {
+      // en yakın kayıtlı şehrin adı kullanılır
+    }
+    const nearest = findNearestCity(latitude, longitude);
+    return {
+      id: 'gps',
+      name: resolvedName || nearest.name,
+      country: `${resolvedCountry} (GPS)`,
+      latitude,
+      longitude,
+    };
+  }, []);
+
+  const autoDetectLocation = useCallback(async () => {
+    try {
+      let perm = await Location.getForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        if (!perm.canAskAgain || perm.status === 'denied') return false;
+        perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted') return false;
+      }
+      const c = await resolveGpsCity();
+      if (!c) return false;
+      storeCity(c);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [resolveGpsCity, storeCity]);
 
   const detectLocationCity = useCallback(async () => {
     setIsLocating(true);
@@ -262,43 +343,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         };
       }
 
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const { latitude, longitude } = pos.coords;
-      let resolvedName: string | null = null;
-      let resolvedCountry = 'Türkiye';
-
-      try {
-        const geocode = await Location.reverseGeocodeAsync({
-          latitude,
-          longitude,
-        });
-        if (geocode.length > 0) {
-          const place = geocode[0];
-          const cityPart = place.city || place.region;
-          const districtPart = place.subregion || place.district;
-          if (cityPart && districtPart && cityPart !== districtPart) {
-            resolvedName = `${cityPart} / ${districtPart}`;
-          } else {
-            resolvedName = cityPart || districtPart || null;
-          }
-          resolvedCountry = place.country || 'Konumunuz';
-        }
-      } catch {
-        // Fallback to nearest known city name
+      const gpsCity = await resolveGpsCity();
+      if (!gpsCity) {
+        return { ok: false, message: 'Konum alınamadı. Lütfen şehir listesinden seçin.' };
       }
-
-      const nearest = findNearestCity(latitude, longitude);
-      const gpsCity: City = {
-        id: 'gps',
-        name: resolvedName || nearest.name,
-        country: `${resolvedCountry} (GPS)`,
-        latitude,
-        longitude,
-      };
-      setCity(gpsCity);
+      storeCity(gpsCity);
+      setAutoLocationStored(true);
       return { ok: true, message: `${gpsCity.name} konumuna güncellendi.` };
     } catch {
       return {
@@ -308,7 +358,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       setIsLocating(false);
     }
-  }, [setCity]);
+  }, [resolveGpsCity, storeCity, setAutoLocationStored]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
@@ -469,6 +519,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       hasOnboarded,
       completeOnboarding,
       refreshNotifications,
+      autoLocation,
+      autoDetectLocation,
       city,
       setCity,
       detectLocationCity,
@@ -497,6 +549,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       hasOnboarded,
       completeOnboarding,
       refreshNotifications,
+      autoLocation,
+      autoDetectLocation,
       city,
       setCity,
       detectLocationCity,

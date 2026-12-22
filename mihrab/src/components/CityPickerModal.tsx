@@ -102,9 +102,17 @@ export const CityPickerModal: React.FC<Props> = ({
             <Text style={[styles.gpsText, { color: theme.textOnPrimary }]}>
               {isLocating
                 ? 'Konumunuz belirleniyor...'
-                : 'GPS ile Otomatik Konum Bul'}
+                : selectedCity.id === 'gps' ? 'Konumu Şimdi Yenile' : 'GPS ile Otomatik Konum Bul'}
             </Text>
           </Pressable>
+
+          {!gpsStatus && (
+            <Text style={[styles.gpsFeedback, { color: theme.textMuted }]}>
+              {selectedCity.id === 'gps'
+                ? `Konum otomatik: ${selectedCity.name}. Listeden seçersen otomatik konum kapanır.`
+                : 'Otomatik konum kapalı. Açmak için yukarıdaki düğmeye bas.'}
+            </Text>
+          )}
 
           {gpsStatus && (
             <Text style={[styles.gpsFeedback, { color: theme.primary }]}>

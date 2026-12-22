@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import {
   SafeAreaProvider,
@@ -24,16 +24,35 @@ const AppShell: React.FC = () => {
   const { city, setCity, detectLocationCity, isLocating, theme, hydrated, hasOnboarded } =
     useApp();
   const [introDone, setIntroDone] = useState(false);
-  const { refreshNotifications } = useApp();
+  const { refreshNotifications, autoLocation, autoDetectLocation } = useApp();
+  const lastLocate = React.useRef(0);
 
   // Uygulama ilk açıldığında (açılış animasyonu biter bitmez) bildirim
   // iznini kendiliğinden ister; izin verilince vakit bildirimleri kurulur.
   React.useEffect(() => {
     if (!introDone || !hydrated) return;
-    autoRequestNotificationPermission().then((granted) => {
+    (async () => {
+      // 1) Konum: bulunduğun yere göre vakitler kendiliğinden ayarlanır
+      if (autoLocation) {
+        lastLocate.current = Date.now();
+        await autoDetectLocation();
+      }
+      // 2) Bildirim izni
+      const granted = await autoRequestNotificationPermission();
       if (granted) refreshNotifications();
-    });
+    })();
   }, [introDone, hydrated]);
+
+  // Uygulamaya geri dönüldüğünde (30 dk'da bir) konumu tazele
+  React.useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || !autoLocation) return;
+      if (Date.now() - lastLocate.current < 30 * 60 * 1000) return;
+      lastLocate.current = Date.now();
+      autoDetectLocation();
+    });
+    return () => sub.remove();
+  }, [autoLocation, autoDetectLocation]);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [zikirTargetSubTab, setZikirTargetSubTab] =
     useState<ZikirSubTab>('zikir');
