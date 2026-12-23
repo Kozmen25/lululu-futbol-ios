@@ -282,37 +282,58 @@ struct ArcMediumView: View {
 
 struct DayArc: View {
   let d: VakitData
+
+  private func frac(_ t: Date) -> Double {
+    let start = d.times[0].timeIntervalSince1970
+    let end = d.times[5].timeIntervalSince1970
+    let v = (t.timeIntervalSince1970 - start) / (end - start)
+    return min(1, max(0, v))
+  }
+
+  private func point(_ f: Double, _ size: CGSize) -> CGPoint {
+    let a: Double = Double.pi * (1 - f)
+    let rx: Double = Double(size.width) / 2 - 14
+    let ry: Double = Double(size.height) - 10
+    let x: Double = Double(size.width) / 2 + rx * cos(a)
+    let y: Double = Double(size.height) - 4 - ry * sin(a)
+    return CGPoint(x: x, y: y)
+  }
+
+  private func arcPath(_ size: CGSize) -> Path {
+    var p = Path()
+    for k in 0...60 {
+      let q = point(Double(k) / 60, size)
+      if k == 0 { p.move(to: q) } else { p.addLine(to: q) }
+    }
+    return p
+  }
+
+  private func dot(_ i: Int, _ size: CGSize) -> some View {
+    let active = i == d.nextIndex
+    let r: CGFloat = active ? 8 : 5
+    let c: Color = active ? MC.gold : MC.cream.opacity(0.7)
+    return Circle().fill(c).frame(width: r, height: r).position(point(frac(d.times[i]), size))
+  }
+
+  @ViewBuilder
+  private func marker(_ size: CGSize) -> some View {
+    if d.date > d.times[0] && d.date < d.times[5] {
+      let q = point(frac(d.date), size)
+      Circle().fill(MC.gold.opacity(0.25)).frame(width: 18, height: 18).position(q)
+      Image(systemName: "sun.max.fill").font(.system(size: 11)).foregroundStyle(MC.gold).position(q)
+    } else {
+      Image(systemName: "moon.stars.fill").font(.system(size: 12)).foregroundStyle(MC.gold)
+        .position(x: size.width / 2, y: size.height * 0.45)
+    }
+  }
+
   var body: some View {
     GeometryReader { g in
-      let w = g.size.width, h = g.size.height
-      let start = d.times[0].timeIntervalSince1970, end = d.times[5].timeIntervalSince1970
-      let frac: (Date) -> Double = { t in min(1, max(0, (t.timeIntervalSince1970 - start) / (end - start))) }
-      let pt: (Double) -> CGPoint = { f in
-        let a = Double.pi * (1 - f)
-        return CGPoint(x: w / 2 + (w / 2 - 14) * cos(a), y: h - 4 - (h - 10) * sin(a))
-      }
       ZStack {
-        Path { p in
-          for k in 0...60 {
-            let q = pt(Double(k) / 60)
-            if k == 0 { p.move(to: q) } else { p.addLine(to: q) }
-          }
-        }
-        .stroke(MC.gold.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
-        Rectangle().fill(MC.gold.opacity(0.25)).frame(height: 0.8).position(x: w / 2, y: h - 3)
-        ForEach(0..<6, id: \.self) { i in
-          let q = pt(frac(d.times[i]))
-          Circle().fill(i == d.nextIndex ? MC.gold : MC.cream.opacity(0.7))
-            .frame(width: i == d.nextIndex ? 8 : 5, height: i == d.nextIndex ? 8 : 5).position(q)
-        }
-        let nowF = frac(d.date)
-        if d.date > d.times[0] && d.date < d.times[5] {
-          let q = pt(nowF)
-          Circle().fill(MC.gold.opacity(0.25)).frame(width: 18, height: 18).position(q)
-          Image(systemName: "sun.max.fill").font(.system(size: 11)).foregroundStyle(MC.gold).position(q)
-        } else {
-          Image(systemName: "moon.stars.fill").font(.system(size: 12)).foregroundStyle(MC.gold).position(x: w / 2, y: h * 0.45)
-        }
+        arcPath(g.size).stroke(MC.gold.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+        Rectangle().fill(MC.gold.opacity(0.25)).frame(height: 0.8).position(x: g.size.width / 2, y: g.size.height - 3)
+        ForEach(0..<6, id: \.self) { i in dot(i, g.size) }
+        marker(g.size)
       }
     }
   }
