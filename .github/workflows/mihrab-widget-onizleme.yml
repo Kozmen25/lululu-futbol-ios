@@ -1,17 +1,21 @@
 name: mihrab-widget-onizleme
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        default: macos-26
 permissions:
   contents: write
 jobs:
   ciz:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Widget görünümlerini derle ve çiz
         working-directory: mihrab
         run: |
           X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"
-          swiftc -O -target arm64-apple-macos14 \
+          swiftc -O -target $(uname -m)-apple-macos14 \
             targets/widget/PrayerCalc.swift targets/widget/WidgetViews.swift tools/widget-onizleme/main.swift \
             -o /tmp/ciz 2>&1 | tee /tmp/derle.log || true
           test -x /tmp/ciz || { echo "derleme basarisiz"; exit 1; }
