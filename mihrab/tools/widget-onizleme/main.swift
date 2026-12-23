@@ -2,6 +2,8 @@
 import AppKit
 import SwiftUI
 
+_ = NSApplication.shared
+
 NSTimeZone.default = TimeZone(identifier: "Europe/Istanbul")!
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "widget-out"
 try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
@@ -11,13 +13,32 @@ let d = makeVakitData(at: now, cityName: "İstanbul", lat: 41.0082, lon: 28.9784
 
 @MainActor
 func save<V: View>(_ name: String, _ v: V) {
-  let r = ImageRenderer(content: v.environment(\.colorScheme, .dark))
+  let root = v.environment(\.colorScheme, .dark).fixedSize()
+  var png: Data?
+  #if arch(arm64)
+  let r = ImageRenderer(content: root)
   r.scale = 3
-  guard let img = r.nsImage, let tiff = img.tiffRepresentation,
-        let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) else {
-    print("HATA", name); return
+  if let img = r.nsImage, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+    png = rep.representation(using: .png, properties: [:])
   }
-  try? png.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
+  #else
+  // Intel sanal makinede Metal yok: AppKit ile CPU'da çiz
+  let host = NSHostingView(rootView: root)
+  let size = host.fittingSize
+  host.frame = NSRect(origin: .zero, size: size)
+  let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+  win.contentView = host
+  host.layoutSubtreeIfNeeded()
+  if let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 3), pixelsHigh: Int(size.height * 3),
+                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+    rep.size = size
+    host.cacheDisplay(in: host.bounds, to: rep)
+    png = rep.representation(using: .png, properties: [:])
+  }
+  #endif
+  guard let data = png else { print("HATA", name); return }
+  try? data.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
   print("ok", name)
 }
 
