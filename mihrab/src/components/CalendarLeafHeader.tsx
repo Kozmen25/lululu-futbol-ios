@@ -78,7 +78,7 @@ export const CalendarLeafHeader: React.FC<Props> = ({
             </Text>
             <View style={styles.cityNameRow}>
               <Text
-                style={[styles.cityText, { color: theme.textOnPrimary }]}
+                style={[styles.cityText, { color: "#FFFFFF" }]}
                 numberOfLines={1}
               >
                 {city.name}
@@ -104,7 +104,7 @@ export const CalendarLeafHeader: React.FC<Props> = ({
           <Ionicons
             name={theme.mode === 'dark' ? 'sunny-outline' : 'moon-outline'}
             size={16}
-            color={theme.textOnPrimary}
+            color={"#FFFFFF"}
           />
         </Pressable>
       </View>

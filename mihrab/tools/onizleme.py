@@ -59,7 +59,11 @@ async def main():
         await g.get_by_text("Ayarlar", exact=True).last.click(); await g.wait_for_timeout(800)
         await g.mouse.wheel(0, 640); await g.wait_for_timeout(900); await shot(g, "m2-ezan")
         await tab(g, "Kur’an"); await shot(g, "m4-kuran")
-        await tab(g, "Kıble"); await shot(g, "m5-kible")
+        await tab(g, "Kıble")
+        # Yalnızca web önizlemesinde görünen bilgi kartını gizle (cihazda bu kart yok)
+        await g.evaluate("""() => { for (const el of document.querySelectorAll('div')) {
+            if (el.children.length < 4 && el.textContent && el.textContent.startsWith('Web önizleme')) { const c = el.parentElement; (c || el).style.display = 'none'; } } }""")
+        await g.wait_for_timeout(300); await shot(g, "m5-kible")
         await tab(g, "Takvim"); await shot(g, "m6-takvim")
         await b.close()
 asyncio.run(main())
