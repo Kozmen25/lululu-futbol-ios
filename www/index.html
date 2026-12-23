@@ -1524,6 +1524,24 @@
     @media (prefers-reduced-motion: reduce) { .res-v2 *, .res-v2 { animation: none !important; transition: none !important; } }
     .res-note .ok { color: #4ade80; } .res-note .ev { color: #fde047; }
     .res-actions { display: flex; gap: 12px; justify-content: center; }
+    /* Maç sonu: kart her zaman ekrana sığar; sığmazsa kaydırılabilir, düğmeler hep erişilebilir */
+    #resultOverlay { justify-content: flex-start !important; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
+      padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important; }
+    #resultOverlay > .res-card.res-v2 { margin: auto 0; flex-shrink: 0; }
+    #resultOverlay .res-actions { position: relative; z-index: 2; }
+    @media (max-height: 470px) {
+      #resultOverlay > .res-card.res-v2 { padding: 8px 14px 10px; gap: 5px; }
+      .rv-icon { font-size: 24px; } .rv-title { font-size: 26px; }
+      .rv-sub { font-size: 9.5px; }
+      .rv-ava { width: 40px; height: 40px; }
+      .rv-score { font-size: 32px; padding: 3px 16px 5px; }
+      .rv-stars span { font-size: 18px; } .rv-stars { min-height: 18px; }
+      .rv-panel { padding: 6px 9px; }
+      .rv-chip { padding: 4px 3px; } .rv-chip .v { font-size: 15px; } .rv-chip .ic { font-size: 16px; }
+      .rv-level { margin-top: 4px; } .rv-detail { margin-top: 4px; } .rv-goal { margin-top: 4px; padding: 3px 7px; }
+      .rv-goal img { width: 24px; height: 24px; }
+      .res-v2 .res-actions .glossy-btn { padding-top: 7px; padding-bottom: 7px; }
+    }
 
     #t360Stage3D, #t360StageArt {
       max-height: 50dvh !important;
@@ -7539,9 +7557,9 @@
       const again = document.getElementById('btnPlayAgain');
       if (again) again.textContent = nextLaunch === 'cup' ? '⏭ Sonraki Tur' : nextLaunch === 'weekly' ? '🔁 Tekrar Meydan Oku'
         : (nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene'));
-      document.getElementById('resultOverlay').classList.remove('hidden');
-      fitResultCard();
-      requestAnimationFrame(fitResultCard);
+      const resOv = document.getElementById('resultOverlay');
+      resOv.classList.remove('hidden'); resOv.scrollTop = 0;
+      fitResultCardSoon();
     }
 
     // ==================== MAÇ SONU EKRANI ====================
@@ -7667,15 +7685,26 @@
       if (!ov || !card || ov.classList.contains('hidden')) return;
       card.style.zoom = '1';
       const cs = getComputedStyle(ov);
-      const availH = ov.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-      const availW = ov.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const h = card.offsetHeight, w = card.offsetWidth;
-      if (!h || !w || !availH || !availW) return;
+      const vv = window.visualViewport;
+      // Görünür alan: kaplamanın kendisi ile pencere/görünür alanın küçüğü (iOS'ta kaplama ekrandan büyük ölçülebiliyor)
+      const vh = Math.min(ov.clientHeight || 1e9, window.innerHeight || 1e9, (vv && vv.height) || 1e9);
+      const vw = Math.min(ov.clientWidth || 1e9, window.innerWidth || 1e9, (vv && vv.width) || 1e9);
+      const availH = vh - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      const availW = vw - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const h = card.scrollHeight || card.offsetHeight, w = card.offsetWidth;
+      if (!h || !w || !(availH > 0) || !(availW > 0)) return;
       const sc = Math.min(1, availH / h, availW / w);
-      // zoom: giriş animasyonunun transform'u ile çakışmaz ve yerleşimi de küçültür
-      card.style.zoom = sc < 0.999 ? Math.max(0.45, sc - 0.01).toFixed(3) : '1';
+      // zoom: giriş animasyonunun transform'u ile çakışmaz ve yerleşimi de küçültür; çok küçükse kaydırma devreye girer
+      card.style.zoom = sc < 0.999 ? Math.max(0.55, sc - 0.015).toFixed(3) : '1';
+    }
+    function fitResultCardSoon() {
+      fitResultCard(); requestAnimationFrame(fitResultCard);
+      [120, 450, 1000, 1800].forEach(t => setTimeout(fitResultCard, t));
+      const card = document.getElementById('resCard');
+      if (card) card.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', fitResultCard, { once: true }); });
     }
     window.addEventListener('resize', fitResultCard);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitResultCard);
     window.addEventListener('orientationchange', () => setTimeout(fitResultCard, 250));
 
     function updateMatchHUD() {
