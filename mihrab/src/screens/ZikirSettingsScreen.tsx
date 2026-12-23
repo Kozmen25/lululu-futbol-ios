@@ -1181,7 +1181,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               kaza namazı takibini tek çatı altında, tamamen reklamsız sunar.
             </Text>
             <Text style={[styles.versionText, { color: theme.textMuted }]}>
-              Sürüm 1.0.5 • Reklamsız & Çevrimdışı
+              Sürüm 1.0.6 • Reklamsız & Çevrimdışı
             </Text>
           </View>
 
