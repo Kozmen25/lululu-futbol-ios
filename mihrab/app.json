@@ -2,14 +2,14 @@
   "expo": {
     "name": "Mihrab",
     "slug": "mihrab-ezan-vakti",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mihrab.ezanvakti",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -20,7 +20,8 @@
         ],
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Bulunduğunuz il/ilçeye göre Diyanet uyumlu namaz vakitlerini ve kıble yönünü cihazınızda çevrimdışı hesaplamak için konum izni kullanılır.",
-        "NSMotionUsageDescription": "Kıble pusulasının Kâbe yönünü hassas ve canlı biçimde gösterebilmesi için cihaz hareket sensörlerine erişim gereklidir."
+        "NSMotionUsageDescription": "Kıble pusulasının Kâbe yönünü hassas ve canlı biçimde gösterebilmesi için cihaz hareket sensörlerine erişim gereklidir.",
+        "NSSupportsLiveActivities": true
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -77,16 +78,36 @@
           "sounds": [
             "./assets/sounds/ezan.wav",
             "./assets/sounds/sessiz.wav",
-            "./assets/sounds/ney_hicaz.wav",
-            "./assets/sounds/ney_ussak.wav",
-            "./assets/sounds/ney_rast.wav",
-            "./assets/sounds/ney_huseyni.wav",
-            "./assets/sounds/ney_nihavend.wav",
-            "./assets/sounds/ney_kurdi.wav",
-            "./assets/sounds/ney_saba.wav",
-            "./assets/sounds/ney_segah.wav",
-            "./assets/sounds/ney_isonlu.wav",
-            "./assets/sounds/tesbih.wav"
+            "./assets/sounds/ney_taksim.wav",
+            "./assets/sounds/ney_nefes.wav",
+            "./assets/sounds/kanun_hicaz.wav",
+            "./assets/sounds/kanun_rast.wav",
+            "./assets/sounds/ud_ussak.wav",
+            "./assets/sounds/ud_nihavend.wav",
+            "./assets/sounds/tanbur_segah.wav",
+            "./assets/sounds/baglama.wav",
+            "./assets/sounds/kemence_huzzam.wav",
+            "./assets/sounds/santur.wav",
+            "./assets/sounds/kudum.wav",
+            "./assets/sounds/def.wav",
+            "./assets/sounds/bendir.wav",
+            "./assets/sounds/darbuka.wav",
+            "./assets/sounds/tesbih.wav",
+            "./assets/sounds/tesbih_cekme.wav",
+            "./assets/sounds/su_damlasi.wav",
+            "./assets/sounds/dere.wav",
+            "./assets/sounds/yagmur.wav",
+            "./assets/sounds/kus.wav",
+            "./assets/sounds/ruzgar.wav",
+            "./assets/sounds/dalga.wav",
+            "./assets/sounds/gece.wav",
+            "./assets/sounds/seher.wav",
+            "./assets/sounds/ahsap.wav",
+            "./assets/sounds/ahsap_ezgi.wav",
+            "./assets/sounds/dokunus.wav",
+            "./assets/sounds/yukselen.wav",
+            "./assets/sounds/nabiz.wav",
+            "./assets/sounds/cift_ton.wav"
           ]
         }
       ],

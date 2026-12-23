@@ -20,6 +20,7 @@ interface Props {
 interface Row {
   id: string;
   label: string;
+  group: string;
   hint: string;
   source?: number;
 }
@@ -39,11 +40,11 @@ export const SoundPickerModal: React.FC<Props> = ({
 
   const rows: Row[] = [
     ...(allowEzan && EZAN
-      ? [{ id: 'ezan', label: EZAN.label, hint: EZAN.hint, source: EZAN.source }]
+      ? [{ id: 'ezan', label: EZAN.label, group: 'Ezan', hint: EZAN.hint, source: EZAN.source }]
       : []),
-    ...NOTIFICATION_SOUNDS.map((s: SoundInfo) => ({ id: s.id, label: s.label, hint: s.hint, source: s.source })),
-    { id: 'varsayilan', label: 'Telefon Sesi', hint: 'iPhone’un kendi bildirim sesi' },
-    { id: 'sessiz', label: 'Sessiz', hint: 'Yalnızca yazı, ses yok' },
+    ...NOTIFICATION_SOUNDS.map((s: SoundInfo) => ({ id: s.id, label: s.label, group: s.group, hint: s.hint, source: s.source })),
+    { id: 'varsayilan', label: 'Telefon Sesi', group: 'Diğer', hint: 'iPhone’un kendi bildirim sesi' },
+    { id: 'sessiz', label: 'Sessiz', group: 'Diğer', hint: 'Ses yok, titreşim var' },
   ];
 
   const stop = () => {
@@ -98,9 +99,14 @@ export const SoundPickerModal: React.FC<Props> = ({
           data={rows}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const active = item.id === value;
+            const header = index === 0 || rows[index - 1].group !== item.group;
             return (
+              <View>
+              {header && (
+                <Text style={[styles.groupHeader, { color: theme.gold }]}>{item.group.toLocaleUpperCase('tr-TR')}</Text>
+              )}
               <Pressable
                 onPress={() => onSelect(item.id)}
                 style={[
@@ -135,6 +141,7 @@ export const SoundPickerModal: React.FC<Props> = ({
                 </View>
                 {active && <Ionicons name="checkmark-circle" size={24} color={theme.primary} />}
               </Pressable>
+              </View>
             );
           }}
         />
@@ -159,5 +166,6 @@ const styles = StyleSheet.create({
   },
   play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 16, fontWeight: '600' },
+  groupHeader: { fontSize: 11.5, fontWeight: '700', letterSpacing: 2, marginTop: 14, marginBottom: 8, marginLeft: 4 },
   hint: { fontSize: 13, marginTop: 2 },
 });

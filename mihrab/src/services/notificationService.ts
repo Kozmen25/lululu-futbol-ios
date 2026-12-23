@@ -8,6 +8,7 @@ import {
   DEFAULT_AT_TIME_SOUND,
   DEFAULT_REMINDER_SOUND,
   EZAN,
+  EZAN_FALLBACK,
   NOTIFICATION_SOUNDS,
   SILENT_FILE,
   SoundChoice,
@@ -27,7 +28,7 @@ export interface NotificationSettings {
   reminderSound: SoundChoice;
   /** Vakit girince çalacak ses (ezan yalnızca burada) */
   atTimeSound: AtTimeSoundChoice;
-  /** Ezan sesi açık mı; kapalıysa ezan yerine Hû Nefesi çalar */
+  /** Ezan sesi açık mı; kapalıysa ezan yerine Ney Taksim çalar */
   ezanSound: boolean;
   /** Vakit bazında özel ses (boşsa atTimeSound) */
   prayerSounds: Partial<Record<PrayerKey, AtTimeSoundChoice>>;
@@ -163,9 +164,9 @@ export function effectiveAtTimeSound(
 ): string {
   let c: string = settings.prayerSounds?.[key] ?? settings.atTimeSound;
   if (c === 'ezan') {
-    // Güneş doğuşu ezan vakti değildir; ezan kapalıysa da Hû Nefesi.
+    // Güneş doğuşu ezan vakti değildir; ezan kapalıysa da Ney Taksim.
     if (key === 'sunrise') c = settings.reminderSound;
-    else if (!settings.ezanSound || !EZAN) c = 'ney_isonlu';
+    else if (!settings.ezanSound || !EZAN) c = EZAN_FALLBACK;
   }
   return c;
 }

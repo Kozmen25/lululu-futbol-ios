@@ -17,9 +17,11 @@ import {
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { CityPickerModal } from './src/components/CityPickerModal';
 import { StarryBackground } from './src/components/StarryBackground';
+import { TopBar } from './src/components/TopBar';
 import { IntroSplash } from './src/components/IntroSplash';
 import { Onboarding } from './src/components/Onboarding';
 import { autoRequestNotificationPermission } from './src/services/notificationService';
+import { syncLiveActivity } from './src/services/liveActivityService';
 
 const AppShell: React.FC = () => {
   const { city, setCity, detectLocationCity, isLocating, theme, hydrated, hasOnboarded } =
@@ -44,6 +46,16 @@ const AppShell: React.FC = () => {
     })();
   }, [introDone, hydrated]);
 
+  // Kilit ekranındaki vakit görünümü: açılışta, şehir değişince ve uygulamaya dönünce tazelenir
+  React.useEffect(() => {
+    if (!introDone || !hydrated) return;
+    syncLiveActivity(city);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') syncLiveActivity(city);
+    });
+    return () => sub.remove();
+  }, [introDone, hydrated, city]);
+
   // Uygulamaya geri dönüldüğünde (30 dk'da bir) konumu tazele
   React.useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
@@ -60,7 +72,9 @@ const AppShell: React.FC = () => {
   const [subTabSignal, setSubTabSignal] = useState(0);
   const [cityModalVisible, setCityModalVisible] = useState(false);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const openZikirSubTab = (sub: ZikirSubTab) => {
+    setSettingsOpen(sub === 'ayarlar');
     setZikirTargetSubTab(sub);
     setSubTabSignal((s) => s + 1);
     setActiveTab('zikir');
@@ -86,6 +100,11 @@ const AppShell: React.FC = () => {
         {theme.mode === 'dark' && <StarryBackground />}
         <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
 
+        <TopBar
+          theme={theme}
+          settingsActive={activeTab === 'zikir' && settingsOpen}
+          onOpenSettings={() => openZikirSubTab('ayarlar')}
+        />
         <View style={styles.screenArea}>
           {activeTab === 'today' && (
             <TodayScreen
@@ -111,6 +130,7 @@ const AppShell: React.FC = () => {
               onOpenCityPicker={() => setCityModalVisible(true)}
               initialSubTab={zikirTargetSubTab}
               subTabSignal={subTabSignal}
+              onSubTabChange={(t) => setSettingsOpen(t === 'ayarlar')}
             />
           )}
         </View>

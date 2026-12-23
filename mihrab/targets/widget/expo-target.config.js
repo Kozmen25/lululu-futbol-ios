@@ -5,10 +5,10 @@ module.exports = (config) => ({
   displayName: 'Mihrab',
   bundleIdentifier: '.widget',
   deploymentTarget: '17.0',
-  frameworks: ['SwiftUI', 'WidgetKit', 'AppIntents'],
+  frameworks: ['SwiftUI', 'WidgetKit', 'AppIntents', 'ActivityKit'],
   colors: {
     $accent: '#FFDA8A',
-    $widgetBackground: '#B23C12',
+    $widgetBackground: '#0B1636',
   },
   entitlements: {},
 });

@@ -117,11 +117,12 @@ struct Provider: AppIntentTimelineProvider {
 
 // MARK: - Görünümler
 
+/// Gece mavisi zemin (uygulamanın gece modu ile aynı)
 let SUNSET = LinearGradient(
-  colors: [Color(red: 0.95, green: 0.50, blue: 0.19), Color(red: 0.70, green: 0.24, blue: 0.07), Color(red: 0.43, green: 0.08, blue: 0.02)],
+  colors: [Color(red: 0.09, green: 0.16, blue: 0.35), Color(red: 0.04, green: 0.09, blue: 0.21), Color(red: 0.02, green: 0.04, blue: 0.12)],
   startPoint: .topLeading, endPoint: .bottomTrailing)
 let CREAM = Color(red: 1.0, green: 0.97, blue: 0.91)
-let GOLD = Color(red: 1.0, green: 0.85, blue: 0.54)
+let GOLD = Color(red: 0.89, green: 0.76, blue: 0.48)
 
 func hhmm(_ d: Date) -> String {
   let f = DateFormatter()
@@ -175,7 +176,7 @@ struct MediumView: View {
             Spacer()
             Text(hhmm(e.times[i])).font(.system(size: 12, weight: active ? .heavy : .semibold)).monospacedDigit()
           }
-          .foregroundStyle(active ? Color(red: 0.45, green: 0.09, blue: 0.02) : CREAM)
+          .foregroundStyle(active ? Color(red: 0.04, green: 0.09, blue: 0.21) : CREAM)
           .padding(.horizontal, 7).padding(.vertical, 2)
           .background(RoundedRectangle(cornerRadius: 6).fill(active ? GOLD : Color.white.opacity(0.10)))
         }
@@ -241,5 +242,9 @@ struct MihrabWidget: Widget {
 
 @main
 struct MihrabWidgetBundle: WidgetBundle {
-  var body: some Widget { MihrabWidget() }
+  var body: some Widget {
+    MihrabWidget()
+    MihrabAllTimesWidget()
+    MihrabLiveActivity()
+  }
 }

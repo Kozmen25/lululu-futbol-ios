@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SoundPickerModal } from '../components/SoundPickerModal';
 import { ZikirCounter } from '../components/ZikirCounter';
 import { soundInfo } from '../data/notificationSounds';
+import { getLiveEnabled, liveSupported, setLiveEnabled } from '../services/liveActivityService';
 import { KazaKey, useApp } from '../context/AppContext';
 import { ZIKIR_PRESETS } from '../data/dailyContent';
 import { PrayerKey, toDateKey } from '../services/prayerService';
@@ -27,6 +28,7 @@ interface Props {
   onOpenCityPicker: () => void;
   initialSubTab?: SubTab;
   subTabSignal?: number;
+  onSubTabChange?: (t: SubTab) => void;
 }
 
 export type SubTab = 'zikir' | 'kaza' | 'ayarlar';
@@ -69,6 +71,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
   onOpenCityPicker,
   initialSubTab = 'zikir',
   subTabSignal = 0,
+  onSubTabChange,
 }) => {
   const {
     city,
@@ -89,6 +92,12 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
   } = useApp();
   const [testNotifMsg, setTestNotifMsg] = useState<string | null>(null);
   const [soundPicker, setSoundPicker] = useState<'atTime' | 'reminder' | PrayerKey | null>(null);
+  const [liveOn, setLiveOn] = useState(false);
+  const [liveOk] = useState(() => liveSupported());
+  const [widgetHelp, setWidgetHelp] = useState(false);
+  useEffect(() => {
+    getLiveEnabled().then(setLiveOn).catch(() => {});
+  }, []);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
 
@@ -97,6 +106,9 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
       setSubTab(initialSubTab);
     }
   }, [initialSubTab, subTabSignal]);
+  useEffect(() => {
+    onSubTabChange?.(subTab);
+  }, [subTab]);
 
   const activeZikirDisplay = useMemo(() => {
     if (zikir.presetId === 'custom' && zikir.customName) {
@@ -1093,6 +1105,65 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
             )}
           </View>
 
+          {/* Lock screen & widget card */}
+          <View
+            style={[
+              styles.sectionCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Text style={[styles.cardEyebrow, { color: theme.gold }]}>
+              KİLİT EKRANI & WIDGET
+            </Text>
+            <View style={[styles.prayerSwitchRow, { marginTop: 6 }]}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <Text style={[styles.prayerSwitchLabel, { color: theme.text }]}>
+                  Kilit ekranında vakitler
+                </Text>
+                <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
+                  Ekranı yukarıdan aşağı çekince altı vakit ve sıradaki vakte kalan süre görünür.
+                </Text>
+              </View>
+              <Switch
+                value={liveOn}
+                disabled={!liveOk}
+                onValueChange={async (v) => {
+                  setLiveOn(v);
+                  const ok = await setLiveEnabled(v, city);
+                  if (v && !ok) setLiveOn(false);
+                }}
+                trackColor={{ false: theme.borderStrong, true: theme.primary }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <Text style={[styles.vibrateNote, { color: theme.textMuted }]}>
+              {liveOk
+                ? 'iOS bu görünümü en fazla 8 saat tutar; Mihrab’ı her açtığında yeniden başlar. Sürekli görmek için kilit ekranına “Tüm Vakitler” widget’ını ekleyebilirsin.'
+                : 'Bu iPhone’da Canlı Etkinlikler kapalı. iPhone Ayarlar › Mihrab › Canlı Etkinlikler’den açabilirsin.'}
+            </Text>
+
+            <Pressable
+              onPress={() => setWidgetHelp((v) => !v)}
+              style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+            >
+              <Ionicons name="apps-outline" size={20} color={theme.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.soundRowTitle, { color: theme.text }]}>Widget nasıl eklenir?</Text>
+                <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>Ana ekran ve kilit ekranı</Text>
+              </View>
+              <Ionicons name={widgetHelp ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textMuted} />
+            </Pressable>
+            {widgetHelp && (
+              <View style={{ marginTop: 10, gap: 6 }}>
+                <Text style={[styles.helpHead, { color: theme.gold }]}>Ana ekran</Text>
+                <Text style={[styles.helpText, { color: theme.textSecondary }]}>1. Ana ekranda boş bir yere basılı tut.{'\n'}2. Sol üstteki Düzenle › Widget Ekle’ye dokun.{'\n'}3. “Mihrab”ı ara, küçük ya da orta boyu seç.</Text>
+                <Text style={[styles.helpHead, { color: theme.gold }]}>Kilit ekranı</Text>
+                <Text style={[styles.helpText, { color: theme.textSecondary }]}>1. Kilit ekranına basılı tut, Özelleştir › Kilit Ekranı’na dokun.{'\n'}2. Saatin altındaki widget alanına dokun.{'\n'}3. Mihrab › “Tüm Vakitler”i seç.</Text>
+                <Text style={[styles.helpText, { color: theme.textMuted }]}>Başka bir şehir için widget’a basılı tutup Widget’ı Düzenle’yi seç.</Text>
+              </View>
+            )}
+          </View>
+
           {/* About Card */}
           <View
             style={[
@@ -1522,6 +1593,8 @@ const styles = StyleSheet.create({
   },
   prayerSoundChipText: { fontSize: 12, fontWeight: '600' },
   vibrateNote: { fontSize: 12, lineHeight: 17, marginTop: 12 },
+  helpHead: { fontSize: 12, fontWeight: '700', letterSpacing: 1.2, marginTop: 4 },
+  helpText: { fontSize: 13.5, lineHeight: 20 },
   soundRowSub: { fontSize: 13, marginTop: 2 },
   minutePillText: {
     fontSize: 12,
