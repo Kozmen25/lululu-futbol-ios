@@ -12,12 +12,14 @@ import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { SoundPickerModal } from '../components/SoundPickerModal';
-import { EZAN, soundInfo } from '../data/notificationSounds';
+import { ZikirCounter } from '../components/ZikirCounter';
+import { soundInfo } from '../data/notificationSounds';
 import { KazaKey, useApp } from '../context/AppContext';
 import { ZIKIR_PRESETS } from '../data/dailyContent';
 import { PrayerKey, toDateKey } from '../services/prayerService';
 import {
   ReminderMinutes,
+  effectiveAtTimeSound,
   sendTestNotification,
 } from '../services/notificationService';
 
@@ -31,6 +33,15 @@ export type SubTab = 'zikir' | 'kaza' | 'ayarlar';
 
 const TARGET_OPTIONS = [33, 99, 100, 0];
 const MINUTES_OPTIONS: ReminderMinutes[] = [0, 15, 30, 45, 60];
+function bumpDaily(daily: Record<string, number> | undefined, delta: number) {
+  const key = toDateKey(new Date());
+  const next: Record<string, number> = { ...(daily || {}) };
+  next[key] = Math.max(0, (next[key] ?? 0) + delta);
+  const keys = Object.keys(next).sort();
+  while (keys.length > 40) delete next[keys.shift() as string];
+  return next;
+}
+
 function soundLabel(id: string): string {
   if (id === 'varsayilan') return 'Telefon Sesi';
   if (id === 'sessiz') return 'Sessiz';
@@ -77,7 +88,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
     resetKaza,
   } = useApp();
   const [testNotifMsg, setTestNotifMsg] = useState<string | null>(null);
-  const [soundPicker, setSoundPicker] = useState<'atTime' | 'reminder' | null>(null);
+  const [soundPicker, setSoundPicker] = useState<'atTime' | 'reminder' | PrayerKey | null>(null);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
 
@@ -117,9 +128,11 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
 
     updateZikir((prev) => {
       const nextCount = prev.count + 1;
+      const daily = bumpDaily(prev.daily, 1);
       if (prev.target > 0 && nextCount >= prev.target) {
         return {
           ...prev,
+          daily,
           count: 0,
           laps: prev.laps + 1,
           totalLifetime: prev.totalLifetime + 1,
@@ -127,11 +140,35 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
       }
       return {
         ...prev,
+        daily,
         count: nextCount,
         totalLifetime: prev.totalLifetime + 1,
       };
     });
   };
+
+  /** Geri al: son dokunuşu geri çevirir (tur tamamlandıysa turu da). */
+  const handleUndoZikir = () => {
+    if (zikir.count === 0 && zikir.laps === 0) return;
+    if (zikir.hapticsEnabled && Platform.OS !== 'web') {
+      Haptics.selectionAsync().catch(() => {});
+    }
+    updateZikir((prev) => {
+      if (prev.count === 0 && prev.laps === 0) return prev;
+      const base = {
+        ...prev,
+        daily: bumpDaily(prev.daily, -1),
+        totalLifetime: Math.max(0, prev.totalLifetime - 1),
+      };
+      if (prev.count > 0) return { ...base, count: prev.count - 1 };
+      return { ...base, laps: prev.laps - 1, count: Math.max(0, prev.target - 1) };
+    });
+  };
+
+  const todayKey = toDateKey(new Date());
+  const yesterdayKey = toDateKey(new Date(Date.now() - 86400000));
+  const zikirToday = zikir.daily?.[todayKey] ?? 0;
+  const zikirYesterday = zikir.daily?.[yesterdayKey] ?? 0;
 
   const handleResetZikir = () => {
     if (zikir.hapticsEnabled && Platform.OS !== 'web') {
@@ -187,7 +224,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+    <View style={[styles.root, { backgroundColor: theme.screenBg }]}>
       <View style={styles.headerBlock}>
         <Text style={[styles.eyebrow, { color: theme.gold }]}>
           İBADET & TERCİHLER
@@ -320,52 +357,57 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               {activeZikirDisplay.meaning}
             </Text>
 
-            <Pressable
-              onPress={handleTapZikir}
-              style={({ pressed }) => [
-                styles.ringTapArea,
-                { transform: [{ scale: pressed ? 0.96 : 1 }] },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Zikir sayacını artır"
-            >
-              <Svg width={220} height={220} viewBox="0 0 220 220">
-                <Circle
-                  cx="110"
-                  cy="110"
-                  r={radius}
-                  stroke={theme.surfaceMuted}
-                  strokeWidth="12"
-                  fill={theme.surfaceElevated}
-                />
-                {zikir.target > 0 && (
-                  <Circle
-                    cx="110"
-                    cy="110"
-                    r={radius}
-                    stroke={theme.primary}
-                    strokeWidth="12"
-                    fill="none"
-                    strokeDasharray={`${circumference} ${circumference}`}
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
-                    transform="rotate(-90 110 110)"
-                  />
-                )}
-              </Svg>
+            <View style={styles.ornament}>
+              <View style={[styles.ornLine, { backgroundColor: theme.gold }]} />
+              <View style={[styles.ornDiamond, { borderColor: theme.gold }]} />
+              <View style={[styles.ornLine, { backgroundColor: theme.gold }]} />
+            </View>
 
-              <View style={styles.ringCenterText}>
-                <Text style={[styles.countNumber, { color: theme.primary }]}>
-                  {zikir.count}
-                </Text>
-                <Text style={[styles.targetSub, { color: theme.textMuted }]}>
-                  {zikir.target > 0 ? `/ ${zikir.target}` : 'Serbest'}
-                </Text>
-                <Text style={[styles.tapHint, { color: theme.gold }]}>
-                  DOKUN
-                </Text>
-              </View>
-            </Pressable>
+            <View style={[styles.triple, { borderColor: theme.border }]}>
+              {[
+                { icon: 'sunny-outline', label: 'BUGÜN', value: zikirToday },
+                { icon: 'moon-outline', label: 'DÜN', value: zikirYesterday },
+                { icon: 'star-outline', label: 'TOPLAM', value: zikir.totalLifetime },
+              ].map((it, i) => (
+                <View
+                  key={it.label}
+                  style={[styles.tripleCell, i > 0 && { borderLeftWidth: 1, borderLeftColor: theme.border }]}
+                >
+                  <Ionicons name={it.icon as any} size={15} color={theme.gold} />
+                  <Text style={[styles.tripleLabel, { color: theme.textMuted }]}>{it.label}</Text>
+                  <Text style={[styles.tripleValue, { color: theme.text }]}>{it.value}</Text>
+                  <Text style={[styles.tripleUnit, { color: theme.textMuted }]}>adet</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.undoRow}>
+              <Pressable
+                onPress={handleUndoZikir}
+                style={[styles.outlineBtn, { borderColor: theme.borderStrong }]}
+                accessibilityLabel="Son zikri geri al"
+              >
+                <Ionicons name="arrow-undo-outline" size={15} color={theme.gold} />
+                <Text style={[styles.outlineBtnText, { color: theme.text }]}>Geri Al</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleResetZikir}
+                style={[styles.outlineBtn, { borderColor: theme.borderStrong }]}
+                accessibilityLabel="Sayacı sıfırla"
+              >
+                <Ionicons name="refresh-outline" size={15} color={theme.gold} />
+                <Text style={[styles.outlineBtnText, { color: theme.text }]}>Sıfırla</Text>
+              </Pressable>
+            </View>
+
+            <View style={{ marginTop: 18, marginBottom: 6 }}>
+              <ZikirCounter
+                count={zikir.count}
+                target={zikir.target}
+                laps={zikir.laps}
+                onTap={handleTapZikir}
+              />
+            </View>
 
             <View style={styles.controlsRow}>
               <View style={styles.targetPills}>
@@ -406,54 +448,6 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                 })}
               </View>
 
-              <Pressable
-                onPress={handleResetZikir}
-                style={[
-                  styles.resetBtn,
-                  { backgroundColor: theme.surfaceMuted },
-                ]}
-              >
-                <Ionicons
-                  name="refresh-outline"
-                  size={16}
-                  color={theme.textSecondary}
-                />
-                <Text
-                  style={[styles.resetBtnText, { color: theme.textSecondary }]}
-                >
-                  Sıfırla
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={styles.statsRow}>
-            <View
-              style={[
-                styles.statBox,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>
-                TAMAMLANAN TUR
-              </Text>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {zikir.laps}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.statBox,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>
-                TOPLAM ZİKİR
-              </Text>
-              <Text style={[styles.statValue, { color: theme.primary }]}>
-                {zikir.totalLifetime}
-              </Text>
             </View>
           </View>
 
@@ -871,6 +865,24 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
 
             {notificationSettings.enabled && (
               <>
+                <View style={[styles.prayerSwitchRow, { marginTop: 10 }]}>
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={[styles.prayerSwitchLabel, { color: theme.text }]}>
+                      Vakit girince ezan sesi
+                    </Text>
+                    <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
+                      Ezan yalnızca vakit tam girdiğinde çalar
+                    </Text>
+                  </View>
+                  <Switch
+                    value={notificationSettings.ezanSound}
+                    onValueChange={(v) =>
+                      updateNotificationSettings((prev) => ({ ...prev, ezanSound: v }))
+                    }
+                    trackColor={{ false: theme.borderStrong, true: theme.primary }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
                 <Pressable
                   onPress={() => setSoundPicker('atTime')}
                   style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
@@ -879,8 +891,8 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.soundRowTitle, { color: theme.text }]}>Vakit girince çalacak ses</Text>
                     <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
-                      {soundLabel(notificationSettings.atTimeSound)}
-                      {EZAN ? '' : ' · Ezan sesi yakında'}
+                      {soundLabel(effectiveAtTimeSound({ ...notificationSettings, prayerSounds: {} }, 'dhuhr'))}
+                      {' · tüm vakitler'}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
@@ -900,27 +912,43 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                 </Pressable>
                 <SoundPickerModal
                   visible={soundPicker !== null}
-                  title={soundPicker === 'atTime' ? 'Vakit girince' : 'Hatırlatma sesi'}
-                  subtitle={
+                  title={
                     soundPicker === 'atTime'
-                      ? 'Vakit tam girdiğinde çalar. Dinlemek için ▶ simgesine dokun.'
-                      : 'Vakitten önceki hatırlatmada çalar. Ezan sesi burada kullanılmaz, böylece vakit girmeden ezan duyulmaz.'
+                      ? 'Vakit girince'
+                      : soundPicker === 'reminder'
+                      ? 'Hatırlatma sesi'
+                      : `${PRAYER_NOTIF_ROWS.find((r) => r.key === soundPicker)?.label ?? ''} sesi`
+                  }
+                  subtitle={
+                    soundPicker === 'reminder'
+                      ? 'Vakitten önceki hatırlatmada çalar. Ezan sesi burada kullanılmaz, böylece vakit girmeden ezan duyulmaz.'
+                      : soundPicker === 'sunrise'
+                      ? 'Güneş doğuşu ezan vakti değildir, ezan seçilse bile hatırlatma sesi çalar.'
+                      : 'Vakit tam girdiğinde çalar. Dinlemek için ▶ simgesine dokun.'
                   }
                   value={
-                    soundPicker === 'atTime'
+                    soundPicker === 'reminder'
+                      ? notificationSettings.reminderSound
+                      : soundPicker === 'atTime' || soundPicker === null
                       ? notificationSettings.atTimeSound
-                      : notificationSettings.reminderSound
+                      : notificationSettings.prayerSounds?.[soundPicker] ?? notificationSettings.atTimeSound
                   }
-                  allowEzan={soundPicker === 'atTime'}
+                  allowEzan={soundPicker !== 'reminder' && soundPicker !== 'sunrise'}
                   theme={theme}
                   onClose={() => setSoundPicker(null)}
                   onSelect={(id) => {
                     const which = soundPicker;
-                    updateNotificationSettings((prev) =>
-                      which === 'atTime'
-                        ? { ...prev, atTimeSound: id as any }
-                        : { ...prev, reminderSound: id as any }
-                    );
+                    updateNotificationSettings((prev) => {
+                      if (which === 'reminder') return { ...prev, reminderSound: id as any };
+                      if (which === 'atTime') return { ...prev, atTimeSound: id as any, prayerSounds: {} };
+                      if (which) {
+                        const ps = { ...(prev.prayerSounds || {}) } as any;
+                        if (id === prev.atTimeSound) delete ps[which];
+                        else ps[which] = id;
+                        return { ...prev, prayerSounds: ps, ...(id === 'ezan' ? { ezanSound: true } : {}) };
+                      }
+                      return prev;
+                    });
                     setSoundPicker(null);
                   }}
                 />
@@ -1027,6 +1055,18 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                       >
                         {row.label}
                       </Text>
+                      {notificationSettings.prayers[row.key] && notificationSettings.atTime && (
+                        <Pressable
+                          onPress={() => setSoundPicker(row.key)}
+                          style={[styles.prayerSoundChip, { backgroundColor: theme.surfaceMuted }]}
+                          accessibilityLabel={`${row.label} bildirim sesi`}
+                        >
+                          <Ionicons name="musical-note" size={12} color={theme.primary} />
+                          <Text style={[styles.prayerSoundChipText, { color: theme.textSecondary }]} numberOfLines={1}>
+                            {soundLabel(effectiveAtTimeSound(notificationSettings, row.key))}
+                          </Text>
+                        </Pressable>
+                      )}
                       <Switch
                         value={notificationSettings.prayers[row.key]}
                         onValueChange={(v) =>
@@ -1043,6 +1083,11 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                       />
                     </View>
                   ))}
+                  <Text style={[styles.vibrateNote, { color: theme.textMuted }]}>
+                    Telefon sessizdeyken ses çalmaz, bildirim titreşimle gelir. Titreşim
+                    iPhone Ayarlar › Ses ve Dokunuş bölümündeki sessiz mod titreşimi
+                    ayarına bağlıdır. "Sessiz" seçeneği sesi kapatır, titreşimi bırakır.
+                  </Text>
                 </View>
               </>
             )}
@@ -1435,6 +1480,25 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 10,
   },
+  ornament: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 },
+  ornLine: { width: 46, height: 1, opacity: 0.7 },
+  ornDiamond: { width: 8, height: 8, borderWidth: 1.2, transform: [{ rotate: '45deg' }] },
+  triple: { flexDirection: 'row', borderWidth: 1, borderRadius: 16, marginTop: 16, paddingVertical: 10, alignSelf: 'stretch' },
+  tripleCell: { flex: 1, alignItems: 'center', gap: 2 },
+  tripleLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5, marginTop: 2 },
+  tripleValue: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tripleUnit: { fontSize: 10.5 },
+  undoRow: { flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 14 },
+  outlineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  outlineBtnText: { fontSize: 13.5, fontWeight: '600' },
   soundRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1446,6 +1510,18 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   soundRowTitle: { fontSize: 15, fontWeight: '600' },
+  prayerSoundChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 12,
+    marginRight: 10,
+    maxWidth: 130,
+  },
+  prayerSoundChipText: { fontSize: 12, fontWeight: '600' },
+  vibrateNote: { fontSize: 12, lineHeight: 17, marginTop: 12 },
   soundRowSub: { fontSize: 13, marginTop: 2 },
   minutePillText: {
     fontSize: 12,
@@ -1463,6 +1539,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   prayerSwitchLabel: {
+    flex: 1,
     fontSize: 14.5,
     fontWeight: '600',
   },

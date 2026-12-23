@@ -9,6 +9,7 @@ import {
   DEFAULT_REMINDER_SOUND,
   EZAN,
   NOTIFICATION_SOUNDS,
+  SILENT_FILE,
   SoundChoice,
   isValidAtTimeChoice,
   isValidSoundChoice,
@@ -26,6 +27,10 @@ export interface NotificationSettings {
   reminderSound: SoundChoice;
   /** Vakit girince çalacak ses (ezan yalnızca burada) */
   atTimeSound: AtTimeSoundChoice;
+  /** Ezan sesi açık mı; kapalıysa ezan yerine Hû Nefesi çalar */
+  ezanSound: boolean;
+  /** Vakit bazında özel ses (boşsa atTimeSound) */
+  prayerSounds: Partial<Record<PrayerKey, AtTimeSoundChoice>>;
   prayers: Record<PrayerKey, boolean>;
 }
 
@@ -35,6 +40,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   reminderMinutes: 45,
   reminderSound: DEFAULT_REMINDER_SOUND,
   atTimeSound: DEFAULT_AT_TIME_SOUND,
+  ezanSound: true,
+  prayerSounds: {},
   prayers: {
     fajr: true,
     sunrise: false,
@@ -69,6 +76,12 @@ export function migrateNotificationSettings(raw: any): NotificationSettings {
   }
   if (!isValidSoundChoice(merged.reminderSound)) merged.reminderSound = DEFAULT_REMINDER_SOUND;
   if (!isValidAtTimeChoice(merged.atTimeSound)) merged.atTimeSound = DEFAULT_AT_TIME_SOUND;
+  if (typeof merged.ezanSound !== 'boolean') merged.ezanSound = true;
+  const ps: any = {};
+  for (const [k, v] of Object.entries(raw.prayerSounds || {})) {
+    if (isValidAtTimeChoice(v)) ps[k] = v;
+  }
+  merged.prayerSounds = ps;
   delete merged.soundProfile;
   delete merged.minutesBefore;
   return merged as NotificationSettings;
@@ -106,6 +119,8 @@ async function ensureAndroidChannels() {
       name: info ? info.label : id === 'sessiz' ? 'Sessiz' : 'Telefon sesi',
       importance: Notifications.AndroidImportance.HIGH,
       sound: info ? info.file : id === 'sessiz' ? null : 'default',
+      enableVibrate: true,
+      vibrationPattern: [0, 400, 250, 400],
     });
   }
 }
@@ -141,8 +156,23 @@ export async function autoRequestNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
+/** Bir vakit için vakit girince çalacak gerçek ses. */
+export function effectiveAtTimeSound(
+  settings: NotificationSettings,
+  key: PrayerKey
+): string {
+  let c: string = settings.prayerSounds?.[key] ?? settings.atTimeSound;
+  if (c === 'ezan') {
+    // Güneş doğuşu ezan vakti değildir; ezan kapalıysa da Hû Nefesi.
+    if (key === 'sunrise') c = settings.reminderSound;
+    else if (!settings.ezanSound || !EZAN) c = 'ney_isonlu';
+  }
+  return c;
+}
+
 function soundFor(choice: string): boolean | string {
-  if (choice === 'sessiz') return false;
+  // Sessiz: ses yok ama titreşim olsun diye sessiz dosya çalınır.
+  if (choice === 'sessiz') return SILENT_FILE;
   if (choice === 'varsayilan') return true;
   const info = soundInfo(choice);
   return info ? info.file : true;
@@ -227,11 +257,7 @@ export async function reschedulePrayerNotifications(
 
         if (settings.atTime && count < MAX_PENDING) {
           const at = p.time.getTime();
-          // Güneş doğuşu ezan vakti değildir: ezan yerine hatırlatma sesi.
-          const atChoice =
-            isSunrise && settings.atTimeSound === 'ezan'
-              ? settings.reminderSound
-              : settings.atTimeSound;
+          const atChoice = effectiveAtTimeSound(settings, p.key);
           if (at > now + 5000) {
             await Notifications.scheduleNotificationAsync({
               content: {

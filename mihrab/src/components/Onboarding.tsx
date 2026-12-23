@@ -20,7 +20,7 @@ import {
   getNotificationPermission,
   requestNotificationPermission,
 } from '../services/notificationService';
-import { SUNSET } from './IntroSplash';
+import { NIGHT } from './IntroSplash';
 
 interface Props {
   onOpenCityPicker: () => void;
@@ -78,7 +78,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <LinearGradient colors={SUNSET} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={NIGHT} style={StyleSheet.absoluteFill} />
 
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <Text style={styles.brand}>MİHRAB</Text>
@@ -100,7 +100,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
       >
         {/* 1. Hoş geldin */}
         <View style={[styles.page, { width }]}>
-          <Image source={require('../../assets/mosque-art.png')} style={styles.heroArt} resizeMode="contain" />
+          <Image source={require('../../assets/mosque-night.png')} style={styles.heroArt} resizeMode="contain" />
           <Text style={styles.h1}>Hoş geldin</Text>
           <Text style={styles.p}>
             Namaz vakitleri, kıble pusulası, Kur’an sûreleri ve dinî takvim tek yerde.

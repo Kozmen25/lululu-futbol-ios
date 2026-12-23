@@ -21,6 +21,8 @@ export interface AppTheme {
   tabBarBg: string;
   success: string;
   shadowColor: string;
+  /** Ekran zemini: gece modunda saydam, arkada yıldızlı gökyüzü görünür */
+  screenBg: string;
 }
 
 export const LIGHT_THEME: AppTheme = {
@@ -44,29 +46,31 @@ export const LIGHT_THEME: AppTheme = {
   tabBarBg: 'rgba(255, 253, 248, 0.96)',
   success: '#1D7A56',
   shadowColor: '#2B2214',
+  screenBg: '#F4EFE4',
 };
 
 export const DARK_THEME: AppTheme = {
   mode: 'dark',
-  bg: '#091411',
-  surface: '#11221D',
-  surfaceElevated: '#162C26',
-  surfaceMuted: '#0E1C18',
-  primary: '#2A9D7D',
-  primaryDeep: '#0D3B2F',
-  primarySoft: '#16382E',
-  gold: '#DFB762',
-  goldSoft: '#2A2516',
-  accentRed: '#E07A7A',
-  text: '#F3EEE3',
-  textSecondary: '#B5C4BE',
-  textMuted: '#7B9188',
-  textOnPrimary: '#FFFFFF',
-  border: '#1F3931',
-  borderStrong: '#2D4E44',
-  tabBarBg: 'rgba(13, 28, 24, 0.96)',
-  success: '#34B383',
+  bg: '#0B1636',
+  surface: 'rgba(20, 34, 74, 0.82)',
+  surfaceElevated: '#1A2C5C',
+  surfaceMuted: 'rgba(14, 26, 60, 0.85)',
+  primary: '#CFA95B',
+  primaryDeep: '#0E1B40',
+  primarySoft: 'rgba(207, 169, 91, 0.16)',
+  gold: '#E2C27A',
+  goldSoft: 'rgba(226, 194, 122, 0.12)',
+  accentRed: '#E58B8B',
+  text: '#F5EFE1',
+  textSecondary: '#C6CBDD',
+  textMuted: '#8D97B5',
+  textOnPrimary: '#0B1636',
+  border: 'rgba(212, 180, 106, 0.30)',
+  borderStrong: 'rgba(212, 180, 106, 0.50)',
+  tabBarBg: 'rgba(9, 18, 44, 0.97)',
+  success: '#5BC59D',
   shadowColor: '#000000',
+  screenBg: 'transparent',
 };
 
 export const getTheme = (mode: ThemeMode): AppTheme =>

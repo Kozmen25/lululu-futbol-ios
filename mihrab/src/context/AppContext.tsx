@@ -42,6 +42,8 @@ export interface ZikirState {
   laps: number;
   totalLifetime: number;
   hapticsEnabled: boolean;
+  /** Gün gün zikir sayısı (YYYY-AA-GG → adet), son 40 gün */
+  daily?: Record<string, number>;
 }
 
 export type KazaKey =

@@ -58,10 +58,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-mosque.png",
-          "imageWidth": 240,
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 64,
           "resizeMode": "contain",
-          "backgroundColor": "#D2521A"
+          "backgroundColor": "#0B1636"
         }
       ],
       [
@@ -75,6 +75,8 @@
         {
           "color": "#B23C12",
           "sounds": [
+            "./assets/sounds/ezan.wav",
+            "./assets/sounds/sessiz.wav",
             "./assets/sounds/ney_hicaz.wav",
             "./assets/sounds/ney_ussak.wav",
             "./assets/sounds/ney_rast.wav",

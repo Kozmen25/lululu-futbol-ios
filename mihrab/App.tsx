@@ -16,6 +16,7 @@ import {
 } from './src/screens/ZikirSettingsScreen';
 import { BottomTabBar, TabKey } from './src/components/BottomTabBar';
 import { CityPickerModal } from './src/components/CityPickerModal';
+import { StarryBackground } from './src/components/StarryBackground';
 import { IntroSplash } from './src/components/IntroSplash';
 import { Onboarding } from './src/components/Onboarding';
 import { autoRequestNotificationPermission } from './src/services/notificationService';
@@ -82,6 +83,7 @@ const AppShell: React.FC = () => {
           },
         ]}
       >
+        {theme.mode === 'dark' && <StarryBackground />}
         <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
 
         <View style={styles.screenArea}>

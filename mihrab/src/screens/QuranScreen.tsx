@@ -78,7 +78,7 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+    <View style={[styles.root, { backgroundColor: theme.screenBg }]}>
       <View style={styles.headerBlock}>
         <Text style={[styles.eyebrow, { color: theme.gold }]}>
           ÇEVRİMDIŞI KÜTÜPHANE

@@ -58,7 +58,7 @@ export const CalendarScreen: React.FC = () => {
   const nextHighlight = upcomingReligiousDays[0];
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+    <View style={[styles.root, { backgroundColor: theme.screenBg }]}>
       {/* Screen Header */}
       <View style={styles.headerBlock}>
         <View>

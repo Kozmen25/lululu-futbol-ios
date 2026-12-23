@@ -37,7 +37,7 @@ export const CountdownBanner: React.FC<Props> = ({
 
   const gradientColors: [string, string, string] =
     theme.mode === 'dark'
-      ? ['#B8461A', '#7E220C', '#3E0B04']
+      ? ['#203A78', '#142A5C', '#0A1838']
       : ['#EE7A2E', '#BF4514', '#741808'];
 
   const handlePressQibla = () => {

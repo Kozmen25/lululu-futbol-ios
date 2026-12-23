@@ -95,7 +95,7 @@ export const TodayScreen: React.FC<Props> = ({
 
   return (
     <ScrollView
-      style={[styles.scroll, { backgroundColor: theme.bg }]}
+      style={[styles.scroll, { backgroundColor: theme.screenBg }]}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >

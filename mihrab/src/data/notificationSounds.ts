@@ -41,11 +41,21 @@ export const NOTIFICATION_SOUNDS: SoundInfo[] = [
 ];
 
 /**
- * Ezan kaydı. Kullanım izni açık bir kayıt eklenince doldurulur ve
- * app.json'daki expo-notifications sesleri listesine eklenir.
+ * Ezan kaydı: Ayasofya Camii, segâh makamında akşam ezanı. Kaydı uygulama
+ * sahibi (Ömer) sağladı. Bildirim için ilk iki tekbir (yaklaşık 20 sn,
+ * doğal duraklamada biter) kesildi; iOS sınırı 30 sn.
  * Ezan sesi YALNIZCA vakit girdiğinde çalar; hatırlatmada asla kullanılmaz.
  */
-export const EZAN: SoundInfo | null = null;
+export const EZAN: SoundInfo | null = {
+  id: 'ezan',
+  label: 'Ezan',
+  hint: 'Ayasofya, segâh makamı (ilk iki tekbir)',
+  file: 'ezan.wav',
+  source: require('../../assets/sounds/ezan.wav'),
+};
+
+/** Sessiz seçenek: sessiz bir dosya çalınır, böylece iPhone titreşimi yine çalışır. */
+export const SILENT_FILE = 'sessiz.wav';
 
 export const DEFAULT_REMINDER_SOUND: NotificationSoundId = 'ney_hicaz';
 export const DEFAULT_AT_TIME_SOUND: AtTimeSoundChoice = EZAN ? 'ezan' : 'ney_isonlu';

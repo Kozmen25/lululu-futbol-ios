@@ -1,34 +1,45 @@
-# Geliştirme önizlemesi: açılış, tanıtım sayfaları, ana ekran, bildirim ayarları
+# Önizleme + mağaza görseli kaynakları: açılış, tanıtım, açık/gece modu ekranları
 import asyncio, os
 from playwright.async_api import async_playwright
 OUT = os.environ.get("OUT", "/tmp/onizleme"); os.makedirs(OUT, exist_ok=True)
+async def shot(pg, name):
+    await pg.screenshot(path=f"{OUT}/{name}.png"); print("ok", name)
+async def tab(pg, t):
+    await pg.get_by_text(t, exact=True).last.click(); await pg.wait_for_timeout(1000)
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="tr-TR",
+        ctx = await b.new_context(viewport={"width": 430, "height": 932}, device_scale_factor=3, locale="tr-TR",
                                   timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
         pg = await ctx.new_page()
-        await pg.goto("http://localhost:8080/"); await pg.wait_for_timeout(1300)
-        await pg.screenshot(path=f"{OUT}/0-acilis.png"); print("ok acilis")
-        await pg.wait_for_timeout(2600)
-        for i in range(1, 5):
-            await pg.screenshot(path=f"{OUT}/{i}-tanitim.png"); print("ok", i)
-            btn = "Başla" if i == 4 else "Devam"
-            await pg.get_by_text(btn, exact=True).last.click(); await pg.wait_for_timeout(900)
+        await pg.goto("http://localhost:8080/"); await pg.wait_for_timeout(600)
+        await shot(pg, "00-acilis-erken")
+        await pg.wait_for_timeout(1000); await shot(pg, "01-acilis")
+        await pg.wait_for_timeout(2400)
+        await shot(pg, "02-tanitim")
+        for i in range(4):
+            btn = "Başla" if i == 3 else "Devam"
+            await pg.get_by_text(btn, exact=True).last.click(); await pg.wait_for_timeout(700)
         await pg.wait_for_timeout(1200)
-        await pg.screenshot(path=f"{OUT}/5-ana.png"); print("ok ana")
-        await pg.mouse.wheel(0, 1400); await pg.wait_for_timeout(800)
-        await pg.screenshot(path=f"{OUT}/6-ana-alt.png")
-        await pg.get_by_text("İbadet", exact=True).last.click(); await pg.wait_for_timeout(800)
+        await shot(pg, "10-ana-acik")
+        await tab(pg, "İbadet"); await shot(pg, "11-zikir-acik")
+        await tab(pg, "Vakitler")
+        await pg.get_by_label("Temayı değiştir").first.click(); await pg.wait_for_timeout(1200)
+        await shot(pg, "20-ana-gece")
+        await pg.mouse.wheel(0, 700); await pg.wait_for_timeout(800); await shot(pg, "21-ana-gece-alt")
+        await pg.mouse.wheel(0, -3000); await pg.wait_for_timeout(500)
+        await tab(pg, "İbadet"); await shot(pg, "22-zikir-gece")
+        await pg.mouse.wheel(0, 500); await pg.wait_for_timeout(600); await shot(pg, "23-zikir-gece-alt")
+        await pg.mouse.wheel(0, -3000)
+        for _ in range(4):
+            await pg.get_by_text("Zikirmatik", exact=True).last.click(); await pg.wait_for_timeout(150)
+        await pg.get_by_label("Zikir sayacını artır").first.click(); await pg.wait_for_timeout(300)
         await pg.get_by_text("Ayarlar", exact=True).last.click(); await pg.wait_for_timeout(800)
-        await pg.mouse.wheel(0, 700); await pg.wait_for_timeout(800)
-        await pg.screenshot(path=f"{OUT}/7-ayarlar.png"); print("ok ayarlar")
-        await pg.get_by_text("Kur’an", exact=True).last.click(); await pg.wait_for_timeout(1000)
-        await pg.screenshot(path=f"{OUT}/8-kuran.png"); print("ok kuran")
-        await pg.mouse.wheel(0, 500); await pg.wait_for_timeout(600)
-        await pg.screenshot(path=f"{OUT}/9-kuran-alt.png")
-        await pg.mouse.wheel(0, -2000); await pg.wait_for_timeout(400)
-        await pg.get_by_text("Tecvid", exact=True).last.click(); await pg.wait_for_timeout(900)
-        await pg.screenshot(path=f"{OUT}/10-tecvid.png"); print("ok tecvid")
+        await pg.mouse.wheel(0, 600); await pg.wait_for_timeout(800); await shot(pg, "24-ayarlar-gece")
+        await pg.mouse.wheel(0, 600); await pg.wait_for_timeout(800); await shot(pg, "25-ayarlar-gece-alt")
+        await tab(pg, "Kur’an"); await shot(pg, "26-kuran-gece")
+        await pg.get_by_text("Tecvid", exact=True).last.click(); await pg.wait_for_timeout(900); await shot(pg, "27-tecvid-gece")
+        await tab(pg, "Kıble"); await shot(pg, "28-kible-gece")
+        await tab(pg, "Takvim"); await shot(pg, "29-takvim-gece")
         await b.close()
 asyncio.run(main())
