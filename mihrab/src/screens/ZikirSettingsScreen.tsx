@@ -1012,7 +1012,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                   </View>
                   {notificationSettings.reminderMinutes > 0 && (
                     <Text style={[styles.notifSub, { color: theme.textMuted, marginTop: 8 }]}>
-                      Örnek: “İkindi ezanının okunmasına {notificationSettings.reminderMinutes} dakika kaldı.”
+                      Örnek: “İkindi vaktinin girmesine {notificationSettings.reminderMinutes} dakika var.” Hatırlatmada ezan okunmaz.
                     </Text>
                   )}
                 </View>

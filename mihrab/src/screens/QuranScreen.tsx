@@ -186,7 +186,7 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
                 style={[
                   styles.readerTop,
                   {
-                    backgroundColor: theme.primary,
+                    backgroundColor: theme.headerBg,
                     borderBottomColor: theme.gold,
                   },
                 ]}

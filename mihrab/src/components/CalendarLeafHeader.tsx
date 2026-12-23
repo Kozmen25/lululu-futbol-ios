@@ -59,7 +59,7 @@ export const CalendarLeafHeader: React.FC<Props> = ({
       <View
         style={[
           styles.topBar,
-          { backgroundColor: theme.primary, borderBottomColor: theme.gold },
+          { backgroundColor: theme.headerBg, borderBottomColor: theme.gold },
         ]}
       >
         <Pressable

@@ -23,6 +23,8 @@ export interface AppTheme {
   shadowColor: string;
   /** Ekran zemini: gece modunda saydam, arkada yıldızlı gökyüzü görünür */
   screenBg: string;
+  /** Koyu başlık şeritleri (takvim yaprağı üstü, sure başlığı) */
+  headerBg: string;
 }
 
 export const LIGHT_THEME: AppTheme = {
@@ -47,6 +49,7 @@ export const LIGHT_THEME: AppTheme = {
   success: '#1D7A56',
   shadowColor: '#2B2214',
   screenBg: '#F4EFE4',
+  headerBg: '#114B3C',
 };
 
 export const DARK_THEME: AppTheme = {
@@ -71,6 +74,7 @@ export const DARK_THEME: AppTheme = {
   success: '#5BC59D',
   shadowColor: '#000000',
   screenBg: 'transparent',
+  headerBg: '#1A2C5C',
 };
 
 export const getTheme = (mode: ThemeMode): AppTheme =>

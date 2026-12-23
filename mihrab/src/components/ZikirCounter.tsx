@@ -10,8 +10,8 @@ interface Props {
 }
 
 const W = 230;
-const H = 280;
-const BODY = `M115 10 C186 10 214 62 214 134 C214 214 176 270 115 270 C54 270 16 214 16 134 C16 62 44 10 115 10 Z`;
+const H = 296;
+const BODY = `M115 10 C186 10 214 62 214 140 C214 222 176 284 115 284 C54 284 16 222 16 140 C16 62 44 10 115 10 Z`;
 
 /** Mihrab'ın kendi zikirmatik çizimi: lacivert gövde, altın çerçeve, altın düğme. */
 export const ZikirCounter: React.FC<Props> = ({ count, target, laps, onTap }) => {
@@ -46,17 +46,17 @@ export const ZikirCounter: React.FC<Props> = ({ count, target, laps, onTap }) =>
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Ellipse cx={115} cy={272} rx={80} ry={7} fill="#000" opacity={0.25} />
+        <Ellipse cx={115} cy={287} rx={80} ry={7} fill="#000" opacity={0.25} />
         <Path d={BODY} fill="url(#body)" stroke="url(#rim)" strokeWidth={3.5} />
         <Path d={BODY} fill="url(#shine)" />
         {/* LCD */}
         <Rect x={42} y={52} width={146} height={56} rx={12} fill="#0B1534" stroke="url(#rim)" strokeWidth={2} />
         <Rect x={50} y={59} width={130} height={42} rx={7} fill="url(#lcd)" />
         {/* İlerleme çizgisi */}
-        <Rect x={60} y={120} width={110} height={3} rx={1.5} fill="#FFFFFF" opacity={0.12} />
-        <Rect x={60} y={120} width={110 * progress} height={3} rx={1.5} fill="#E6C57C" />
+        <Rect x={60} y={116} width={110} height={3} rx={1.5} fill="#FFFFFF" opacity={0.12} />
+        <Rect x={60} y={116} width={110 * progress} height={3} rx={1.5} fill="#E6C57C" />
         {/* Düğme yuvası */}
-        <Circle cx={115} cy={190} r={56} fill="#081129" stroke="url(#rim)" strokeWidth={2.5} />
+        <Circle cx={115} cy={204} r={54} fill="#081129" stroke="url(#rim)" strokeWidth={2.5} />
       </Svg>
 
       <View style={styles.lcd} pointerEvents="none">
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     position: 'absolute',
-    top: 128,
+    top: 124,
     width: W,
     textAlign: 'center',
     color: '#E6C57C',
@@ -115,5 +115,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 2,
   },
-  btnArea: { position: 'absolute', left: 115 - 46, top: 190 - 46, width: 92, height: 92 },
+  btnArea: { position: 'absolute', left: 115 - 46, top: 204 - 46, width: 92, height: 92 },
 });

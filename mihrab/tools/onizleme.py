@@ -41,5 +41,25 @@ async def main():
         await pg.get_by_text("Tecvid", exact=True).last.click(); await pg.wait_for_timeout(900); await shot(pg, "27-tecvid-gece")
         await tab(pg, "Kıble"); await shot(pg, "28-kible-gece")
         await tab(pg, "Takvim"); await shot(pg, "29-takvim-gece")
+        # Mağaza görselleri: üstte 59 pt durum çubuğu için yer bırakan görünüm (1290x2619)
+        ctx2 = await b.new_context(viewport={"width": 430, "height": 873}, device_scale_factor=3, locale="tr-TR",
+                                   timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
+        g = await ctx2.new_page()
+        await g.goto("http://localhost:8080/"); await g.wait_for_timeout(3500)
+        for i in range(4):
+            btn = "Başla" if i == 3 else "Devam"
+            await g.get_by_text(btn, exact=True).last.click(); await g.wait_for_timeout(600)
+        await g.wait_for_timeout(1200)
+        await g.get_by_label("Temayı değiştir").first.click(); await g.wait_for_timeout(1200)
+        await shot(g, "m1-vakitler")
+        await tab(g, "İbadet")
+        for _ in range(7):
+            await g.get_by_label("Zikir sayacını artır").first.click(); await g.wait_for_timeout(120)
+        await g.wait_for_timeout(500); await shot(g, "m3-zikir")
+        await g.get_by_text("Ayarlar", exact=True).last.click(); await g.wait_for_timeout(800)
+        await g.mouse.wheel(0, 640); await g.wait_for_timeout(900); await shot(g, "m2-ezan")
+        await tab(g, "Kur’an"); await shot(g, "m4-kuran")
+        await tab(g, "Kıble"); await shot(g, "m5-kible")
+        await tab(g, "Takvim"); await shot(g, "m6-takvim")
         await b.close()
 asyncio.run(main())
