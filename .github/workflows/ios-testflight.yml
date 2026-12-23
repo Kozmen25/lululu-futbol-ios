@@ -41,7 +41,7 @@ jobs:
           else
             echo "::warning::İmza profili Game Center yetkisi içermiyor, uygulama Game Center yetkisi olmadan derleniyor"
           fi
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=1.0.1
           printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.lululufutbol.app</key><string>lululu AppStore</string></dict></dict></plist>' > export.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist export.plist
       - uses: actions/upload-artifact@v4

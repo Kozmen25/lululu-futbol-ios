@@ -2018,6 +2018,7 @@
             <div class="flex gap-0.5 bg-black/60 p-0.5 rounded-xl border border-white/25 shrink-0">
               <button id="btnMode1P" type="button" class="px-1.5 py-0.5 rounded-lg text-[9px] font-black cursor-pointer">1P Bot</button>
               <button id="btnMode2P" type="button" class="px-1.5 py-0.5 rounded-lg text-[9px] font-black cursor-pointer">2P</button>
+              <button id="btnDifficulty" type="button" title="Bot zorluğu (dokun: değiştir)" class="px-1.5 py-0.5 rounded-lg text-[9px] font-black cursor-pointer">🟡 Normal</button>
             </div>
           </div>
           <!-- Weather Quick Strip -->
@@ -4723,6 +4724,7 @@
         weather: 'clear',
         rarityFilter: 'all',
         mode: '1P',
+        difficulty: 'normal',
         rightTab: 'stages',
         powersUsed: 0,
         bossMatches: 0,
@@ -4829,6 +4831,22 @@
       out: null,
       on: SFX_PREF.get('lululu_sound_on', true),
       musicOn: SFX_PREF.get('lululu_music_on', true),
+      // Ayarlardan ayrı ses düzeyleri (0-1): efekt/tribün/spiker ve menü müziği
+      sfxVol: (() => { try { const v = parseFloat(localStorage.getItem('lululu_sfx_vol')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; } catch (_) { return 1; } })(),
+      musicVol: (() => { try { const v = parseFloat(localStorage.getItem('lululu_music_vol')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; } catch (_) { return 1; } })(),
+      musicOut: null,
+      setVolume(kind, v) {
+        v = Math.max(0, Math.min(1, +v || 0));
+        if (kind === 'music') { this.musicVol = v; try { localStorage.setItem('lululu_music_vol', String(v)); } catch (_) {} }
+        else { this.sfxVol = v; try { localStorage.setItem('lululu_sfx_vol', String(v)); } catch (_) {} }
+        this._applyVolumes();
+      },
+      _applyVolumes() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        try { if (this.out) this.out.gain.setTargetAtTime(0.9 * this.sfxVol, t, 0.03); } catch (_) {}
+        try { if (this.musicOut) this.musicOut.gain.setTargetAtTime(0.9 * this.musicVol, t, 0.03); } catch (_) {}
+      },
       // iOS'ta Web Audio varsayılan olarak "ambient" oturumda çalar: telefonun yan sessiz düğmesi açıksa
       // oyun tamamen sessiz kalır (TestFlight'ta "ses yok" sorunu buydu). Oyunun sesi her zaman duyulsun diye
       // ses oturumunu "playback" yaparız; iOS 17 öncesi için sessiz bir <audio> döngüsü aynı işi görür.
@@ -4863,8 +4881,12 @@
               comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4;
               comp.attack.value = 0.004; comp.release.value = 0.2;
               this.out = this.ctx.createGain();
-              this.out.gain.value = 0.9;
+              this.out.gain.value = 0.9 * this.sfxVol;
               this.out.connect(comp); comp.connect(this.ctx.destination);
+              // Müzik ayrı bir yoldan: kendi ses düzeyi ayarı olsun
+              this.musicOut = this.ctx.createGain();
+              this.musicOut.gain.value = 0.9 * this.musicVol;
+              this.musicOut.connect(comp);
             } catch (_) { this.out = null; }
           }
         }
@@ -5340,7 +5362,7 @@
         bus.gain.linearRampToValueAtTime(this.musicLevel(), ctx.currentTime + 1.2);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass'; lp.frequency.value = 5200;
-        bus.connect(lp); lp.connect(this.dest());
+        bus.connect(lp); lp.connect(this.musicOut || this.dest());
         // Yeni giriş müziği: neşeli, yumuşak tınılı menü ritmi (112 BPM, 16'lık ızgara, 8 ölçülük döngü)
         // Elektrik piyano akorları + marimba ana melodi (yankılı) + yuvarlak bas + hafif davul ve shaker.
         const step = 60 / 112 / 4;
@@ -5538,7 +5560,7 @@
         if (buf.media) {
           // Yedek yol: <audio> öğesiyle çal (iOS bu öğede ses düzeyini değiştirmez, cihaz sesiyle çalar)
           try {
-            const a = new Audio(buf.url); a.setAttribute('playsinline', ''); a.volume = Math.min(1, vol + 0.2);
+            const a = new Audio(buf.url); a.setAttribute('playsinline', ''); a.volume = Math.min(1, vol + 0.2) * this.sfxVol;
             const h = { stop: () => { try { a.pause(); } catch (_) {} } };
             this.spiker.src = h;
             a.onended = a.onerror = () => { if (this.spiker.src === h) this.spiker.src = null; };
@@ -5606,6 +5628,9 @@
       const a = document.getElementById('chkSettingsSound'); if (a) a.checked = SFX.on;
       const b = document.getElementById('chkSettingsMusic'); if (b) b.checked = SFX.musicOn;
       const c = document.getElementById('chkSettingsCommentary'); if (c) c.checked = SFX.commentaryOn;
+      const sv = document.getElementById('sfxVolSlider'), mv = document.getElementById('musicVolSlider');
+      if (sv) { sv.value = Math.round(SFX.sfxVol * 100); const l = document.getElementById('sfxVolVal'); if (l) l.textContent = '%' + sv.value; }
+      if (mv) { mv.value = Math.round(SFX.musicVol * 100); const l = document.getElementById('musicVolVal'); if (l) l.textContent = '%' + mv.value; }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncSoundUI); else syncSoundUI();
     // Uygulama arka plana geçince sesi durdur, geri gelince devam et
@@ -5724,6 +5749,13 @@
       const b2 = document.getElementById('btnMode2P');
       b1.className = profile.mode === '1P' ? 'px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer bg-[#ffe24a] text-[#3a1f00] shadow' : 'px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer text-sky-100';
       b2.className = profile.mode === '2P' ? 'px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer bg-[#ffe24a] text-[#3a1f00] shadow' : 'px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer text-sky-100';
+      const bd = document.getElementById('btnDifficulty');
+      if (bd) {
+        const d = currentDifficulty();
+        bd.textContent = `${d.icon} ${d.label}`;
+        bd.className = 'px-2 py-1 rounded-lg text-[10px] font-black cursor-pointer text-white border border-white/25 ' + (d.id === 'zor' ? 'bg-red-500/70' : d.id === 'kolay' ? 'bg-emerald-500/60' : 'bg-white/10');
+        bd.classList.toggle('hidden', profile.mode !== '1P');
+      }
 
       // Rarity filter pills
       document.querySelectorAll('.rar-btn').forEach(btn => {
@@ -6403,7 +6435,7 @@
       kp.x = lineX - dir * (kp.r * 0.6 + 6); kp.y = GROUND_Y - kp.r; kp.vx = kp.vy = 0; kp.onGround = true; kp.celebRot = 0;
       const r = match.ballR || 26;
       match.ball = { x: lineX - dir * PEN_SPOT, y: GROUND_Y - r, vx: 0, vy: 0, r, angle: 0, fireTimer: 0, invisTimer: 0, bombTimer: 0, trail: [] };
-      const k = 0.25 + 0.25 * Math.max(0, Math.min(1, ((match.stage.botSkill || 1) - 0.8) / 0.42));
+      const k = botK(match.stage.botSkill);
       pen.k = k;
       pen.state = 'aim'; pen.t = 0; pen.dive = null; pen.target = null; pen.early = false;
       pen.aimY = penGoalTop() + Math.random() * (penGoalBottom() - penGoalTop());
@@ -7159,9 +7191,22 @@
     }
     // Bot: aşama zorluğuna göre tepki süresi, isabet ve öngörü değişir.
     // Bot sağdaki kaleyi korur, soldaki kaleye atar (yüzü her zaman sola dönük).
+    // Bot zorluğu (yalnızca 1P): Kolay daha geç tepki verir ve yavaştır, Zor daha keskin ve hızlıdır.
+    // Ödüller de buna göre: Kolay %75, Normal %100, Zor %125 (aşama altını ve XP).
+    const DIFFICULTIES = {
+      kolay:  { id: 'kolay',  label: 'Kolay',  icon: '🟢', k: -0.15, spd: 0.9,  reward: 0.75 },
+      normal: { id: 'normal', label: 'Normal', icon: '🟡', k: 0,     spd: 1,    reward: 1 },
+      zor:    { id: 'zor',    label: 'Zor',    icon: '🔴', k: 0.12,  spd: 1.07, reward: 1.25 }
+    };
+    function currentDifficulty() { return DIFFICULTIES[profile && profile.difficulty] || DIFFICULTIES.normal; }
+    function botDifficulty() { return (profile && profile.mode === '1P') ? currentDifficulty() : DIFFICULTIES.normal; }
+    function botK(skill) {
+      const base = 0.25 + 0.25 * Math.max(0, Math.min(1, ((skill || 1) - 0.8) / 0.42)); // 0.25 = ilk aşama, 0.50 = final boss
+      return Math.max(0.08, Math.min(0.66, base + botDifficulty().k));
+    }
     function computeBotCtrl(bot) {
       const b = match.ball, foe = match.p1;
-      const k = 0.25 + 0.25 * Math.max(0, Math.min(1, (match.stage.botSkill - 0.8) / 0.42)); // 0.25 = ilk aşama, 0.50 = final boss
+      const k = botK(match.stage.botSkill);
       const ai = bot._ai || (bot._ai = { t: 0, targetX: bot.x, noise: 0, wantJump: false, kickDelay: 0, wait: 0 });
       const ctrl = { left: false, right: false, jump: false, lowKick: false, highKick: false };
       if (bot.freezeTimer > 0) return ctrl;
@@ -7469,6 +7514,11 @@
       else if (profile.managerSponsor === 'win_bonus' && won) sponsorCoins = 50;
       else if (profile.managerSponsor === 'xp_boost') xpGain = Math.round(xpGain * 1.3);
       const boostPct = (profile.hasVipCard ? 25 : 0) + (profile.activeCoachId === 'coach_legend' ? 20 : 0);
+      // Zorluk çarpanı: aşama altını ve XP
+      const diff = botDifficulty();
+      const baseBeforeDiff = baseCoins;
+      if (diff.reward !== 1) { baseCoins = Math.round(baseCoins * diff.reward / 5) * 5; xpGain = Math.round(xpGain * diff.reward); }
+      const diffCoins = baseCoins - baseBeforeDiff;
 
       let stageUnlockMsg = '';
       let nextStage = null, starsEarned = 0;
@@ -7550,7 +7600,7 @@
       renderResultScreen({
         won, draw, s1, s2, pw, stg, starsEarned, careerMatch, fullStageReward,
         coins: totalCoins + eventCoins, gems: gemsGain + eventGems, xpGain, fanDelta,
-        baseCoins, goalCoins, diffBonus, cleanSheet, sponsorCoins, boostCoins, boostPct, eventRows,
+        baseCoins, goalCoins, diffBonus, cleanSheet, sponsorCoins, boostCoins, boostPct, eventRows, diff, diffCoins,
         lvlBefore, xpBefore, leveledUp, lvlCoins, lvlGems, stageUnlockMsg, eventMsg, matchPts, goalPts
       });
 
@@ -7619,6 +7669,7 @@
       if (r.cleanSheet) det.push(`Gol yemedin ${fmt(r.cleanSheet)}`);
       if (r.sponsorCoins) det.push(`Sponsor ${fmt(r.sponsorCoins)}`);
       if (r.boostCoins) det.push(`Bonus %${r.boostPct} ${fmt(r.boostCoins)}`);
+      if (r.diff && r.diff.reward !== 1) det.push(r.diff.reward > 1 ? `${r.diff.icon} Zor: +%25 (${fmt(r.diffCoins)})` : `<span class="warn">${r.diff.icon} Kolay: %75 ödül</span>`);
       (r.eventRows || []).forEach(([k, v]) => det.push(`${esc(k)} ${esc(String(v).replace(/\s+/g, ' ').trim())}`));
       det.push(`Sezon puanı +${fmt(r.matchPts + r.goalPts)}`);
       let detHtml = det.map(t => t.startsWith('<span') ? t : `<span>${t}</span>`).join('');
@@ -9038,7 +9089,7 @@
         const p1Ctrl = { left: input.left, right: input.right, jump: input.jump, lowKick: input.lowKick, highKick: input.highKick };
         const p2Ctrl = profile.mode === '1P' ? (match.tutorial ? {} : computeBotCtrl(match.p2)) : { left: input.p2Left, right: input.p2Right, jump: input.p2Jump, lowKick: input.p2Low, highKick: input.p2High };
         updateFighter(match.p1, p1Ctrl, 1);
-        updateFighter(match.p2, p2Ctrl, profile.mode === '1P' ? match.stage.botSkill : 1);
+        updateFighter(match.p2, p2Ctrl, profile.mode === '1P' ? match.stage.botSkill * botDifficulty().spd : 1);
         updateBallPhysics();
         if (match.phase === 'playing') recordReplayFrame();
 
@@ -9315,6 +9366,14 @@
     document.getElementById('btnPlayNow').addEventListener('click', launchWithMatchmaking);
     document.getElementById('btnMode1P').addEventListener('click', () => { profile.mode = '1P'; SFX.tap(); saveProfile(); renderHub(); showToast('🤖 1 Oyuncu vs Bot Modu'); });
     document.getElementById('btnMode2P').addEventListener('click', () => { profile.mode = '2P'; SFX.tap(); saveProfile(); renderHub(); showToast('👥 2 Oyuncu Yerel Modu'); });
+    document.getElementById('btnDifficulty').addEventListener('click', () => {
+      const order = ['kolay', 'normal', 'zor'];
+      const i = order.indexOf(currentDifficulty().id);
+      profile.difficulty = order[(i + 1) % order.length];
+      SFX.tap(); saveProfile(); renderHub();
+      const d = currentDifficulty();
+      showToast(d.id === 'kolay' ? '🟢 Kolay: bot yavaş, ödüller %75' : d.id === 'zor' ? '🔴 Zor: bot keskin, ödüller %125' : '🟡 Normal zorluk');
+    });
     document.getElementById('btnCycleStadium').addEventListener('click', openStadiumModal);
     document.getElementById('hubStadiumPill').addEventListener('click', openStadiumModal);
     document.getElementById('btnCloseStadium').addEventListener('click', () => closeStadiumModal(false));
@@ -11092,6 +11151,14 @@
                 <span>🎵 Menü Müziği</span>
                 <input id="chkSettingsMusic" type="checkbox" checked class="w-5 h-5 accent-cyan-400 cursor-pointer" />
               </label>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-black"><span>🔉 Efekt & Spiker Sesi</span><span id="sfxVolVal" class="text-emerald-300">%100</span></div>
+                <input id="sfxVolSlider" type="range" min="0" max="100" step="5" value="100" class="w-full accent-emerald-400 cursor-pointer" aria-label="Efekt ve spiker ses düzeyi" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-black"><span>🎶 Müzik Sesi</span><span id="musicVolVal" class="text-cyan-300">%100</span></div>
+                <input id="musicVolSlider" type="range" min="0" max="100" step="5" value="100" class="w-full accent-cyan-400 cursor-pointer" aria-label="Müzik ses düzeyi" />
+              </div>
               <label class="flex items-center justify-between text-xs font-black cursor-pointer">
                 <span>🎙️ Maç Spikeri</span>
                 <input id="chkSettingsCommentary" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
@@ -11196,6 +11263,7 @@
         document.getElementById('chkSettingsSound').checked = (typeof SFX !== 'undefined') ? !!SFX.on : true;
         document.getElementById('chkSettingsMusic').checked = (typeof SFX !== 'undefined') ? !!SFX.musicOn : true;
         document.getElementById('chkSettingsCommentary').checked = (typeof SFX !== 'undefined') ? !!SFX.commentaryOn : true;
+        if (typeof syncSoundUI === 'function') syncSoundUI();
         document.getElementById('chkSettingsHaptic').checked = !!ctrlLayout.haptics;
 
         document.querySelectorAll('.editor-pad').forEach((pad) => {
@@ -11280,6 +11348,16 @@
       document.getElementById('ctrlOpacitySlider')?.addEventListener('input', (e) => {
         ctrlLayout.opacity = parseInt(e.target.value, 10) || 100;
         syncEditorUI();
+      });
+      [['sfxVolSlider', 'sfx', 'sfxVolVal'], ['musicVolSlider', 'music', 'musicVolVal']].forEach(([id, kind, lbl]) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.addEventListener('input', () => {
+          const l = document.getElementById(lbl); if (l) l.textContent = '%' + el.value;
+          if (typeof SFX === 'undefined') return;
+          SFX.unlock(); SFX.setVolume(kind, el.value / 100);
+        });
+        // Efekt sesini bırakınca kısa bir örnek çal
+        if (kind === 'sfx') el.addEventListener('change', () => { try { SFX.play(660, 0.12, 'triangle', 0.16); } catch (_) {} });
       });
       document.getElementById('chkSettingsSound')?.addEventListener('change', (e) => {
         if (typeof SFX !== 'undefined') SFX.setOn(!!e.target.checked);
