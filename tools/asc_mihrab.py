@@ -1,3 +1,4 @@
+# 1.0.5 zaten onaylanıp yayına çıktı; geri çekilecek gönderim yok. 1.0.6 yeni sürüm olarak açılıp gönderilir.
 # Ömer (12-23 21:25 UTC): "1.0.5'i geri çek, 1.0.6'yı gönder" — build 8.
 import os, time, jwt, requests, hashlib, glob
 def tok(): return jwt.encode({"iss": "9d221dfb-0698-476a-8a98-7c618247a45b", "iat": int(time.time()), "exp": int(time.time()) + 1200, "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY"], algorithm="ES256", headers={"kid": "5WTX2UXSDK", "typ": "JWT"})
@@ -28,8 +29,9 @@ for i in range(20):
 # 2) düzenlenebilir sürümü 1.0.5 yap
 live=[x for x in vs if x["attributes"]["appStoreState"]=="READY_FOR_SALE"]
 edit=[x for x in vs if x["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION","DEVELOPER_REJECTED","REJECTED","METADATA_REJECTED")]
-if not edit: raise SystemExit("duzenlenebilir surum yok")
-VID=edit[0]["id"]
+if edit: VID=edit[0]["id"]
+else:
+    VID=req("POST","/v1/appStoreVersions",{"data":{"type":"appStoreVersions","attributes":{"platform":"IOS","versionString":VER,"releaseType":"AFTER_APPROVAL"},"relationships":{"app":{"data":{"type":"apps","id":APP}}}}})["data"]["id"]
 req("PATCH",f"/v1/appStoreVersions/{VID}",{"data":{"type":"appStoreVersions","id":VID,"attributes":{"versionString":VER,"releaseType":"AFTER_APPROVAL"}}})
 bid=req("GET","/v1/builds",**{"filter[app]":APP,"filter[version]":BUILD,"filter[preReleaseVersion.version]":VER})["data"][0]["id"]
 req("PATCH",f"/v1/appStoreVersions/{VID}/relationships/build",{"data":{"type":"builds","id":bid}})
