@@ -64,24 +64,13 @@ struct CityIntent: WidgetConfigurationIntent {
 
 // MARK: - Zaman çizelgesi
 
-let PRAYER_NAMES = ["İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı"]
-
 struct PrayerEntry: TimelineEntry {
   let date: Date
-  let cityName: String
-  let times: [Date]      // bugünün 6 vakti
-  let nextIndex: Int     // 0...5
-  let nextTime: Date
+  let d: VakitData
 }
 
 func makeEntry(at now: Date, city: CityEntity) -> PrayerEntry {
-  let today = PrayerCalc.times(for: now, lat: city.lat, lon: city.lon)
-  if let i = today.firstIndex(where: { $0 > now }) {
-    return PrayerEntry(date: now, cityName: city.name, times: today, nextIndex: i, nextTime: today[i])
-  }
-  let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
-  let t2 = PrayerCalc.times(for: tomorrow, lat: city.lat, lon: city.lon)
-  return PrayerEntry(date: now, cityName: city.name, times: today, nextIndex: 0, nextTime: t2[0])
+  PrayerEntry(date: now, d: makeVakitData(at: now, cityName: city.name, lat: city.lat, lon: city.lon))
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -102,141 +91,81 @@ struct Provider: AppIntentTimelineProvider {
         points.append(t.addingTimeInterval(1))
       }
     }
-    // gece yarısı: tarih ve vakit listesi yenilensin
+    // İlerleme çubukları ve gün yayı için 15 dakikada bir ara nokta (ilk 6 saat)
+    for k in 1...24 { points.append(now.addingTimeInterval(Double(k) * 900)) }
     if let midnight = cal.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0, second: 5), matchingPolicy: .nextTime) {
       points.append(midnight)
     }
-    let entries = points.sorted().map { makeEntry(at: $0, city: city) }
-    // Konumum seçiliyse en geç 1 saatte bir konumu tazele
+    let entries = Array(Set(points)).sorted().map { makeEntry(at: $0, city: city) }
     if (configuration.city ?? .gps).id == "gps" {
       return Timeline(entries: entries, policy: .after(now.addingTimeInterval(3600)))
     }
-    return Timeline(entries: entries, policy: .atEnd)
+    return Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600)))
   }
 }
 
-// MARK: - Görünümler
+// MARK: - Widget'lar
 
-/// Gece mavisi zemin (uygulamanın gece modu ile aynı)
-let SUNSET = LinearGradient(
-  colors: [Color(red: 0.09, green: 0.16, blue: 0.35), Color(red: 0.04, green: 0.09, blue: 0.21), Color(red: 0.02, green: 0.04, blue: 0.12)],
-  startPoint: .topLeading, endPoint: .bottomTrailing)
-let CREAM = Color(red: 1.0, green: 0.97, blue: 0.91)
-let GOLD = Color(red: 0.89, green: 0.76, blue: 0.48)
-
-func hhmm(_ d: Date) -> String {
-  let f = DateFormatter()
-  f.locale = Locale(identifier: "tr_TR")
-  f.dateFormat = "HH:mm"
-  return f.string(from: d)
-}
-
-struct SmallView: View {
-  let e: PrayerEntry
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: 4) {
-        Image(systemName: "location.fill").font(.system(size: 9))
-        Text(e.cityName).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-      }.foregroundStyle(GOLD)
-      Spacer(minLength: 0)
-      Text("\(PRAYER_NAMES[e.nextIndex]) vaktine").font(.system(size: 12, weight: .semibold)).foregroundStyle(CREAM.opacity(0.9))
-      Text(e.nextTime, style: .timer)
-        .font(.system(size: 28, weight: .heavy, design: .rounded)).monospacedDigit()
-        .foregroundStyle(CREAM).minimumScaleFactor(0.6).lineLimit(1)
-      Text("Vakit \(hhmm(e.nextTime))").font(.system(size: 12, weight: .bold)).foregroundStyle(GOLD)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-  }
-}
-
-struct MediumView: View {
-  let e: PrayerEntry
-  var body: some View {
-    HStack(spacing: 12) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          Image(systemName: "location.fill").font(.system(size: 9))
-          Text(e.cityName).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-        }.foregroundStyle(GOLD)
-        Spacer(minLength: 0)
-        Text("\(PRAYER_NAMES[e.nextIndex]) vaktine").font(.system(size: 12, weight: .semibold)).foregroundStyle(CREAM.opacity(0.9))
-        Text(e.nextTime, style: .timer)
-          .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
-          .foregroundStyle(CREAM).minimumScaleFactor(0.6).lineLimit(1)
-        Text("Vakit \(hhmm(e.nextTime))").font(.system(size: 12, weight: .bold)).foregroundStyle(GOLD)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      VStack(spacing: 3) {
-        ForEach(0..<6, id: \.self) { i in
-          let active = i == e.nextIndex && Calendar.current.isDate(e.nextTime, inSameDayAs: e.date)
-          HStack {
-            Text(PRAYER_NAMES[i]).font(.system(size: 12, weight: active ? .heavy : .medium))
-            Spacer()
-            Text(hhmm(e.times[i])).font(.system(size: 12, weight: active ? .heavy : .semibold)).monospacedDigit()
-          }
-          .foregroundStyle(active ? Color(red: 0.04, green: 0.09, blue: 0.21) : CREAM)
-          .padding(.horizontal, 7).padding(.vertical, 2)
-          .background(RoundedRectangle(cornerRadius: 6).fill(active ? GOLD : Color.white.opacity(0.10)))
-        }
-      }
-      .frame(width: 128)
-    }
-  }
-}
-
-struct RectView: View {
-  let e: PrayerEntry
-  var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Text("\(PRAYER_NAMES[e.nextIndex]) \(hhmm(e.nextTime))").font(.system(size: 15, weight: .bold))
-      HStack(spacing: 3) {
-        Text(e.nextTime, style: .timer).monospacedDigit()
-        Text("kaldı")
-      }.font(.system(size: 13, weight: .medium))
-      Text(e.cityName).font(.system(size: 11)).opacity(0.7).lineLimit(1)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-struct CircularView: View {
-  let e: PrayerEntry
-  var body: some View {
-    ZStack {
-      AccessoryWidgetBackground()
-      VStack(spacing: 0) {
-        Text(PRAYER_NAMES[e.nextIndex]).font(.system(size: 10, weight: .semibold)).minimumScaleFactor(0.7)
-        Text(hhmm(e.nextTime)).font(.system(size: 14, weight: .bold)).monospacedDigit().minimumScaleFactor(0.7)
-      }
-    }
-  }
-}
-
-struct MihrabWidgetView: View {
+struct NextWidgetView: View {
   @Environment(\.widgetFamily) var family
   let e: PrayerEntry
   var body: some View {
     switch family {
-    case .systemMedium: MediumView(e: e).containerBackground(for: .widget) { SUNSET }
-    case .accessoryRectangular: RectView(e: e).containerBackground(for: .widget) { Color.clear }
-    case .accessoryCircular: CircularView(e: e).containerBackground(for: .widget) { Color.clear }
-    case .accessoryInline:
-      Text("\(PRAYER_NAMES[e.nextIndex]) \(hhmm(e.nextTime))").containerBackground(for: .widget) { Color.clear }
-    default: SmallView(e: e).containerBackground(for: .widget) { SUNSET }
+    case .systemMedium: NextMediumView(d: e.d).containerBackground(for: .widget) { MC.bg }
+    case .systemLarge: LargeView(d: e.d).containerBackground(for: .widget) { MC.bg }
+    case .accessoryRectangular: LockNextRectView(d: e.d).containerBackground(for: .widget) { Color.clear }
+    case .accessoryCircular:
+      ZStack { AccessoryWidgetBackground(); LockCircularView(d: e.d) }.containerBackground(for: .widget) { Color.clear }
+    case .accessoryInline: LockInlineText(d: e.d).containerBackground(for: .widget) { Color.clear }
+    default: NextSmallView(d: e.d).containerBackground(for: .widget) { MC.bg }
     }
   }
 }
 
+/// Sıradaki vakit ve geri sayım (eski "MihrabVakit" türü korunur, eklenmiş widget'lar kaybolmaz)
 struct MihrabWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "MihrabVakit", intent: CityIntent.self, provider: Provider()) { entry in
-      MihrabWidgetView(e: entry)
+      NextWidgetView(e: entry)
     }
-    .configurationDisplayName("Namaz Vakitleri")
-    .description("Bulunduğun yerin vakitleri ve sıradaki ezana geri sayım. Başka şehir için widget'ı düzenle.")
-    .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+    .configurationDisplayName("Sıradaki Vakit")
+    .description("Sıradaki vakte geri sayım ve bugünün vakitleri. Başka şehir için widget'ı düzenle.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+  }
+}
+
+struct ListWidgetView: View {
+  @Environment(\.widgetFamily) var family
+  let e: PrayerEntry
+  var body: some View {
+    switch family {
+    case .systemMedium: ArcMediumView(d: e.d).containerBackground(for: .widget) { MC.bg }
+    default: ListSmallView(d: e.d).containerBackground(for: .widget) { MC.bg }
+    }
+  }
+}
+
+/// Vakit listesi ve uzun "gün yayı" widget'ı
+struct MihrabListWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: "MihrabListe", intent: CityIntent.self, provider: Provider()) { entry in
+      ListWidgetView(e: entry)
+    }
+    .configurationDisplayName("Vakit Çizelgesi")
+    .description("Altı vakit bir arada; uzun boyda gün yayı ile.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
+/// Kilit ekranı: altı vakit (3 x 2)
+struct MihrabAllTimesWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(kind: "MihrabTumVakitler", intent: CityIntent.self, provider: Provider()) { entry in
+      LockAllRectView(d: entry.d).containerBackground(for: .widget) { Color.clear }
+    }
+    .configurationDisplayName("Tüm Vakitler")
+    .description("Kilit ekranında bugünün altı vakti; sıradaki vakit vurgulu.")
+    .supportedFamilies([.accessoryRectangular])
   }
 }
 
@@ -244,6 +173,7 @@ struct MihrabWidget: Widget {
 struct MihrabWidgetBundle: WidgetBundle {
   var body: some Widget {
     MihrabWidget()
+    MihrabListWidget()
     MihrabAllTimesWidget()
     MihrabLiveActivity()
   }

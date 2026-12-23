@@ -1,0 +1,24 @@
+name: mihrab-widget-onizleme
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  ciz:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Widget görünümlerini derle ve çiz
+        working-directory: mihrab
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"
+          swiftc -parse-as-library -O -target arm64-apple-macos14 \
+            targets/widget/PrayerCalc.swift targets/widget/WidgetViews.swift tools/widget-onizleme/main.swift \
+            -o /tmp/ciz 2>&1 | tee /tmp/derle.log || true
+          test -x /tmp/ciz || { echo "derleme basarisiz"; exit 1; }
+          /tmp/ciz /tmp/widget-out
+      - name: Görselleri dala koy
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan mihrab-widget-onizleme; git rm -rqf .
+          cp /tmp/widget-out/*.png . ; git add *.png; git commit -qm "Mihrab widget önizleme"
+          git push -f origin mihrab-widget-onizleme
