@@ -137,7 +137,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.mockTitle}>İkindi vaktine {mins} dk kaldı</Text>
-              <Text style={styles.mockBody}>İkindi ezanının okunmasına {mins} dakika kaldı.</Text>
+              <Text style={styles.mockBody}>İkindi vaktinin girmesine {mins} dakika var. Ney sesiyle hatırlatılır.</Text>
             </View>
           </View>
           <View style={[styles.mockNotif, { marginTop: 8 }]}>
@@ -146,7 +146,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.mockTitle}>İkindi vakti girdi</Text>
-              <Text style={styles.mockBody}>Zil sesiyle haber verilir. Hayırlı vakitler.</Text>
+              <Text style={styles.mockBody}>Vakit tam girdiğinde bildirim gelir. Hayırlı vakitler.</Text>
             </View>
           </View>
 

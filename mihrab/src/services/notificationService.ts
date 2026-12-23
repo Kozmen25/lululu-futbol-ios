@@ -3,8 +3,17 @@ import * as Notifications from 'expo-notifications';
 import { City } from '../data/cities';
 import { calculatePrayerSchedule, PrayerKey } from './prayerService';
 import { formatQuote, pickQuote } from '../data/notificationQuotes';
-
-export type NotificationSoundProfile = 'zil' | 'varsayilan' | 'sessiz';
+import {
+  AtTimeSoundChoice,
+  DEFAULT_AT_TIME_SOUND,
+  DEFAULT_REMINDER_SOUND,
+  EZAN,
+  NOTIFICATION_SOUNDS,
+  SoundChoice,
+  isValidAtTimeChoice,
+  isValidSoundChoice,
+  soundInfo,
+} from '../data/notificationSounds';
 export type ReminderMinutes = 0 | 10 | 15 | 30 | 45 | 60;
 
 export interface NotificationSettings {
@@ -13,7 +22,10 @@ export interface NotificationSettings {
   atTime: boolean;
   /** Vakitten önce hatırlatma (0 = kapalı) */
   reminderMinutes: ReminderMinutes;
-  soundProfile: NotificationSoundProfile;
+  /** Vakitten önceki hatırlatmanın sesi (ezan asla değil) */
+  reminderSound: SoundChoice;
+  /** Vakit girince çalacak ses (ezan yalnızca burada) */
+  atTimeSound: AtTimeSoundChoice;
   prayers: Record<PrayerKey, boolean>;
 }
 
@@ -21,7 +33,8 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   enabled: true,
   atTime: true,
   reminderMinutes: 45,
-  soundProfile: 'zil',
+  reminderSound: DEFAULT_REMINDER_SOUND,
+  atTimeSound: DEFAULT_AT_TIME_SOUND,
   prayers: {
     fajr: true,
     sunrise: false,
@@ -47,15 +60,20 @@ export function migrateNotificationSettings(raw: any): NotificationSettings {
     // 1.0.x'te ayar kaydı hatalıydı; yeni sürümde açık başlat.
     merged.enabled = true;
   }
-  if (!['zil', 'varsayilan', 'sessiz'].includes(merged.soundProfile)) {
-    merged.soundProfile = 'zil';
+  // 1.0.4 ve öncesi: tek "soundProfile" (zil / telefon sesi / sessiz)
+  if (raw.soundProfile !== undefined && raw.reminderSound === undefined) {
+    if (raw.soundProfile === 'sessiz' || raw.soundProfile === 'varsayilan') {
+      merged.reminderSound = raw.soundProfile;
+      merged.atTimeSound = raw.soundProfile;
+    }
   }
+  if (!isValidSoundChoice(merged.reminderSound)) merged.reminderSound = DEFAULT_REMINDER_SOUND;
+  if (!isValidAtTimeChoice(merged.atTimeSound)) merged.atTimeSound = DEFAULT_AT_TIME_SOUND;
+  delete merged.soundProfile;
   delete merged.minutesBefore;
   return merged as NotificationSettings;
 }
 
-const ANDROID_CHANNEL_VAKIT = 'vakit';
-const ANDROID_CHANNEL_HATIRLATMA = 'hatirlatma';
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -69,18 +87,27 @@ if (Platform.OS !== 'web') {
   });
 }
 
+/** Android'de kanal sesi sabit olduğundan her ses için ayrı kanal. */
+function channelFor(choice: string): string {
+  return `ses_${choice}`;
+}
+
 async function ensureAndroidChannels() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_VAKIT, {
-    name: 'Vakit girdi',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'vakit_zili.wav',
-  });
-  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_HATIRLATMA, {
-    name: 'Vakit hatırlatması',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'hatirlatma.wav',
-  });
+  const all: string[] = [
+    ...NOTIFICATION_SOUNDS.map((x) => x.id),
+    ...(EZAN ? ['ezan'] : []),
+    'varsayilan',
+    'sessiz',
+  ];
+  for (const id of all) {
+    const info = soundInfo(id);
+    await Notifications.setNotificationChannelAsync(channelFor(id), {
+      name: info ? info.label : id === 'sessiz' ? 'Sessiz' : 'Telefon sesi',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: info ? info.file : id === 'sessiz' ? null : 'default',
+    });
+  }
 }
 
 export async function getNotificationPermission(): Promise<boolean> {
@@ -114,13 +141,11 @@ export async function autoRequestNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
-function soundFor(
-  profile: NotificationSoundProfile,
-  kind: 'vakit' | 'hatirlatma'
-): boolean | string {
-  if (profile === 'sessiz') return false;
-  if (profile === 'varsayilan') return true;
-  return kind === 'vakit' ? 'vakit_zili.wav' : 'hatirlatma.wav';
+function soundFor(choice: string): boolean | string {
+  if (choice === 'sessiz') return false;
+  if (choice === 'varsayilan') return true;
+  const info = soundInfo(choice);
+  return info ? info.file : true;
 }
 
 function reminderBody(
@@ -133,8 +158,8 @@ function reminderBody(
   if (key === 'sunrise') {
     return `Güneşin doğmasına ${mins} dakika kaldı (${time}). Sabah namazını kılmadıysan acele et.`;
   }
-  const name = key === 'fajr' ? 'Sabah' : label;
-  return `${name} ezanının okunmasına ${mins} dakika kaldı. Vakit ${time}, ${cityName}.`;
+  const name = key === 'fajr' ? 'İmsak' : label;
+  return `${name} vaktinin girmesine ${mins} dakika var. Vakit henüz girmedi; vakit ${time}, ${cityName}.`;
 }
 
 // iOS en fazla 64 bekleyen bildirim tutar; güvenli sınır.
@@ -176,7 +201,7 @@ export async function reschedulePrayerNotifications(
           if (at > now + 5000) {
             await Notifications.scheduleNotificationAsync({
               content: {
-                title: `${p.label} vaktine ${settings.reminderMinutes} dk kaldı`,
+                title: `${p.label} vaktinin girmesine ${settings.reminderMinutes} dk var`,
                 body: `${reminderBody(
                   p.label,
                   p.key,
@@ -184,14 +209,15 @@ export async function reschedulePrayerNotifications(
                   p.formatted,
                   city.name
                 )}\n${formatQuote(pickQuote(p.time, pi, 0))}`,
-                sound: soundFor(settings.soundProfile, 'hatirlatma'),
+                // Hatırlatmada ezan sesi asla çalmaz.
+                sound: soundFor(settings.reminderSound),
                 data: { prayer: p.key, kind: 'hatirlatma' },
               },
               trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: new Date(at),
                 ...(Platform.OS === 'android'
-                  ? { channelId: ANDROID_CHANNEL_HATIRLATMA }
+                  ? { channelId: channelFor(settings.reminderSound) }
                   : {}),
               },
             });
@@ -201,6 +227,11 @@ export async function reschedulePrayerNotifications(
 
         if (settings.atTime && count < MAX_PENDING) {
           const at = p.time.getTime();
+          // Güneş doğuşu ezan vakti değildir: ezan yerine hatırlatma sesi.
+          const atChoice =
+            isSunrise && settings.atTimeSound === 'ezan'
+              ? settings.reminderSound
+              : settings.atTimeSound;
           if (at > now + 5000) {
             await Notifications.scheduleNotificationAsync({
               content: {
@@ -210,14 +241,14 @@ export async function reschedulePrayerNotifications(
                 body: isSunrise
                   ? `Kerahat vakti başladı. Yaklaşık 45 dakika namaz kılınmaz.`
                   : `${formatQuote(pickQuote(p.time, pi, 1))}\n${city.name} için hayırlı vakitler.`,
-                sound: soundFor(settings.soundProfile, 'vakit'),
+                sound: soundFor(atChoice),
                 data: { prayer: p.key, kind: 'vakit' },
               },
               trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: new Date(at),
                 ...(Platform.OS === 'android'
-                  ? { channelId: ANDROID_CHANNEL_VAKIT }
+                  ? { channelId: channelFor(atChoice) }
                   : {}),
               },
             });
@@ -231,7 +262,7 @@ export async function reschedulePrayerNotifications(
   }
 }
 
-/** Ayarlardaki "Dene" düğmesi: 5 sn sonra örnek bildirim gönderir. */
+/** Ayarlardaki "Dene" düğmesi: 5 sn sonra örnek hatırlatma gönderir. */
 export async function sendTestNotification(
   settings: NotificationSettings,
   cityName: string
@@ -243,15 +274,15 @@ export async function sendTestNotification(
   const mins = settings.reminderMinutes || 45;
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: `İkindi vaktine ${mins} dk kaldı`,
-      body: `İkindi ezanının okunmasına ${mins} dakika kaldı. (Örnek bildirim, ${cityName})\n${formatQuote(pickQuote(new Date(), 3, 0))}`,
-      sound: soundFor(settings.soundProfile, 'hatirlatma'),
+      title: `Örnek: İkindi vaktinin girmesine ${mins} dk var`,
+      body: `İkindi vaktinin girmesine ${mins} dakika var. Bu bir deneme bildirimidir, vakit girmedi. (${cityName})\n${formatQuote(pickQuote(new Date(), 3, 0))}`,
+      sound: soundFor(settings.reminderSound),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds: 5,
       ...(Platform.OS === 'android'
-        ? { channelId: ANDROID_CHANNEL_HATIRLATMA }
+        ? { channelId: channelFor(settings.reminderSound) }
         : {}),
     },
   });

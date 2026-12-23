@@ -11,11 +11,12 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { SoundPickerModal } from '../components/SoundPickerModal';
+import { EZAN, soundInfo } from '../data/notificationSounds';
 import { KazaKey, useApp } from '../context/AppContext';
 import { ZIKIR_PRESETS } from '../data/dailyContent';
 import { PrayerKey, toDateKey } from '../services/prayerService';
 import {
-  NotificationSoundProfile,
   ReminderMinutes,
   sendTestNotification,
 } from '../services/notificationService';
@@ -30,11 +31,11 @@ export type SubTab = 'zikir' | 'kaza' | 'ayarlar';
 
 const TARGET_OPTIONS = [33, 99, 100, 0];
 const MINUTES_OPTIONS: ReminderMinutes[] = [0, 15, 30, 45, 60];
-const SOUND_OPTIONS: { key: NotificationSoundProfile; label: string }[] = [
-  { key: 'zil', label: 'Mihrab Zili' },
-  { key: 'varsayilan', label: 'Telefon Sesi' },
-  { key: 'sessiz', label: 'Sessiz' },
-];
+function soundLabel(id: string): string {
+  if (id === 'varsayilan') return 'Telefon Sesi';
+  if (id === 'sessiz') return 'Sessiz';
+  return soundInfo(id)?.label ?? id;
+}
 const PRAYER_NOTIF_ROWS: { key: PrayerKey; label: string }[] = [
   { key: 'fajr', label: 'İmsak' },
   { key: 'sunrise', label: 'Güneş' },
@@ -76,6 +77,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
     resetKaza,
   } = useApp();
   const [testNotifMsg, setTestNotifMsg] = useState<string | null>(null);
+  const [soundPicker, setSoundPicker] = useState<'atTime' | 'reminder' | null>(null);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
 
@@ -851,7 +853,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                   VAKİT BİLDİRİMLERİ & EZAN SESİ
                 </Text>
                 <Text style={[styles.notifSub, { color: theme.textSecondary }]}>
-                  Vakit girince zil sesiyle ve vakitten önce hatırlatma bildirimi
+                  Vakit girince seçtiğin sesle bildirim, vakitten önce ney sesiyle hatırlatma
                 </Text>
               </View>
               <Switch
@@ -869,51 +871,59 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
 
             {notificationSettings.enabled && (
               <>
-                <View style={styles.minutesWrap}>
-                  <Text
-                    style={[styles.minutesLabel, { color: theme.textMuted }]}
-                  >
-                    Bildirim Sesi
-                  </Text>
-                  <View style={styles.minutesPills}>
-                    {SOUND_OPTIONS.map((opt) => {
-                      const active =
-                        notificationSettings.soundProfile === opt.key;
-                      return (
-                        <Pressable
-                          key={opt.key}
-                          onPress={() =>
-                            updateNotificationSettings((prev) => ({
-                              ...prev,
-                              soundProfile: opt.key,
-                            }))
-                          }
-                          style={[
-                            styles.minutePill,
-                            {
-                              backgroundColor: active
-                                ? theme.primary
-                                : theme.surfaceMuted,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.minutePillText,
-                              {
-                                color: active
-                                  ? theme.textOnPrimary
-                                  : theme.textSecondary,
-                              },
-                            ]}
-                          >
-                            {opt.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                <Pressable
+                  onPress={() => setSoundPicker('atTime')}
+                  style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+                >
+                  <Ionicons name="moon-outline" size={20} color={theme.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.soundRowTitle, { color: theme.text }]}>Vakit girince çalacak ses</Text>
+                    <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
+                      {soundLabel(notificationSettings.atTimeSound)}
+                      {EZAN ? '' : ' · Ezan sesi yakında'}
+                    </Text>
                   </View>
-                </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                </Pressable>
+                <Pressable
+                  onPress={() => setSoundPicker('reminder')}
+                  style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+                >
+                  <Ionicons name="musical-notes-outline" size={20} color={theme.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.soundRowTitle, { color: theme.text }]}>Hatırlatma sesi</Text>
+                    <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
+                      {soundLabel(notificationSettings.reminderSound)} · ezan sesi değil
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                </Pressable>
+                <SoundPickerModal
+                  visible={soundPicker !== null}
+                  title={soundPicker === 'atTime' ? 'Vakit girince' : 'Hatırlatma sesi'}
+                  subtitle={
+                    soundPicker === 'atTime'
+                      ? 'Vakit tam girdiğinde çalar. Dinlemek için ▶ simgesine dokun.'
+                      : 'Vakitten önceki hatırlatmada çalar. Ezan sesi burada kullanılmaz, böylece vakit girmeden ezan duyulmaz.'
+                  }
+                  value={
+                    soundPicker === 'atTime'
+                      ? notificationSettings.atTimeSound
+                      : notificationSettings.reminderSound
+                  }
+                  allowEzan={soundPicker === 'atTime'}
+                  theme={theme}
+                  onClose={() => setSoundPicker(null)}
+                  onSelect={(id) => {
+                    const which = soundPicker;
+                    updateNotificationSettings((prev) =>
+                      which === 'atTime'
+                        ? { ...prev, atTimeSound: id as any }
+                        : { ...prev, reminderSound: id as any }
+                    );
+                    setSoundPicker(null);
+                  }}
+                />
 
                 <View style={[styles.prayerSwitchRow, { marginTop: 10 }]}>
                   <Text style={[styles.prayerSwitchLabel, { color: theme.text }]}>
@@ -1055,7 +1065,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               kaza namazı takibini tek çatı altında, tamamen reklamsız sunar.
             </Text>
             <Text style={[styles.versionText, { color: theme.textMuted }]}>
-              Sürüm 1.0.4 • Reklamsız & Çevrimdışı
+              Sürüm 1.0.5 • Reklamsız & Çevrimdışı
             </Text>
           </View>
 
@@ -1425,6 +1435,18 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 10,
   },
+  soundRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  soundRowTitle: { fontSize: 15, fontWeight: '600' },
+  soundRowSub: { fontSize: 13, marginTop: 2 },
   minutePillText: {
     fontSize: 12,
     fontWeight: '700',

@@ -2,14 +2,14 @@
   "expo": {
     "name": "Mihrab",
     "slug": "mihrab-ezan-vakti",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mihrab.ezanvakti",
-      "buildNumber": "5",
+      "buildNumber": "6",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -75,8 +75,16 @@
         {
           "color": "#B23C12",
           "sounds": [
-            "./assets/sounds/vakit_zili.wav",
-            "./assets/sounds/hatirlatma.wav"
+            "./assets/sounds/ney_hicaz.wav",
+            "./assets/sounds/ney_ussak.wav",
+            "./assets/sounds/ney_rast.wav",
+            "./assets/sounds/ney_huseyni.wav",
+            "./assets/sounds/ney_nihavend.wav",
+            "./assets/sounds/ney_kurdi.wav",
+            "./assets/sounds/ney_saba.wav",
+            "./assets/sounds/ney_segah.wav",
+            "./assets/sounds/ney_isonlu.wav",
+            "./assets/sounds/tesbih.wav"
           ]
         }
       ],
