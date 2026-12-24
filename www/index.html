@@ -1527,7 +1527,16 @@
     /* Maç sonu: kart her zaman ekrana sığar; sığmazsa kaydırılabilir, düğmeler hep erişilebilir */
     #resultOverlay { justify-content: flex-start !important; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;
       padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important; }
-    #resultOverlay > .res-card.res-v2 { margin: auto 0; flex-shrink: 0; }
+    #resultOverlay > .res-card.res-v2 { margin: auto 0; flex-shrink: 0;
+      max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; }
+    /* Orta bölüm sığmazsa kendi içinde kayar; başlık, skor ve düğmeler hep ekranda kalır */
+    #resultOverlay > .res-card.res-v2 > #resBreakdown { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+    #resultOverlay > .res-card.res-v2 > .rv-head, #resultOverlay > .res-card.res-v2 > .rv-sub, #resultOverlay > .res-card.res-v2 > .rv-board,
+    #resultOverlay > .res-card.res-v2 > .res-note, #resultOverlay > .res-card.res-v2 > .res-actions { flex-shrink: 0; }
+    /* Maç ekranı dokunmatik kaydırmayı kapatıyor; sonuç ekranı açıkken kaydırmaya izin ver */
+    #matchScreen.res-open, #matchScreen.res-open > .screen-enter { touch-action: pan-y !important; }
+    #resultOverlay > .res-card.res-v2.measuring { max-height: none !important; }
+    #resultOverlay > .res-card.res-v2.measuring > #resBreakdown { flex: none; overflow: visible; }
     #resultOverlay .res-actions { position: relative; z-index: 2; }
     @media (max-height: 470px) {
       #resultOverlay > .res-card.res-v2 { padding: 8px 14px 10px; gap: 5px; }
@@ -6746,6 +6755,7 @@
       document.getElementById('matchScreen').classList.remove('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('resultOverlay').classList.add('hidden');
+      document.getElementById('matchScreen').classList.remove('res-open');
       SFX.stopMusic(); SFX.startStadiumAmbience(); SFX.startCommentary();
 
       const p1Char = CHARACTERS.find(c => c.id === p1Id);
@@ -7609,6 +7619,8 @@
         : (nextStage ? '⏭ Sonraki Aşama' : (won || draw ? '⚽ Yeni Maç' : '🔁 Tekrar Dene'));
       const resOv = document.getElementById('resultOverlay');
       resOv.classList.remove('hidden'); resOv.scrollTop = 0;
+      document.getElementById('matchScreen').classList.add('res-open');
+      { const bd = document.getElementById('resBreakdown'); if (bd) bd.scrollTop = 0; }
       fitResultCardSoon();
     }
 
@@ -7735,6 +7747,7 @@
       const ov = document.getElementById('resultOverlay'), card = document.getElementById('resCard');
       if (!ov || !card || ov.classList.contains('hidden')) return;
       card.style.zoom = '1';
+      card.classList.add('measuring');
       const cs = getComputedStyle(ov);
       const vv = window.visualViewport;
       // Görünür alan: kaplamanın kendisi ile pencere/görünür alanın küçüğü (iOS'ta kaplama ekrandan büyük ölçülebiliyor)
@@ -7743,6 +7756,7 @@
       const availH = vh - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
       const availW = vw - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       const h = card.scrollHeight || card.offsetHeight, w = card.offsetWidth;
+      card.classList.remove('measuring');
       if (!h || !w || !(availH > 0) || !(availW > 0)) return;
       const sc = Math.min(1, availH / h, availW / w);
       // zoom: giriş animasyonunun transform'u ile çakışmaz ve yerleşimi de küçültür; çok küçükse kaydırma devreye girer
