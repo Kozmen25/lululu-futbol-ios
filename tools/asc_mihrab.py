@@ -1,18 +1,16 @@
-# 1.0.5 zaten onaylanıp yayına çıktı; geri çekilecek gönderim yok. 1.0.6 yeni sürüm olarak açılıp gönderilir.
-# Ömer (12-23 21:25 UTC): "1.0.5'i geri çek, 1.0.6'yı gönder" — build 8.
+# Ömer (12-24 05:56 UTC): "1.0.6'yı geri çek, 1.0.7'yi gönder" — build 9. 1.0.6 onaylandıysa 1.0.7 yeni sürüm açılır.
 import os, time, jwt, requests, hashlib, glob
 def tok(): return jwt.encode({"iss": "9d221dfb-0698-476a-8a98-7c618247a45b", "iat": int(time.time()), "exp": int(time.time()) + 1200, "aud": "appstoreconnect-v1"}, os.environ["ASC_KEY"], algorithm="ES256", headers={"kid": "5WTX2UXSDK", "typ": "JWT"})
-B="https://api.appstoreconnect.apple.com"; APP="6848850472"; VER="1.0.6"; BUILD="8"
+B="https://api.appstoreconnect.apple.com"; APP="6848850472"; VER="1.0.7"; BUILD="9"
 def req(m,p,body=None,**k):
     r=requests.request(m,B+p,headers={"Authorization":"Bearer "+tok(),"Content-Type":"application/json"},json=body,params=k); print(m,p,r.status_code)
     if r.status_code>=400: print(r.text[:900])
     return r.json() if r.text else {}
-WHATS="""• Ezan sesi: vakit tam girdiğinde Ayasofya'dan ezan (açılıp kapatılabilir)
-• 30 yeni bildirim sesi: ney, kanun, ud, def, tesbih, su, kuş ve daha fazlası
-• Kilit ekranında vakitler: aşağı çekince altı vakit ve geri sayım
-• Kilit ekranına "Tüm Vakitler" widget'ı
-• Ayarlar artık her ekranda sağ üstte
-• Yeni zikirmatik, gece modu ve açılış ekranı"""
+WHATS="""• Yenilenen widget'lar: 9 seçenek, lacivert-altın tasarım
+• Ana ekran: küçük, uzun ve büyük boyda geri sayım ve vakit çizelgesi
+• Uzun "gün yayı" widget'ı: altı vakit bir bakışta
+• Kilit ekranı: sıradaki vakit, tüm vakitler, yuvarlak geri sayım, tek satır
+• Ezan sesi, 30 bildirim sesi ve kilit ekranında vakitler"""
 def vers():
     vs=req("GET",f"/v1/apps/{APP}/appStoreVersions",limit=20)["data"]
     for x in vs: print("VER",x["id"],x["attributes"]["versionString"],x["attributes"]["appStoreState"])
