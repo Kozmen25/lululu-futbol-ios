@@ -22,18 +22,35 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: mihrab/package-lock.json }
       - run: npm ci
-      - name: Yükleme anahtarı (GitHub gizli değişkenlerinden)
+      - name: Yükleme anahtarı (ilk koşuda üretilir, şifreli olarak mihrab-android-anahtar dalında saklanır)
         env:
-          KS_B64: ${{ secrets.MIHRAB_UPLOAD_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.MIHRAB_UPLOAD_PASSWORD }}
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
-            echo "Yükleme anahtarı yok: yalnızca deneme (debug imzalı) APK üretilecek, Play'e yüklenemez."
-            echo "SIGNED=0" >> $GITHUB_ENV; exit 0
+          set -e
+          test -n "$ASC_KEY" || { echo "ASC_KEY_P8 gizli değişkeni yok"; exit 1; }
+          ENC_KEY=$(printf '%s|mihrab-android-upload-v1|enc' "$ASC_KEY" | sha256sum | cut -d' ' -f1)
+          PASS=$(printf '%s|mihrab-android-upload-v1|pass' "$ASC_KEY" | sha256sum | cut -c1-40)
+          echo "::add-mask::$ENC_KEY"; echo "::add-mask::$PASS"
+          REPO="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          K=$RUNNER_TEMP/anahtar; mkdir -p $K && cd $K
+          if git ls-remote --exit-code "$REPO" refs/heads/mihrab-android-anahtar >/dev/null 2>&1; then
+            git clone -q --depth 1 -b mihrab-android-anahtar "$REPO" dal
+            ENC_KEY="$ENC_KEY" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in dal/upload.jks.enc -out upload.jks -pass env:ENC_KEY
+            echo "Var olan yükleme anahtarı kullanılıyor"
+          else
+            keytool -genkeypair -keystore upload.jks -storetype PKCS12 -alias mihrab-upload -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Mihrab Ezan Vakti, O=Mihrab, C=TR"
+            mkdir dal && cd dal && git init -q -b mihrab-android-anahtar
+            ENC_KEY="$ENC_KEY" openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in ../upload.jks -out upload.jks.enc -pass env:ENC_KEY
+            printf '%s\n' "Mihrab Android yükleme anahtarı (AES-256 şifreli; çözme anahtarı ASC_KEY_P8 gizli değişkeninden türetilir)." "ASC_KEY_P8 değişirse bu dosya açılamaz; o durumda Play Console'dan yükleme anahtarı sıfırlanır." > OKU.txt
+            git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Mihrab Android yükleme anahtarı (şifreli)"
+            git push -q "$REPO" mihrab-android-anahtar
+            cd .. ; echo "Yeni yükleme anahtarı üretildi ve şifreli olarak saklandı"
           fi
-          printf '%s' "$KS_B64" | base64 --decode > $RUNNER_TEMP/upload.jks
+          keytool -list -v -keystore upload.jks -storepass "$PASS" -alias mihrab-upload | grep -E "SHA1:|SHA256:" > $RUNNER_TEMP/parmak-izi.txt
           mkdir -p ~/.gradle
-          { echo "MIHRAB_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks"; echo "MIHRAB_UPLOAD_STORE_PASSWORD=$KS_PASS"; echo "MIHRAB_UPLOAD_KEY_ALIAS=mihrab-upload"; echo "MIHRAB_UPLOAD_KEY_PASSWORD=$KS_PASS"; } >> ~/.gradle/gradle.properties
+          { echo "MIHRAB_UPLOAD_STORE_FILE=$K/upload.jks"; echo "MIHRAB_UPLOAD_STORE_PASSWORD=$PASS"; echo "MIHRAB_UPLOAD_KEY_ALIAS=mihrab-upload"; echo "MIHRAB_UPLOAD_KEY_PASSWORD=$PASS"; } >> ~/.gradle/gradle.properties
           echo "SIGNED=1" >> $GITHUB_ENV
       - name: Prebuild
         run: CI=1 npx expo prebuild -p android --no-install
@@ -53,5 +70,6 @@ jobs:
           cp $B/apk/release/app-release.apk "mihrab-$VER-$VC.apk"
           [ "$SIGNED" = "1" ] && cp $B/bundle/release/app-release.aab "mihrab-$VER-$VC.aab"
           echo "${{ github.sha }} run ${{ github.run_id }} imzali=$SIGNED" > kaynak.txt
+          [ -f $RUNNER_TEMP/parmak-izi.txt ] && cp $RUNNER_TEMP/parmak-izi.txt yukleme-anahtari-parmak-izi.txt
           git add . && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Mihrab Android $VER ($VC)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mihrab-android-cikti
