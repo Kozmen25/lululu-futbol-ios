@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install pyjwt cryptography requests
-      - name: App Store Connect bilgisini oku (yalnızca okuma)
+      - name: 1.0.1 build 18 ile incelemeye gönder (Ömer onayladı)
         env:
           ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
-        run: python tools/asc_mihrab.py
+        run: python tools/asc_101.py
