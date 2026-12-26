@@ -21,6 +21,8 @@ import { PrayerKey, toDateKey } from '../services/prayerService';
 import {
   ReminderMinutes,
   effectiveAtTimeSound,
+  getExactAlarmOk,
+  requestExactAlarm,
   sendTestNotification,
 } from '../services/notificationService';
 
@@ -89,14 +91,17 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
     adjustKaza,
     addKazaYears,
     resetKaza,
+    refreshNotifications,
   } = useApp();
   const [testNotifMsg, setTestNotifMsg] = useState<string | null>(null);
   const [soundPicker, setSoundPicker] = useState<'atTime' | 'reminder' | PrayerKey | null>(null);
   const [liveOn, setLiveOn] = useState(false);
   const [liveOk] = useState(() => liveSupported());
   const [widgetHelp, setWidgetHelp] = useState(false);
+  const [exactOk, setExactOk] = useState(true);
   useEffect(() => {
     getLiveEnabled().then(setLiveOn).catch(() => {});
+    getExactAlarmOk().then(setExactOk).catch(() => {});
   }, []);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
@@ -1096,9 +1101,9 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                     </View>
                   ))}
                   <Text style={[styles.vibrateNote, { color: theme.textMuted }]}>
-                    Telefon sessizdeyken ses çalmaz, bildirim titreşimle gelir. Titreşim
-                    iPhone Ayarlar › Ses ve Dokunuş bölümündeki sessiz mod titreşimi
-                    ayarına bağlıdır. "Sessiz" seçeneği sesi kapatır, titreşimi bırakır.
+                    {Platform.OS === 'android'
+                      ? 'Telefon sessizdeyken ses çalmaz, bildirim titreşimle gelir. Android’de her ses ayrı bir bildirim kanalıdır; Ayarlar › Uygulamalar › Mihrab › Bildirimler bölümünden kanalları ayrıca yönetebilirsin. "Sessiz" seçeneği sesi kapatır, titreşimi bırakır.'
+                      : 'Telefon sessizdeyken ses çalmaz, bildirim titreşimle gelir. Titreşim iPhone Ayarlar › Ses ve Dokunuş bölümündeki sessiz mod titreşimi ayarına bağlıdır. "Sessiz" seçeneği sesi kapatır, titreşimi bırakır.'}
                   </Text>
                 </View>
               </>
@@ -1106,6 +1111,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
           </View>
 
           {/* Lock screen & widget card */}
+          {Platform.OS === 'ios' && (
           <View
             style={[
               styles.sectionCard,
@@ -1163,6 +1169,43 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               </View>
             )}
           </View>
+          )}
+
+          {/* Android: exact alarm card */}
+          {Platform.OS === 'android' && (
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Text style={[styles.cardEyebrow, { color: theme.gold }]}>
+                TAM VAKTİNDE BİLDİRİM
+              </Text>
+              <Text style={[styles.soundRowSub, { color: theme.textMuted, marginTop: 6 }]}>
+                {exactOk
+                  ? 'Açık. Vakit bildirimleri dakikası dakikasına gelir.'
+                  : 'Kapalı. Android pil tasarrufu için bildirimleri birkaç dakika geciktirebilir. Dakikası dakikasına gelmesi için “Alarm ve hatırlatıcılar” iznini aç.'}
+              </Text>
+              {!exactOk && (
+                <Pressable
+                  onPress={async () => {
+                    const ok = await requestExactAlarm();
+                    setExactOk(ok);
+                    if (ok) refreshNotifications();
+                  }}
+                  style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+                >
+                  <Ionicons name="alarm-outline" size={20} color={theme.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.soundRowTitle, { color: theme.text }]}>İzni aç</Text>
+                    <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>Alarm ve hatırlatıcılar</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                </Pressable>
+              )}
+            </View>
+          )}
 
           {/* About Card */}
           <View

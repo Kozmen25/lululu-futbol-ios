@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { AppTheme } from '../theme/theme';
@@ -43,7 +43,7 @@ export const SoundPickerModal: React.FC<Props> = ({
       ? [{ id: 'ezan', label: EZAN.label, group: 'Ezan', hint: EZAN.hint, source: EZAN.source }]
       : []),
     ...NOTIFICATION_SOUNDS.map((s: SoundInfo) => ({ id: s.id, label: s.label, group: s.group, hint: s.hint, source: s.source })),
-    { id: 'varsayilan', label: 'Telefon Sesi', group: 'Diğer', hint: 'iPhone’un kendi bildirim sesi' },
+    { id: 'varsayilan', label: 'Telefon Sesi', group: 'Diğer', hint: Platform.OS === 'android' ? 'Telefonun kendi bildirim sesi' : 'iPhone’un kendi bildirim sesi' },
     { id: 'sessiz', label: 'Sessiz', group: 'Diğer', hint: 'Ses yok, titreşim var' },
   ];
 

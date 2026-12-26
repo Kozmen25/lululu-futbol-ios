@@ -136,6 +136,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const { status: existing } = await Notifications.getPermissionsAsync();
   if (existing === 'granted') return true;
+  // Android 13+: izin penceresi bir bildirim kanalı varken açılır.
+  await ensureAndroidChannels().catch(() => {});
   const { status } = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowSound: true, allowBadge: false },
   });
@@ -151,10 +153,38 @@ export async function autoRequestNotificationPermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.status === 'granted') return true;
   if (current.status === 'denied' || current.canAskAgain === false) return false;
+  await ensureAndroidChannels().catch(() => {});
   const { status } = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowSound: true, allowBadge: false },
   });
   return status === 'granted';
+}
+
+/**
+ * Android 12+: bildirimlerin dakikası dakikasına gelmesi için "Alarm ve
+ * hatırlatıcılar" izni. Android 14+ yeni kurulumlarda kapalı gelir.
+ * iOS ve web'de her zaman true.
+ */
+export async function getExactAlarmOk(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const r = await Notifications.getExactAlarmPermissionsAsync();
+    return r.granted;
+  } catch {
+    return true;
+  }
+}
+
+/** Sistem ayarında "Alarm ve hatırlatıcılar" sayfasını açar, dönünce sonucu verir. */
+export async function requestExactAlarm(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const r = await Notifications.requestExactAlarmPermissionsAsync();
+    return r.granted;
+  } catch (e) {
+    console.warn('Tam zamanlı alarm izni istenemedi', e);
+    return false;
+  }
 }
 
 /** Bir vakit için vakit girince çalacak gerçek ses. */
