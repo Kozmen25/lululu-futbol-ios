@@ -1,0 +1,2 @@
+Mihrab Android yükleme anahtarı (AES-256 şifreli; çözme anahtarı ASC_KEY_P8 gizli değişkeninden türetilir).
+ASC_KEY_P8 değişirse bu dosya açılamaz; o durumda Play Console'dan yükleme anahtarı sıfırlanır.
