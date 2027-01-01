@@ -20,6 +20,7 @@ import { StarryBackground } from './src/components/StarryBackground';
 import { TopBar } from './src/components/TopBar';
 import { IntroSplash } from './src/components/IntroSplash';
 import { Onboarding } from './src/components/Onboarding';
+import { CityNeeded } from './src/components/CityNeeded';
 import { autoRequestNotificationPermission } from './src/services/notificationService';
 import { syncLiveActivity } from './src/services/liveActivityService';
 
@@ -27,7 +28,8 @@ const AppShell: React.FC = () => {
   const { city, setCity, detectLocationCity, isLocating, theme, hydrated, hasOnboarded } =
     useApp();
   const [introDone, setIntroDone] = useState(false);
-  const { refreshNotifications, autoLocation, autoDetectLocation } = useApp();
+  const { refreshNotifications, autoLocation, autoDetectLocation, cityKnown, locationDenied } =
+    useApp();
   const lastLocate = React.useRef(0);
 
   // Uygulama ilk açıldığında (açılış animasyonu biter bitmez) bildirim
@@ -49,23 +51,26 @@ const AppShell: React.FC = () => {
   // Kilit ekranındaki vakit görünümü: açılışta, şehir değişince ve uygulamaya dönünce tazelenir
   React.useEffect(() => {
     if (!introDone || !hydrated) return;
-    syncLiveActivity(city);
+    const known = cityKnown ? city : null;
+    syncLiveActivity(known);
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') syncLiveActivity(city);
+      if (st === 'active') syncLiveActivity(known);
     });
     return () => sub.remove();
-  }, [introDone, hydrated, city]);
+  }, [introDone, hydrated, city, cityKnown]);
 
-  // Uygulamaya geri dönüldüğünde (30 dk'da bir) konumu tazele
+  // Uygulamaya geri dönüldüğünde (30 dk'da bir) konumu tazele; şehir bilinmiyorsa
+  // ya da izin kapalıyken Ayarlar'dan dönüldüyse beklemeden dene
   React.useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active' || !autoLocation) return;
-      if (Date.now() - lastLocate.current < 30 * 60 * 1000) return;
+      if (st !== 'active' || !autoLocation || !introDone) return;
+      const urgent = !cityKnown || locationDenied;
+      if (!urgent && Date.now() - lastLocate.current < 30 * 60 * 1000) return;
       lastLocate.current = Date.now();
       autoDetectLocation();
     });
     return () => sub.remove();
-  }, [autoLocation, autoDetectLocation]);
+  }, [introDone, autoLocation, autoDetectLocation, cityKnown, locationDenied]);
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [zikirTargetSubTab, setZikirTargetSubTab] =
     useState<ZikirSubTab>('zikir');
@@ -79,6 +84,12 @@ const AppShell: React.FC = () => {
     setSubTabSignal((s) => s + 1);
     setActiveTab('zikir');
   };
+
+  // Vakit ve kıble şehre bağlı: şehir bilinmeden yanlış vakit göstermek yerine sorulur
+  const needsCity =
+    hydrated &&
+    !cityKnown &&
+    (activeTab === 'today' || activeTab === 'qibla' || activeTab === 'calendar');
 
   return (
     <View
@@ -106,7 +117,10 @@ const AppShell: React.FC = () => {
           onOpenSettings={() => openZikirSubTab('ayarlar')}
         />
         <View style={styles.screenArea}>
-          {activeTab === 'today' && (
+          {needsCity && (
+            <CityNeeded onOpenCityPicker={() => setCityModalVisible(true)} />
+          )}
+          {!needsCity && activeTab === 'today' && (
             <TodayScreen
               onOpenCityPicker={() => setCityModalVisible(true)}
               onOpenQibla={() => setActiveTab('qibla')}
@@ -114,7 +128,7 @@ const AppShell: React.FC = () => {
               onOpenNotifications={() => openZikirSubTab('ayarlar')}
             />
           )}
-          {activeTab === 'qibla' && (
+          {!needsCity && activeTab === 'qibla' && (
             <QiblaScreen
               onOpenCityPicker={() => setCityModalVisible(true)}
             />
@@ -124,7 +138,7 @@ const AppShell: React.FC = () => {
               onOpenZikirWithCustom={() => openZikirSubTab('zikir')}
             />
           )}
-          {activeTab === 'calendar' && <CalendarScreen />}
+          {!needsCity && activeTab === 'calendar' && <CalendarScreen />}
           {activeTab === 'zikir' && (
             <ZikirSettingsScreen
               onOpenCityPicker={() => setCityModalVisible(true)}
@@ -149,7 +163,7 @@ const AppShell: React.FC = () => {
 
       <CityPickerModal
         visible={cityModalVisible}
-        selectedCity={city}
+        selectedCity={cityKnown ? city : null}
         isLocating={isLocating}
         theme={theme}
         onClose={() => setCityModalVisible(false)}

@@ -32,6 +32,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
   const insets = useSafeAreaInsets();
   const {
     city,
+    cityKnown,
     detectLocationCity,
     isLocating,
     completeOnboarding,
@@ -175,8 +176,10 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
 
           <View style={styles.cityCard}>
             <Text style={styles.cityLabel}>SEÇİLİ KONUM</Text>
-            <Text style={styles.cityName}>{city.name}</Text>
-            <Text style={styles.cityCountry}>{city.country}</Text>
+            <Text style={styles.cityName}>{cityKnown ? city.name : 'Henüz bilinmiyor'}</Text>
+            <Text style={styles.cityCountry}>
+              {cityKnown ? city.country : 'Konumunu bul ya da listeden seç'}
+            </Text>
           </View>
 
           {Platform.OS !== 'web' && (
@@ -203,7 +206,10 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
           </View>
           <Text style={styles.h1}>Hazırsın</Text>
           <Text style={styles.p}>
-            {city.name} için vakitler hazır. Ayarları istediğin zaman İbadet &gt; Ayarlar bölümünden değiştirebilirsin.
+            {cityKnown
+              ? `${city.name} için vakitler hazır.`
+              : 'Vakitleri görmek için bir sonraki ekranda şehrini seç.'}{' '}
+            Ayarları istediğin zaman İbadet &gt; Ayarlar bölümünden değiştirebilirsin.
           </Text>
           <View style={styles.summary}>
             <Text style={styles.summaryRow}>• Vakit girince bildirim</Text>

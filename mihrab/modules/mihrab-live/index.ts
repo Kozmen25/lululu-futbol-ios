@@ -36,3 +36,39 @@ export async function endLive(): Promise<void> {
     await Native.end();
   } catch {}
 }
+
+/** Uygulamadaki şehri ana ekran ve kilit ekranı widget'larına geçirir. */
+export async function setWidgetCity(
+  name: string,
+  lat: number,
+  lon: number,
+  auto: boolean,
+  atMs: number
+): Promise<boolean> {
+  if (!Native) return false;
+  try {
+    return await Native.setWidgetCity(name, lat, lon, auto, atMs);
+  } catch (e) {
+    console.warn('Şehir widget’a geçirilemedi', e);
+    return false;
+  }
+}
+
+export async function clearWidgetCity(): Promise<void> {
+  if (!Native) return;
+  try {
+    await Native.clearWidgetCity();
+  } catch {}
+}
+
+export type WidgetLocationState = 'yok' | 'acik' | 'kapali';
+
+/** Eklenmiş widget var mı ve konumu kullanabiliyor mu; iOS dışında "yok". */
+export async function widgetLocationState(): Promise<WidgetLocationState> {
+  if (!Native) return 'yok';
+  try {
+    return await Native.widgetLocationState();
+  } catch {
+    return 'yok';
+  }
+}

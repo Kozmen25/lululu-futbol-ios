@@ -196,15 +196,16 @@ function reminderBody(
 // iOS en fazla 64 bekleyen bildirim tutar; güvenli sınır.
 const MAX_PENDING = 60;
 
+/** city null: şehir bilinmiyor, yalnızca eski plan silinir. */
 export async function reschedulePrayerNotifications(
-  city: City,
+  city: City | null,
   settings: NotificationSettings
 ): Promise<void> {
   if (Platform.OS === 'web') return;
 
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (!settings.enabled) return;
+    if (!city || !settings.enabled) return;
     if (!settings.atTime && settings.reminderMinutes === 0) return;
 
     // İzin burada istenmez (tanıtım ekranı ya da ayar anahtarı ister);

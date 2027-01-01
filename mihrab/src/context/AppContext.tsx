@@ -19,6 +19,7 @@ import {
   reschedulePrayerNotifications,
 } from '../services/notificationService';
 import { PrayerKey } from '../services/prayerService';
+import { syncWidgetCity } from '../services/widgetCityService';
 
 const STORAGE_KEYS = {
   CITY: '@mihrab/city_v1',
@@ -82,6 +83,13 @@ interface AppContextValue {
   completeOnboarding: () => void;
   /** İzin sonrası bildirimleri yeniden planlar */
   refreshNotifications: () => void;
+  /**
+   * Gerçek bir şehir biliniyor mu (GPS ile bulundu ya da listeden seçildi).
+   * false iken `city` yalnızca yer tutucudur; vakit, bildirim ve widget gösterilmez.
+   */
+  cityKnown: boolean;
+  /** Telefon konum izni vermiyor (kullanıcı reddetti ya da kapattı) */
+  locationDenied: boolean;
   /** Konum GPS ile kendiliğinden güncellensin mi (elle seçim kapatır) */
   autoLocation: boolean;
   /** Sessizce konumu bulur; izin hiç sorulmadıysa sorar. */
@@ -144,6 +152,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [city, setCityState] = useState<City>(DEFAULT_CITY);
+  const [cityKnown, setCityKnown] = useState(false);
+  const cityKnownRef = useRef(false);
+  const [locationDenied, setLocationDenied] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [themeMode, setThemeModeState] = useState<ThemeMode>('light');
   const [notificationSettings, setNotificationSettings] =
@@ -192,6 +203,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           const parsed = JSON.parse(savedCity) as City;
           if (parsed && typeof parsed.latitude === 'number') {
             setCityState(parsed);
+            cityKnownRef.current = true;
+            setCityKnown(true);
           }
         }
         if (savedTheme === 'light' || savedTheme === 'dark') {
@@ -242,8 +255,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (!hydrated) return;
-    reschedulePrayerNotifications(city, notificationSettings);
-  }, [hydrated, city, notificationSettings, notifTick]);
+    // Şehir bilinmiyorsa eski planı siler, yanlış şehrin vaktiyle bildirim kurmaz
+    reschedulePrayerNotifications(cityKnown ? city : null, notificationSettings);
+  }, [hydrated, city, cityKnown, notificationSettings, notifTick]);
+
+  // Widget'lar uygulamadaki şehri kullanır; şehir değişince hemen yenilenir
+  useEffect(() => {
+    if (!hydrated) return;
+    syncWidgetCity(cityKnown ? city : null);
+  }, [hydrated, city, cityKnown]);
 
   const refreshNotifications = useCallback(() => {
     setNotifTick((t) => t + 1);
@@ -256,6 +276,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const storeCity = useCallback((nextCity: City) => {
     setCityState(nextCity);
+    cityKnownRef.current = true;
+    setCityKnown(true);
     AsyncStorage.setItem(STORAGE_KEYS.CITY, JSON.stringify(nextCity)).catch(
       () => {}
     );
@@ -280,11 +302,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const resolveGpsCity = useCallback(async (): Promise<City | null> => {
     let pos: Location.LocationObject | null = null;
     try {
-      pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      // Kapalı alanda konum çok gecikebilir; 15 sn sonra son bilinen konuma bakılır
+      pos = await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        }),
+        new Promise<null>((r) => setTimeout(() => r(null), 15000)),
+      ]);
     } catch {
-      pos = await Location.getLastKnownPositionAsync().catch(() => null);
+      pos = null;
+    }
+    if (!pos) {
+      // Kayıtlı bir şehir varken eski bir konum onun yerine geçmesin
+      pos = await Location.getLastKnownPositionAsync(
+        cityKnownRef.current ? { maxAge: 60 * 60 * 1000 } : {}
+      ).catch(() => null);
     }
     if (!pos) return null;
     const { latitude, longitude } = pos.coords;
@@ -313,6 +345,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       country: `${resolvedCountry} (GPS)`,
       latitude,
       longitude,
+      fixedAt: pos.timestamp || Date.now(),
     };
   }, []);
 
@@ -320,10 +353,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       let perm = await Location.getForegroundPermissionsAsync();
       if (perm.status !== 'granted') {
-        if (!perm.canAskAgain || perm.status === 'denied') return false;
+        if (!perm.canAskAgain || perm.status === 'denied') {
+          setLocationDenied(true);
+          return false;
+        }
         perm = await Location.requestForegroundPermissionsAsync();
+        setLocationDenied(perm.status === 'denied');
         if (perm.status !== 'granted') return false;
       }
+      setLocationDenied(false);
       const c = await resolveGpsCity();
       if (!c) return false;
       storeCity(c);
@@ -337,11 +375,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
+      setLocationDenied(status === 'denied');
       if (status !== 'granted') {
         return {
           ok: false,
           message:
-            'Konum izni verilmedi. Şehir/ilçe listesinden manuel seçim yapabilirsiniz.',
+            'Konum izni kapalı. Listeden şehrini seç ya da telefon ayarlarından Mihrab’a konum izni ver.',
         };
       }
 
@@ -521,6 +560,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       hasOnboarded,
       completeOnboarding,
       refreshNotifications,
+      cityKnown,
+      locationDenied,
       autoLocation,
       autoDetectLocation,
       city,
@@ -551,6 +592,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       hasOnboarded,
       completeOnboarding,
       refreshNotifications,
+      cityKnown,
+      locationDenied,
       autoLocation,
       autoDetectLocation,
       city,

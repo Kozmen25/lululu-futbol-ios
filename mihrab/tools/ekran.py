@@ -7,7 +7,8 @@ VP = {"width": 1032, "height": 1376} if IPAD else {"width": 440, "height": 956};
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        ctx = await b.new_context(viewport=VP, device_scale_factor=DSF, locale="tr-TR",
+        ctx = await b.new_context(viewport=VP, device_scale_factor=DSF, locale="tr-TR", permissions=["geolocation"],
+                                  geolocation={"latitude": 41.0082, "longitude": 28.9784},
                                   timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
         pg = await ctx.new_page()
         await pg.goto("http://localhost:8080/", wait_until="networkidle"); await pg.wait_for_timeout(3000)

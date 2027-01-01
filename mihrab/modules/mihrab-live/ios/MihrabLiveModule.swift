@@ -1,4 +1,6 @@
+import CoreLocation
 import ExpoModulesCore
+import WidgetKit
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -47,6 +49,32 @@ public class MihrabLiveModule: Module {
         for a in Activity<MihrabVakitAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
       }
       #endif
+    }
+
+    // MARK: Widget'la ortak şehir
+
+    /// Uygulamadaki şehri widget'a geçirir ve widget'ları hemen yeniler. atMs: konumun alındığı an.
+    AsyncFunction("setWidgetCity") { (name: String, lat: Double, lon: Double, auto: Bool, atMs: Double) -> Bool in
+      let ok = SharedCityStore.write(SharedCity(name: name, lat: lat, lon: lon, auto: auto, at: atMs / 1000), to: .app)
+      WidgetCenter.shared.reloadAllTimelines()
+      return ok
+    }
+
+    /// Uygulamada şehir bilinmiyorsa (yeni kurulum) eski kaydı siler.
+    AsyncFunction("clearWidgetCity") { () in
+      SharedCityStore.clear()
+      WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// "yok": eklenmiş Mihrab widget'ı yok, "acik"/"kapali": widget'lar konumu kullanabiliyor mu
+    /// (iOS Ayarlar'da widget'ları da kapsayan "Kullanırken" seçeneği).
+    AsyncFunction("widgetLocationState") { (promise: Promise) in
+      WidgetCenter.shared.getCurrentConfigurations { result in
+        let any = ((try? result.get()) ?? []).isEmpty == false
+        DispatchQueue.main.async {
+          promise.resolve(!any ? "yok" : CLLocationManager().isAuthorizedForWidgetUpdates ? "acik" : "kapali")
+        }
+      }
     }
   }
 }

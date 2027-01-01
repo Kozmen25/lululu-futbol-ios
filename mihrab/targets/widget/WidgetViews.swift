@@ -350,12 +350,11 @@ struct LockNextRectView: View {
         Spacer(minLength: 2)
         Text(hhmm(d.nextTime)).font(.system(size: 15, weight: .bold)).monospacedDigit()
       }
-      HStack(spacing: 4) {
-        Text(d.nextTime, style: .timer).monospacedDigit().lineLimit(1)
-        Text("kaldı").opacity(0.75)
-        Spacer(minLength: 0)
-      }
-      .font(.system(size: 13, weight: .medium))
+      // Tek Text: ayrı Text olunca sayaç boş yeri kaplıyor, "kaldı" uzağa düşüyordu
+      (Text(d.nextTime, style: .timer) + Text(" kaldı"))
+        .font(.system(size: 13, weight: .medium)).monospacedDigit().lineLimit(1)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
       GoldBar(value: d.progress, height: 3).opacity(0.9)
       Text(d.cityName).font(.system(size: 10.5, weight: .medium)).opacity(0.65).lineLimit(1)
     }
@@ -409,5 +408,48 @@ struct LockInlineText: View {
   let d: VakitData
   var body: some View {
     Text("\(d.nextName) \(hhmm(d.nextTime)) · ") + Text(d.nextTime, style: .relative)
+  }
+}
+
+// MARK: Şehir bilinmiyor
+struct NoCityHomeView: View {
+  var body: some View {
+    ZStack(alignment: .bottom) {
+      MosqueSilhouette().fill(MC.gold.opacity(0.07)).frame(height: 54).offset(y: 14)
+      VStack(alignment: .leading, spacing: 6) {
+        Image(systemName: "location.slash.fill").font(.system(size: 20)).foregroundStyle(MC.gold)
+        Spacer(minLength: 2)
+        Text("Şehir seç").font(.system(size: 19, weight: .bold, design: .rounded)).foregroundStyle(MC.cream).lineLimit(1)
+        Text("Konumun bilinmiyor. Dokun, Mihrab açılsın.")
+          .font(.system(size: 12, weight: .medium)).foregroundStyle(MC.cream.opacity(0.8))
+          .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+  }
+}
+
+struct NoCityLockRectView: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 4) {
+        Image(systemName: "location.slash.fill").font(.system(size: 12, weight: .semibold))
+        Text("Şehir seç").font(.system(size: 15, weight: .bold)).lineLimit(1)
+      }
+      Text("Vakitler için dokun, Mihrab açılsın").font(.system(size: 12, weight: .medium)).lineLimit(2)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .foregroundStyle(.white)
+  }
+}
+
+struct NoCityLockCircularView: View {
+  var body: some View {
+    VStack(spacing: 1) {
+      Image(systemName: "location.slash.fill").font(.system(size: 15, weight: .semibold))
+      Text("Şehir seç").font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+    .padding(5)
+    .foregroundStyle(.white)
   }
 }

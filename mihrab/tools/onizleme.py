@@ -9,7 +9,8 @@ async def tab(pg, t):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        ctx = await b.new_context(viewport={"width": 430, "height": 932}, device_scale_factor=3, locale="tr-TR",
+        ctx = await b.new_context(viewport={"width": 430, "height": 932}, device_scale_factor=3, locale="tr-TR", permissions=["geolocation"],
+                                  geolocation={"latitude": 41.0082, "longitude": 28.9784},
                                   timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
         pg = await ctx.new_page()
         await pg.goto("http://localhost:8080/"); await pg.wait_for_timeout(600)
@@ -50,7 +51,8 @@ async def main():
         await tab(pg, "Kıble"); await shot(pg, "28-kible-gece")
         await tab(pg, "Takvim"); await shot(pg, "29-takvim-gece")
         # Mağaza görselleri: üstte 59 pt durum çubuğu için yer bırakan görünüm (1290x2619)
-        ctx2 = await b.new_context(viewport={"width": 430, "height": 873}, device_scale_factor=3, locale="tr-TR",
+        ctx2 = await b.new_context(viewport={"width": 430, "height": 873}, device_scale_factor=3, locale="tr-TR", permissions=["geolocation"],
+                                  geolocation={"latitude": 41.0082, "longitude": 28.9784},
                                    timezone_id="Europe/Istanbul", is_mobile=True, has_touch=True)
         g = await ctx2.new_page()
         await g.goto("http://localhost:8080/"); await g.wait_for_timeout(3500)

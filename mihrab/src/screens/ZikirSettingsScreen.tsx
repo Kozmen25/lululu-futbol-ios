@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AppState,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SoundPickerModal } from '../components/SoundPickerModal';
 import { ZikirCounter } from '../components/ZikirCounter';
 import { soundInfo } from '../data/notificationSounds';
+import { WidgetLocationState, widgetLocationState } from '../services/widgetCityService';
 import { getLiveEnabled, liveSupported, setLiveEnabled } from '../services/liveActivityService';
 import { KazaKey, useApp } from '../context/AppContext';
 import { ZIKIR_PRESETS } from '../data/dailyContent';
@@ -75,6 +78,9 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
 }) => {
   const {
     city,
+    cityKnown,
+    autoLocation,
+    locationDenied,
     theme,
     themeMode,
     setThemeMode,
@@ -98,6 +104,17 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
   useEffect(() => {
     getLiveEnabled().then(setLiveOn).catch(() => {});
   }, []);
+  /** Eklenmiş widget'ın konum durumu (iOS) */
+  const [widgetState, setWidgetState] = useState<WidgetLocationState>('yok');
+  const widgetLoc = widgetState === 'acik';
+  useEffect(() => {
+    const read = () => {
+      widgetLocationState().then(setWidgetState);
+    };
+    read();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && read());
+    return () => sub.remove();
+  }, [locationDenied]);
 
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
 
@@ -731,11 +748,12 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
             <View style={styles.locRow}>
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={[styles.locCity, { color: theme.text }]}>
-                  {city.name}
+                  {cityKnown ? city.name : 'Şehir seçilmedi'}
                 </Text>
                 <Text style={[styles.locSub, { color: theme.textMuted }]}>
-                  {city.country} • {city.latitude.toFixed(2)}°,{' '}
-                  {city.longitude.toFixed(2)}°
+                  {cityKnown
+                    ? `${city.country} • ${city.latitude.toFixed(2)}°, ${city.longitude.toFixed(2)}°`
+                    : 'Vakitler ve bildirimler için şehrini seç'}
                 </Text>
               </View>
               <View style={styles.locBtns}>
@@ -1031,7 +1049,10 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
 
                 <Pressable
                   onPress={async () => {
-                    const ok = await sendTestNotification(notificationSettings, city.name);
+                    const ok = await sendTestNotification(
+                      notificationSettings,
+                      cityKnown ? city.name : 'şehir seçilmedi'
+                    );
                     setTestNotifMsg(
                       ok
                         ? '5 saniye içinde örnek bildirim gelecek.'
@@ -1129,7 +1150,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                 disabled={!liveOk}
                 onValueChange={async (v) => {
                   setLiveOn(v);
-                  const ok = await setLiveEnabled(v, city);
+                  const ok = await setLiveEnabled(v, cityKnown ? city : null);
                   if (v && !ok) setLiveOn(false);
                 }}
                 trackColor={{ false: theme.borderStrong, true: theme.primary }}
@@ -1141,6 +1162,42 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                 ? 'iOS bu görünümü en fazla 8 saat tutar; Mihrab’ı her açtığında yeniden başlar. Sürekli görmek için kilit ekranına “Tüm Vakitler” widget’ını ekleyebilirsin.'
                 : 'Bu iPhone’da Canlı Etkinlikler kapalı. iPhone Ayarlar › Mihrab › Canlı Etkinlikler’den açabilirsin.'}
             </Text>
+
+            {widgetState !== 'yok' && (
+              <Pressable
+                onPress={() => Linking.openSettings()}
+                style={[styles.soundRow, { borderColor: theme.border, backgroundColor: theme.surfaceMuted }]}
+              >
+                <Ionicons
+                  name={!autoLocation || widgetLoc ? 'location' : 'location-outline'}
+                  size={20}
+                  color={!autoLocation || widgetLoc ? theme.primary : theme.gold}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.soundRowTitle, { color: theme.text }]}>
+                    {!cityKnown
+                      ? 'Widget şehir bekliyor'
+                      : !autoLocation
+                      ? `Widget şehri: ${city.name}`
+                      : widgetLoc
+                      ? 'Widget konumu: kendiliğinden'
+                      : 'Widget konumu: Mihrab’ı açınca'}
+                  </Text>
+                  <Text style={[styles.soundRowSub, { color: theme.textMuted }]}>
+                    {!cityKnown
+                      ? 'Şehrini seçince widget’lar da onu gösterir.'
+                      : !autoLocation
+                      ? 'Widget’lar burada seçtiğin şehri gösterir.'
+                      : widgetLoc
+                      ? 'Başka şehre gidince widget’lar Mihrab’ı açmadan da güncellenebilir.'
+                      : 'Başka şehre gidince Mihrab’ı bir kez aç. Kendiliğinden değişsin istersen dokun, Konum bölümünde widget’ları da kapsayan “Kullanırken” seçeneğini seç.'}
+                  </Text>
+                </View>
+                {autoLocation && !widgetLoc && (
+                  <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+                )}
+              </Pressable>
+            )}
 
             <Pressable
               onPress={() => setWidgetHelp((v) => !v)}
@@ -1159,7 +1216,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                 <Text style={[styles.helpText, { color: theme.textSecondary }]}>1. Ana ekranda boş bir yere basılı tut.{'\n'}2. Sol üstteki Düzenle › Widget Ekle’ye dokun.{'\n'}3. “Mihrab”ı ara, küçük ya da orta boyu seç.</Text>
                 <Text style={[styles.helpHead, { color: theme.gold }]}>Kilit ekranı</Text>
                 <Text style={[styles.helpText, { color: theme.textSecondary }]}>1. Kilit ekranına basılı tut, Özelleştir › Kilit Ekranı’na dokun.{'\n'}2. Saatin altındaki widget alanına dokun.{'\n'}3. Mihrab › “Tüm Vakitler”i seç.</Text>
-                <Text style={[styles.helpText, { color: theme.textMuted }]}>Başka bir şehir için widget’a basılı tutup Widget’ı Düzenle’yi seç.</Text>
+                <Text style={[styles.helpText, { color: theme.textMuted }]}>Widget’lar Mihrab’daki şehri gösterir. Başka bir şehir için widget’a basılı tutup Widget’ı Düzenle’yi seç.</Text>
               </View>
             )}
           </View>
@@ -1181,7 +1238,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
               kaza namazı takibini tek çatı altında, tamamen reklamsız sunar.
             </Text>
             <Text style={[styles.versionText, { color: theme.textMuted }]}>
-              Sürüm 1.0.7 • Reklamsız & Çevrimdışı
+              Sürüm 1.0.8 • Reklamsız & Çevrimdışı
             </Text>
           </View>
 

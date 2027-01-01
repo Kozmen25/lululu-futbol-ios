@@ -5,6 +5,8 @@ export interface City {
   country: string;
   latitude: number;
   longitude: number;
+  /** GPS ile bulunduysa konumun alındığı an (ms) */
+  fixedAt?: number;
 }
 
 export const CITIES: City[] = [
