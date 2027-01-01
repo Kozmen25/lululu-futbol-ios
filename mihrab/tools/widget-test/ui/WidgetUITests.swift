@@ -143,7 +143,7 @@ final class WidgetUITests: XCTestCase {
     sb.staticTexts["Ankara"].firstMatch.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.5)).tap(); wait(1.5); shot("6d2-secildi")
     sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)).tap(); wait(2); shot("6d3-kapandi")
     goHome()
-    for i in 0..<6 { wait(8); shot("6e-widget-ankara-\(i)"); dump("6e-widget-ankara-\(i)") }
+    for i in 0..<3 { wait(8); shot("6e-widget-ankara-\(i)"); dump("6e-widget-ankara-\(i)") }
     XCTAssertTrue(containing(sb, "Ankara").exists)
   }
 }

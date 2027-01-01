@@ -2,6 +2,9 @@ import AppIntents
 import CoreLocation
 import SwiftUI
 import WidgetKit
+import os
+
+let LOG = Logger(subsystem: "com.mihrab.ezanvakti.widget", category: "sehir")
 
 // MARK: - Şehir seçimi (widget'ı düzenle)
 
@@ -80,6 +83,7 @@ final class WidgetLocator: NSObject, CLLocationManagerDelegate {
 
 /// Widget'ta elle şehir seçildiyse o; "Otomatik" ise CityResolver. Bilinmiyorsa nil.
 func resolveCity(_ selected: CityEntity?, askLocation: Bool) async -> SharedCity? {
+  LOG.notice("MIHRAB resolve secili=\(selected?.id ?? "nil", privacy: .public)")
   let chosen = selected ?? .gps
   if chosen.id != "gps" {
     return SharedCity(name: chosen.name, lat: chosen.lat, lon: chosen.lon, auto: false, at: 0)
@@ -95,6 +99,7 @@ func resolveCity(_ selected: CityEntity?, askLocation: Bool) async -> SharedCity
 
 struct CityQuery: EntityStringQuery {
   func entities(for identifiers: [String]) async throws -> [CityEntity] {
+    LOG.notice("MIHRAB entities \(identifiers.joined(separator: ","), privacy: .public)")
     var out = MIHRAB_CITIES.filter { identifiers.contains($0.id) }.map(CityEntity.init)
     if identifiers.contains("gps") { out.insert(.gps, at: 0) }
     return out

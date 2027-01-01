@@ -21,8 +21,10 @@ t() { perl -e 'alarm shift; exec @ARGV' 300 xcodebuild test-without-building -pr
 pre() { for f in $OUT/3-*.png $OUT/3-*.txt; do [ -f "$f" ] && mv "$f" "${f/\/3-//$1-}"; done; }
 xcrun simctl install $DEV "$APP"
 if [ "$ADIM" = elle ]; then
-  xcrun simctl privacy $DEV grant location $APPID; xcrun simctl location $DEV set 41.6360,32.3400
-  t test3_uygulamayiAc _ilk; t test1_anaEkranaEkle; t test6_eldeSehir; exit 0
+  xcrun simctl privacy $DEV revoke location $APPID
+  t test1_anaEkranaEkle; t test6_eldeSehir
+  xcrun simctl spawn $DEV log show --last 6m --style compact --predicate 'eventMessage CONTAINS "MIHRAB" OR process == "MihrabWidget" OR ((process == "chronod" OR process == "SpringBoard" OR process == "linkd" OR process == "WidgetConfigurationExtension") AND eventMessage CONTAINS[c] "mihrab")' > $OUT/sistem.log 2>&1
+  grep -a MIHRAB $OUT/sistem.log | tail -40; exit 0
 fi
 # 1) izin yok, uygulama hiç açılmadı → widget "Şehir seç"
 xcrun simctl privacy $DEV revoke location $APPID
