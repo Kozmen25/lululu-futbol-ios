@@ -19,7 +19,9 @@ xcrun simctl boot $DEV; xcrun simctl bootstatus $DEV -b > /dev/null
 xcodebuild build-for-testing -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination "id=$DEV" -derivedDataPath /tmp/ddt > $OUT/test-derleme.log 2>&1 || { grep error: $OUT/test-derleme.log; exit 1; }
 t() { perl -e 'alarm shift; exec @ARGV' 300 xcodebuild test-without-building -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination "id=$DEV" -derivedDataPath /tmp/ddt -only-testing:WidgetUITest/WidgetUITests/$1 > $OUT/$1$2.log 2>&1; grep -E "error:|Test Case.*(passed|failed)|EKRAN" $OUT/$1$2.log | head -30; }
 pre() { for f in $OUT/3-*.png $OUT/3-*.txt; do [ -f "$f" ] && mv "$f" "${f/\/3-//$1-}"; done; }
-KIM=$(security find-identity -v -p codesigning | grep -m1 -o '"Apple Distribution[^"]*"' | tr -d '"')
+security find-identity -p codesigning
+KIM=$(security find-identity -p codesigning | grep -m1 -oE '[0-9A-F]{40}')
+[ -z "$KIM" ] && [ "$ADIM" = elle ] && { echo "İmza kimliği yok, elle seçim denenemez"; exit 1; }
 if [ -n "$KIM" ]; then
   for f in "$APP"/PlugIns/*.appex "$APP"; do codesign -f -s "$KIM" --preserve-metadata=identifier,entitlements,flags --timestamp=none "$f"; done
   codesign -dv "$APP"/PlugIns/*.appex 2>&1 | grep -E "Team|Signature"
