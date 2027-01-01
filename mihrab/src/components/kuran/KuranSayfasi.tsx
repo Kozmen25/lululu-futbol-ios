@@ -78,6 +78,8 @@ const KuranSayfasiIc: React.FC<Props> = ({
     fontFamily: KURAN_FONT, fontSize: punto, lineHeight: Math.round(punto * 2.06), color: renk.murekkep,
     writingDirection: 'rtl' as const,
   };
+  // iri yazıda satıra iki üç sözcük sığar; iki yana yaslamak araları açar
+  const iriYazi = yaziW / punto < 9.5;
   const mealPunto = (genis ? 18 : 15.5) * (0.6 + 0.4 * olcek);
   const [cerceve, setCerceve] = useState({ w: 0, h: 0 });
   const kaydir = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -169,7 +171,7 @@ const KuranSayfasiIc: React.FC<Props> = ({
                       )}
                       {mod === 'arapca' ? (
                         <Text
-                          style={[arapca, { textAlign: p.son - p.ilk < 3 && p.sure > 100 ? 'center' : 'justify' }]}
+                          style={[arapca, { textAlign: iriYazi ? 'right' : 'justify' }]}
                           allowFontScaling={false}
                           onLayout={(e) => {
                             yerler.current[`p${p.sure}`] = e.nativeEvent.layout.y;
