@@ -59,7 +59,7 @@ jobs:
           security list-keychains -d user -s ci.keychain login.keychain
           security import /tmp/cert.p12 -k ci.keychain -P "$CERT_PASS" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k ci ci.keychain > /dev/null
-      - run: ADIM=elle bash tools/widget-test/calistir.sh
+      - run: bash tools/widget-test/calistir.sh
       - if: always()
         run: |
           cd ..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
