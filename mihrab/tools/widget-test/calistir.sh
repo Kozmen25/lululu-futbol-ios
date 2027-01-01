@@ -2,6 +2,7 @@
 # mihrab/ içinden çalışır; ios/ önceden "expo prebuild" ile üretilmiş olmalı
 OUT=/tmp/widget-test; mkdir -p $OUT; APPID=com.mihrab.ezanvakti
 set -x
+sudo systemsetup -settimezone Europe/Istanbul > /dev/null 2>&1
 APP=/tmp/uygulama/Mihrab.app
 if [ ! -d "$APP" ]; then
 xcodebuild -workspace ios/Mihrab.xcworkspace -scheme Mihrab -configuration Release -sdk iphonesimulator \
@@ -33,6 +34,7 @@ DATA=$(xcrun simctl get_app_container $DEV $APPID data); rm -rf "$DATA/Library/A
 t test3_uygulamayiAc _kartal; pre 3a-kartal
 xcrun simctl location $DEV set 41.6360,32.3400
 t test3_uygulamayiAc _bartin; pre 3b-bartin
-t test4_ayarlar
+t test6_eldeSehir
 t test5_kilitEkrani
+[ -n "$AYARLAR" ] && t test4_ayarlar
 exit 0

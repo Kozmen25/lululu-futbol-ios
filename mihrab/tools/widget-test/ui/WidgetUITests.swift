@@ -30,6 +30,10 @@ final class WidgetUITests: XCTestCase {
   func named(_ root: XCUIApplication, _ label: String) -> [XCUIElement] {
     [root.buttons[label].firstMatch, root.staticTexts[label].firstMatch, root.otherElements[label].firstMatch]
   }
+  func containing(_ root: XCUIApplication, _ t: String) -> XCUIElement {
+    root.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND elementType IN %@", t,
+      [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.other.rawValue])).element(boundBy: 0)
+  }
   /// Açılan sistem izin pencerelerini yanıtlar
   func answerAlerts(_ labels: [String]) {
     for _ in 0..<3 {
@@ -75,10 +79,12 @@ final class WidgetUITests: XCTestCase {
   func test2_listedenBartin() {
     openApp(); shot("2a-uygulama-sehir-yok")
     XCTAssertFalse(app.staticTexts["İstanbul"].exists)
-    XCTAssertTrue(tapAny(named(app, "Listeden seç"))); wait(1.5)
+    // Simge yazıyla birlikte tek etiket olduğu için "içerir" ile aranır
+    XCTAssertTrue(tapAny([containing(app, "Listeden seç")])); wait(1.5)
     let f = app.textFields.firstMatch
     if f.waitForExistence(timeout: 4) { f.tap(); f.typeText("Bart") }
-    wait(1); tapAny([app.staticTexts["Bartın"].firstMatch] + named(app, "Bartın")); wait(2)
+    wait(1); shot("2a2-liste"); tapAny([containing(app, "Bartın")]); wait(2)
+    XCTAssertTrue(containing(app, "Bartın").exists)
     shot("2b-uygulama-bartin")
     goHome(); wait(4); shot("2c-widget-bartin"); dump("2c-widget-bartin")
   }
@@ -102,6 +108,34 @@ final class WidgetUITests: XCTestCase {
     sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.55)).press(forDuration: 2.5); wait(2)
     dump("5b-kilit-duzenle"); shot("5b-kilit-duzenle")
     tapAny(named(sb, "Customize")); wait(2); dump("5c-ozellestir"); shot("5c-ozellestir")
-    tapAny(named(sb, "Lock Screen") + named(sb, "Customize Lock Screen"), timeout: 3); wait(2); dump("5d-bolumler"); shot("5d-bolumler")
+    let pb = XCUIApplication(bundleIdentifier: "com.apple.PosterBoard")
+    func d(_ n: String) { try? pb.debugDescription.write(toFile: "\(out)/\(n).pb.txt", atomically: true, encoding: .utf8); dump(n); shot(n) }
+    wait(2); d("5d-duzenleyici")
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.79)).tap(); wait(2.5); d("5e-widget-listesi")
+    for _ in 0..<4 {
+      let m = [containing(pb, "Mihrab"), containing(sb, "Mihrab")].first { $0.exists && $0.isHittable }
+      if let m { m.tap(); break }
+      sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.62))); wait(1)
+    }
+    wait(2); d("5f-mihrab")
+    // İlk sayfa: dikdörtgen "Sıradaki Vakit"
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.78)).tap(); wait(2); d("5g-dikdortgen")
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.78))); wait(1.5); d("5h-sonraki")
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.78)).tap(); wait(2); d("5i-ikinci")
+  }
+
+  /// Widget'ta elle Ankara seçilince uygulamanın şehrinden bağımsız Ankara görünmeli
+  func test6_eldeSehir() {
+    goHome()
+    let w = sb.icons.matching(NSPredicate(format: "label == 'Mihrab' AND value == 'Widget'")).firstMatch
+    guard w.waitForExistence(timeout: 5) else { XCTFail("widget yok"); return }
+    w.press(forDuration: 1.5); wait(1); shot("6a-menu"); dump("6a-menu")
+    XCTAssertTrue(tapAny([containing(sb, "Edit Widget")])); wait(2); shot("6b-duzenle"); dump("6b-duzenle")
+    tapAny([containing(sb, "Otomatik"), containing(sb, "Şehir")]); wait(2); shot("6c-liste"); dump("6c-liste")
+    let f = sb.searchFields.firstMatch
+    if f.waitForExistence(timeout: 3) { f.tap(); f.typeText("Ankara"); wait(2) }
+    shot("6d-arama"); dump("6d-arama")
+    tapAny([sb.staticTexts["Ankara"].firstMatch, containing(sb, "Ankara")]); wait(1.5)
+    goHome(); goHome(); wait(3); shot("6e-widget-ankara"); dump("6e-widget-ankara")
   }
 }
