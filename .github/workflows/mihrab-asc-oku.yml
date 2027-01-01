@@ -1,0 +1,15 @@
+name: mihrab-asc-oku
+on:
+  workflow_dispatch:
+  push:
+    branches: [mihrab-asc-oku]
+    paths: ['mihrab/tools/asc_oku.py', '.github/workflows/mihrab-asc-oku.yml']
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyjwt cryptography requests
+      - env:
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: python mihrab/tools/asc_oku.py
