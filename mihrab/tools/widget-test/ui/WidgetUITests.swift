@@ -136,7 +136,7 @@ final class WidgetUITests: XCTestCase {
     guard w.waitForExistence(timeout: 5) else { XCTFail("widget yok"); return }
     w.press(forDuration: 1.5); wait(1); shot("6a-menu"); dump("6a-menu")
     XCTAssertTrue(tapAny([containing(sb, "Edit Widget")])); wait(2); shot("6b-duzenle"); dump("6b-duzenle")
-    tapAny([containing(sb, "Otomatik"), containing(sb, "Şehir")]); wait(2); shot("6c-liste"); dump("6c-liste")
+    XCTAssertTrue(tapAny([containing(sb, "Otomatik")], timeout: 25)); wait(2); shot("6c-liste"); dump("6c-liste")
     let f = sb.searchFields.firstMatch
     if f.waitForExistence(timeout: 3) { f.tap(); f.typeText("Ankara"); wait(2) }
     shot("6d-arama"); dump("6d-arama")
