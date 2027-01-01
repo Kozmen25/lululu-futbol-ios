@@ -14,11 +14,10 @@ import { useApp } from '../context/AppContext';
 import {
   DAILY_DUAS,
   ESMAUL_HUSNA,
-  QURAN_SURAHS,
-  SurahEntry,
 } from '../data/quranAndEsma';
 import { normalizeTurkish } from '../data/cities';
-import { TajweedText } from '../components/TajweedText';
+import { KuranKutuphane } from '../components/kuran/KuranKutuphane';
+import { KURAN_FONT, useKuranFontu } from '../components/kuran/gorunum';
 import { TajweedLessons } from '../components/TajweedLessons';
 
 interface Props {
@@ -37,12 +36,7 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
   } = useApp();
 
   const [subTab, setSubTab] = useState<QuranTab>('sureler');
-  const [selectedSurah, setSelectedSurah] = useState<SurahEntry | null>(
-    QURAN_SURAHS[0]
-  );
-  const [fontScale, setFontScale] = useState<number>(1);
-  const [showTranslit, setShowTranslit] = useState(true);
-  const [tajweedOn, setTajweedOn] = useState(true);
+  useKuranFontu();
   const [esmaQuery, setEsmaQuery] = useState('');
 
   const filteredEsma = useMemo(() => {
@@ -128,216 +122,17 @@ export const QuranScreen: React.FC<Props> = ({ onOpenZikirWithCustom }) => {
         })}
       </View>
 
-      {subTab === 'sureler' && (
+      {subTab === 'sureler' && <KuranKutuphane theme={theme} />}
+
+      {subTab === 'tecvid' && (
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Horizontal Surah Selector */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}
-          >
-            {QURAN_SURAHS.map((s) => {
-              const active = selectedSurah?.id === s.id;
-              return (
-                <Pressable
-                  key={s.id}
-                  onPress={() => setSelectedSurah(s)}
-                  style={[
-                    styles.surahChip,
-                    {
-                      backgroundColor: active ? theme.primary : theme.surface,
-                      borderColor: active ? theme.primary : theme.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.surahChipText,
-                      {
-                        color: active
-                          ? theme.textOnPrimary
-                          : theme.textSecondary,
-                      },
-                    ]}
-                  >
-                    {s.name.replace(' Sûresi', '')}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* Active Surah Reader Card */}
-          {selectedSurah && (
-            <View
-              style={[
-                styles.readerCard,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.borderStrong,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.readerTop,
-                  {
-                    backgroundColor: theme.headerBg,
-                    borderBottomColor: theme.gold,
-                  },
-                ]}
-              >
-                <View>
-                  <Text style={styles.readerArabicTitle}>
-                    {selectedSurah.arabicName}
-                  </Text>
-                  <Text style={styles.readerName}>
-                    {selectedSurah.name} • {selectedSurah.ayahCount} Ayet
-                  </Text>
-                </View>
-
-                <View style={styles.readerControls}>
-                  <Pressable
-                    onPress={() =>
-                      setFontScale((v) => Math.max(0.85, +(v - 0.1).toFixed(2)))
-                    }
-                    style={styles.fontBtn}
-                  >
-                    <Text style={styles.fontBtnText}>A-</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      setFontScale((v) => Math.min(1.35, +(v + 0.1).toFixed(2)))
-                    }
-                    style={styles.fontBtn}
-                  >
-                    <Text style={styles.fontBtnText}>A+</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.readerBody}>
-                {/* Arabic Text */}
-                <TajweedText
-                  arabic={selectedSurah.arabic}
-                  colored={tajweedOn}
-                  theme={theme}
-                  style={{
-                    ...styles.arabicPassage,
-                    color: theme.text,
-                    fontSize: 24 * fontScale,
-                    lineHeight: 46 * fontScale,
-                  }}
-                />
-
-                {/* Toggle Transliteration */}
-                <View style={styles.toggleRow}>
-                  <Pressable
-                    onPress={() => setTajweedOn((v) => !v)}
-                    style={[
-                      styles.togglePill,
-                      { backgroundColor: tajweedOn ? theme.primary : theme.surfaceMuted },
-                    ]}
-                  >
-                    <Ionicons
-                      name="color-palette-outline"
-                      size={14}
-                      color={tajweedOn ? theme.textOnPrimary : theme.primary}
-                    />
-                    <Text
-                      style={[
-                        styles.togglePillText,
-                        { color: tajweedOn ? theme.textOnPrimary : theme.primary },
-                      ]}
-                    >
-                      {tajweedOn ? 'Tecvidli' : 'Tecvidsiz'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setShowTranslit((v) => !v)}
-                    style={[
-                      styles.togglePill,
-                      { backgroundColor: theme.surfaceMuted },
-                    ]}
-                  >
-                    <Ionicons
-                      name={showTranslit ? 'eye-outline' : 'eye-off-outline'}
-                      size={14}
-                      color={theme.primary}
-                    />
-                    <Text
-                      style={[styles.togglePillText, { color: theme.primary }]}
-                    >
-                      {showTranslit ? 'Okunuşu Gizle' : 'Okunuşu Göster'}
-                    </Text>
-                  </Pressable>
-                </View>
-
-                {showTranslit && (
-                  <View
-                    style={[
-                      styles.passageBox,
-                      {
-                        backgroundColor: theme.surfaceMuted,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.blockLabel, { color: theme.gold }]}>
-                      TÜRKÇE OKUNUŞU
-                    </Text>
-                    <Text
-                      style={[
-                        styles.translitText,
-                        {
-                          color: theme.text,
-                          fontSize: 14 * fontScale,
-                          lineHeight: 22 * fontScale,
-                        },
-                      ]}
-                    >
-                      {selectedSurah.transliteration}
-                    </Text>
-                  </View>
-                )}
-
-                <View
-                  style={[
-                    styles.passageBox,
-                    {
-                      backgroundColor: theme.primarySoft,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.blockLabel, { color: theme.primary }]}>
-                    MEALİ
-                  </Text>
-                  <Text
-                    style={[
-                      styles.meaningText,
-                      {
-                        color: theme.text,
-                        fontSize: 14 * fontScale,
-                        lineHeight: 22 * fontScale,
-                      },
-                    ]}
-                  >
-                    {selectedSurah.meaning}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          )}
-          <View style={{ height: 24 }} />
+          <TajweedLessons theme={theme} />
         </ScrollView>
       )}
-
-      {subTab === 'tecvid' && <TajweedLessons theme={theme} />}
 
       {subTab === 'esma' && (
         <ScrollView
@@ -630,104 +425,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
   },
-  chipRow: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  surahChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 99,
-    borderWidth: 1,
-  },
-  surahChipText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  readerCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  readerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 2,
-  },
-  readerArabicTitle: {
-    color: '#E5BE67',
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  readerName: {
-    color: '#FAF7F0',
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  readerControls: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  fontBtn: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  fontBtnText: {
-    color: '#FAF7F0',
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  readerBody: {
-    padding: 16,
-    gap: 12,
-  },
-  arabicPassage: {
-    textAlign: 'right',
-    fontWeight: '500',
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
-  togglePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 99,
-  },
-  togglePillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  passageBox: {
-    padding: 13,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 5,
-  },
   blockLabel: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
-  },
-  translitText: {
-    fontStyle: 'italic',
-  },
-  meaningText: {
-    fontFamily: Platform.select({
-      ios: 'Georgia',
-      android: 'serif',
-      default: 'Georgia',
-    }),
   },
   searchBox: {
     flexDirection: 'row',
@@ -779,8 +480,10 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   esmaArabic: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontFamily: KURAN_FONT,
+    fontSize: 28,
+    lineHeight: 56,
+    marginVertical: -8,
   },
   esmaMeaning: {
     fontSize: 13,
@@ -887,9 +590,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   duaArabic: {
-    fontSize: 20,
-    lineHeight: 34,
+    fontFamily: KURAN_FONT,
+    fontSize: 25,
+    lineHeight: 51,
     textAlign: 'right',
+    writingDirection: 'rtl',
   },
   duaTranslit: {
     fontSize: 13,

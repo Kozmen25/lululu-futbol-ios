@@ -5,6 +5,7 @@ import { AppTheme } from '../theme/theme';
 import { TAJWEED_LESSONS, TajweedLesson } from '../data/tajweedLessons';
 import { TAJWEED_COLORS } from '../services/tajweed';
 import { TajweedText } from './TajweedText';
+import { KURAN_FONT } from './kuran/gorunum';
 
 const GROUPS: TajweedLesson['group'][] = ['Nun sakin ve tenvin', 'Mim sakin', 'Diğer kurallar', 'Medler'];
 
@@ -16,7 +17,7 @@ export const TajweedLessons: React.FC<{ theme: AppTheme }> = ({ theme }) => {
       <View style={[styles.intro, { backgroundColor: theme.primarySoft, borderColor: theme.border }]}>
         <Ionicons name="school-outline" size={22} color={theme.primary} />
         <Text style={[styles.introText, { color: theme.textSecondary }]}>
-          Sûreler sekmesinde “Tecvidli” açıkken kurallar renkli gösterilir. Bir renge dokununca kuralın açıklaması çıkar.
+          Kur’an okurken kurallar renkli gösterilir. Okuma ayarlarında bir renge dokununca kuralın açıklaması çıkar.
         </Text>
       </View>
       {GROUPS.map((g) => (
@@ -54,7 +55,7 @@ export const TajweedLessons: React.FC<{ theme: AppTheme }> = ({ theme }) => {
                         colored
                         showLegend={false}
                         theme={theme}
-                        style={{ fontSize: 28, textAlign: 'center', color: theme.text, lineHeight: 46 }}
+                        style={{ fontFamily: KURAN_FONT, fontSize: 30, textAlign: 'center', color: theme.text, lineHeight: 62 }}
                       />
                       <Text style={[styles.exampleRead, { color: theme.textMuted }]}>{l.exampleRead}</Text>
                     </View>
