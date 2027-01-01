@@ -12,12 +12,3 @@ jobs:
       - env:
           ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
         run: python mihrab/tools/asc_oku.py
-      - name: Yüklenen derlemede ortak anahtar zinciri grubu
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 53132679017 -n ipa -D /tmp/a; cd /tmp/a; unzip -q *.ipa
-          for f in Payload/Mihrab.app/Mihrab Payload/Mihrab.app/PlugIns/*.appex/MihrabWidget; do
-            echo "ENT $f"; grep -a -o "QZPNL7CYM7\.[A-Za-z.*]*" "$f" | sort | uniq -c
-          done
-          for p in Payload/Mihrab.app Payload/Mihrab.app/PlugIns/*.appex; do echo "PROFIL $p"; strings "$p/embedded.mobileprovision" | grep -A4 keychain-access; done
