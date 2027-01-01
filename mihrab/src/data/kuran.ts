@@ -146,8 +146,13 @@ export function kuranAra(sorgu: string): AramaSonucu {
   if (/^ayetel ?kursi/.test(q)) return { sureler: [SURELER[1]], git: { ...git(2, 255)!, etiket: 'Âyetel Kürsî (Bakara 255)' } };
   m = q.match(/^(.+?)\s+(\d{1,3})(?:\.?\s*ayet)?$/);
   const ad = (m ? m[1] : q).replace(/ (suresi|sure)$/, '');
-  const bulunan = SURELER.filter((_, i) => SURE_ANAHTAR[i].split(' ').some((k) => k.startsWith(ad)) || SURE_ANAHTAR[i].includes(ad));
-  const bas = bulunan.filter((s) => SURE_ANAHTAR[s.no - 1].startsWith(ad));
-  const sirali = [...bas, ...bulunan.filter((s) => !bas.includes(s))];
+  const bitisik = ad.replace(/ /g, '');
+  // önce adı böyle başlayanlar, sonra herhangi bir sözcüğü böyle başlayanlar, en son içinde geçenler
+  const puan = (k: string) =>
+    k.split(' ')[0] === bitisik ? 4 : k.startsWith(ad) || k.split(' ')[0].startsWith(bitisik) ? 3 : k.split(' ').some((x) => x.startsWith(bitisik)) || k.includes(` ${ad}`) ? 2 : k.includes(ad) ? 1 : 0;
+  const sirali = SURELER.map((x, i) => ({ x, p: puan(SURE_ANAHTAR[i]) }))
+    .filter((y) => y.p > 0)
+    .sort((y, z) => z.p - y.p || y.x.no - z.x.no)
+    .map((y) => y.x);
   return { sureler: sirali, git: m && sirali[0] ? git(sirali[0].no, +m[2]) : undefined };
 }
