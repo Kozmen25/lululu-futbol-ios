@@ -1,0 +1,36 @@
+#!/bin/bash
+# mihrab/ içinden çalışır; ios/ önceden "expo prebuild" ile üretilmiş olmalı
+OUT=/tmp/widget-test; mkdir -p $OUT; APPID=com.mihrab.ezanvakti
+set -x
+xcodebuild -workspace ios/Mihrab.xcworkspace -scheme Mihrab -configuration Release -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO build > $OUT/derleme.log 2>&1
+grep -E "error:|BUILD (SUCCEEDED|FAILED)" $OUT/derleme.log | sort -u | head -40
+APP=$(ls -d /tmp/dd/Build/Products/Release-iphonesimulator/Mihrab.app) || exit 1
+find /tmp/dd -name "*Simulated.xcent" -path "*ihrab*" -exec sh -c 'echo {}; cat "{}"' \; | grep -A3 -i "xcent$\|keychain" | head -40
+ruby tools/widget-test/ui/proje.rb /tmp tools/widget-test/ui/WidgetUITests.swift
+DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+xcrun simctl list devices available | grep "$DEV"
+xcrun simctl boot $DEV; xcrun simctl bootstatus $DEV -b > /dev/null
+xcodebuild build-for-testing -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination "id=$DEV" -derivedDataPath /tmp/ddt > $OUT/test-derleme.log 2>&1 || { grep error: $OUT/test-derleme.log; exit 1; }
+t() { timeout 420 xcodebuild test-without-building -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination "id=$DEV" -derivedDataPath /tmp/ddt -only-testing:WidgetUITest/WidgetUITests/$1 > $OUT/$1$2.log 2>&1; grep -E "error:|Test Case.*(passed|failed)|EKRAN" $OUT/$1$2.log | head -30; }
+pre() { for f in $OUT/3-*.png $OUT/3-*.txt; do [ -f "$f" ] && mv "$f" "${f/\/3-//$1-}"; done; }
+xcrun simctl install $DEV "$APP"
+# 1) izin yok, uygulama hiç açılmadı → widget "Şehir seç"
+xcrun simctl privacy $DEV revoke location $APPID
+t test1_anaEkranaEkle
+# 2) izin kapalı, listeden Bartın → widget Bartın
+t test2_listedenBartin
+# 3) izin yalnızca uygulamada; İstanbul Kartal → Bartın
+xcrun simctl privacy $DEV grant location $APPID
+xcrun simctl location $DEV set 40.8886,29.1856
+if [ -n "$KONUM" ]; then :; fi
+xcrun simctl terminate $DEV $APPID
+# elle seçim otomatik konumu kapattı; kaydı silip konumlu baştan başla
+DATA=$(xcrun simctl get_app_container $DEV $APPID data); rm -rf "$DATA/Library/Application Support/$APPID"
+t test3_uygulamayiAc _kartal; pre 3a-kartal
+xcrun simctl location $DEV set 41.6360,32.3400
+t test3_uygulamayiAc _bartin; pre 3b-bartin
+t test4_ayarlar
+t test5_kilitEkrani
+exit 0

@@ -1,6 +1,6 @@
 {
   "name": "mihrab-ezan-vakti",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "main": "index.ts",
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",

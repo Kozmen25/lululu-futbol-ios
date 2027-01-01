@@ -11,7 +11,7 @@ export async function getLiveEnabled(): Promise<boolean> {
   return (await AsyncStorage.getItem(KEY)) === '1';
 }
 
-export async function setLiveEnabled(v: boolean, city: City): Promise<boolean> {
+export async function setLiveEnabled(v: boolean, city: City | null): Promise<boolean> {
   await AsyncStorage.setItem(KEY, v ? '1' : '0');
   return syncLiveActivity(city);
 }
@@ -27,10 +27,10 @@ function nextPrayerTime(city: City): Date {
   return new Date(now + 3600000);
 }
 
-/** Ayar açıksa kilit ekranı görünümünü başlatır/günceller, kapalıysa kaldırır. */
-export async function syncLiveActivity(city: City): Promise<boolean> {
+/** Ayar açıksa kilit ekranı görünümünü başlatır/günceller; kapalıysa ya da şehir bilinmiyorsa kaldırır. */
+export async function syncLiveActivity(city: City | null): Promise<boolean> {
   if (!liveSupported()) return false;
-  if (!(await getLiveEnabled())) {
+  if (!city || !(await getLiveEnabled())) {
     await endLive();
     return false;
   }

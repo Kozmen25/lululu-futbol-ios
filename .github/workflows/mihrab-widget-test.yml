@@ -1,0 +1,48 @@
+name: mihrab-widget-test
+# Widget şehir kuralları: mantık testi + simülatörde gerçek widget. Yalnızca test dalında çalışır.
+on:
+  push:
+    branches: [mihrab-widget-konum]
+    paths: ['mihrab/**', '.github/workflows/mihrab-widget-test.yml']
+permissions:
+  contents: write
+concurrency: { group: mihrab-widget-test, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mihrab } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: mihrab/package-lock.json }
+      - run: npm ci && npx tsc --noEmit && npx expo export -p web
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          (cd dist && python3 -m http.server 8080 &) ; sleep 2
+          python3 tools/widget-test/web.py
+      - if: always()
+        run: |
+          cd ..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout -q --orphan c; git rm -rqf . ; cp /tmp/web-test/*.png .; git add *.png; git commit -qm "web ekranları"; git push -f origin HEAD:mihrab-widget-test-web
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults: { run: { working-directory: mihrab } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Şehir kuralları
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
+          cmp targets/widget/SharedCity.swift modules/mihrab-live/ios/SharedCity.swift
+          cmp <(tail -n +7 targets/widget/MihrabVakitAttributes.swift) <(tail -n +7 modules/mihrab-live/ios/MihrabVakitAttributes.swift)
+          cd targets/widget
+          swiftc -target $(uname -m)-apple-macos14 PrayerCalc.swift WidgetViews.swift Cities.swift SharedCity.swift CityResolver.swift ../../tools/widget-test/main.swift -o /tmp/mantik && /tmp/mantik
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: mihrab/package-lock.json }
+      - run: npm ci
+      - run: EAS_BUILD_PLATFORM=ios CI=1 npx expo prebuild -p ios
+      - run: bash tools/widget-test/calistir.sh
+      - if: always()
+        run: |
+          cd ..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout -q --orphan c; git rm -rqf . ; mkdir -p /tmp/widget-test; cp -R /tmp/widget-test/. .; git add -A . ':!mihrab' ; git commit -qm "simülatör çıktısı"; git push -f origin HEAD:mihrab-widget-test-sim
