@@ -51,14 +51,15 @@ interface KelimeProps {
   stil: TextStyle;
   renk: KagitRengi;
   tecvid: boolean;
-  secili: boolean;
+  /** Başka bir ayet seçiliyken geri planda kalır */
+  soluk: boolean;
   onAyet: (ayet: number) => void;
   onYer?: (y: number) => void;
 }
 
-const KelimeYazisi = memo<KelimeProps>(({ k, stil, renk, tecvid, secili, onAyet, onYer }) => (
+const KelimeYazisi = memo<KelimeProps>(({ k, stil, renk, tecvid, soluk, onAyet, onYer }) => (
   <Text
-    style={[stil, secili && { backgroundColor: renk.secim }]}
+    style={soluk ? [stil, { opacity: 0.32 }] : stil}
     allowFontScaling={false}
     suppressHighlighting
     onPress={() => onAyet(k.ayet)}
@@ -82,6 +83,7 @@ interface Props {
   tecvid: boolean;
   /** Satırları iki kenara yasla (yalnızca kelime aralarıyla; harfler çekilip uzatılmaz) */
   yasla: boolean;
+  /** Sayfada seçim varsa: seçili ayet (bu sûrede değilse 0) */
   seciliAyet: number | null;
   onAyet: (ayet: number) => void;
   onAyetYeri?: (ayet: number, y: number) => void;
@@ -108,7 +110,7 @@ export const KelimeAkisi: React.FC<Props> = ({ sure, ilk, son, punto, satir, yaz
           stil={stil}
           renk={renk}
           tecvid={tecvid}
-          secili={seciliAyet === k.ayet}
+          soluk={seciliAyet !== null && seciliAyet !== k.ayet}
           onAyet={onAyet}
           onYer={k.ilk && onAyetYeri ? (y) => onAyetYeri(k.ayet, y) : undefined}
         />

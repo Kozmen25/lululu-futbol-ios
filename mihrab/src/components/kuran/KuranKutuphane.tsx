@@ -148,7 +148,7 @@ export const KuranKutuphane: React.FC<{ theme: AppTheme; baslangic?: OkumaYeri |
           </Pressable>
         )}
       />
-      {fontHazir && hazir && <KuranOkuyucu yer={yer} theme={theme} onKapat={() => setYer(null)} />}
+      {fontHazir && hazir && <KuranOkuyucu yer={yer} theme={theme} onKapat={() => { setYer(null); setSorgu(''); }} />}
     </>
   );
 };

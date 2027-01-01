@@ -74,6 +74,17 @@ const KuranSayfasiIc: React.FC<Props> = ({
 
   const ayetZemini = (sure: number, a: number) =>
     secili?.sure === sure && secili.ayet === a ? { backgroundColor: renk.secim } : undefined;
+  // Seçilen ayet meal kartının altında kalıyorsa yukarı al
+  const kaydirma = useRef(0);
+  useEffect(() => {
+    if (!secili) return;
+    const ayetY = yerler.current[`${secili.sure}:${secili.ayet}`];
+    const sureY = yerler.current[`s${secili.sure}`];
+    if (ayetY === undefined || sureY === undefined) return;
+    const y = ayetY + sureY + UST_BILGI + (mod === 'arapca' ? yerler.current[`p${secili.sure}`] ?? 0 : 0);
+    if (y - kaydirma.current > yukseklik - 300 - arapca.lineHeight) kaydir.current?.scrollTo({ y: y - arapca.lineHeight, animated: true });
+  }, [secili?.sure, secili?.ayet]);
+
   const ilk = parcalar[0];
 
   const kenarCizgileri = renk.kenar.map((c, i) => (
@@ -87,6 +98,8 @@ const KuranSayfasiIc: React.FC<Props> = ({
         style={{ width: sayfaW }}
         contentContainerStyle={{ minHeight: yukseklik, paddingTop: 4, paddingBottom: altBosluk, paddingHorizontal: 2 }}
         showsVerticalScrollIndicator={false}
+        onScroll={(e) => { kaydirma.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={100}
       >
         <View style={{ flex: 1, flexDirection: 'row' }}>
           {/* üst üste duran yaprakların kenarı */}
@@ -128,7 +141,7 @@ const KuranSayfasiIc: React.FC<Props> = ({
                           <KelimeAkisi
                             sure={p.sure} ilk={p.ilk} son={p.son} punto={punto} satir={arapca.lineHeight} yaziTipi={YAZI_TIPI}
                             renk={renk} tecvid={tecvid} yasla={!iriYazi}
-                            seciliAyet={secili?.sure === p.sure ? secili.ayet : null}
+                            seciliAyet={secili ? (secili.sure === p.sure ? secili.ayet : 0) : null}
                             onAyet={(a) => onAyet(p.sure, a)}
                             onAyetYeri={(a, y) => { yerler.current[`${p.sure}:${a}`] = y; }}
                           />
