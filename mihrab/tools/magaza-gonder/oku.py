@@ -15,6 +15,7 @@ for l in req("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalization
         print("SET", s["attributes"]["screenshotDisplayType"], [(i["attributes"]["fileName"], i["attributes"]["imageAsset"]["width"], i["attributes"]["imageAsset"]["height"]) for i in ss])
 d = req("GET", f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail")["data"]["attributes"]
 print("\nINCELEME_NOTU", d.get("notes"), "demo", d.get("demoAccountRequired"), "iletisim dolu:", all(d.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")))
+print("EKLER", [(x["attributes"]["fileName"], x["attributes"]["assetDeliveryState"]) for x in req("GET", "/v1/appStoreReviewDetails/" + req("GET", f"/v1/appStoreVersions/{v["id"]}/appStoreReviewDetail")["data"]["id"] + "/appStoreReviewAttachments")["data"]])
 for i in req("GET", f"/v1/apps/{APP}/appInfos")["data"]:
     print("\nBILGI", i["id"], i["attributes"])
     print("YAS", req("GET", f"/v1/appInfos/{i['id']}/ageRatingDeclaration", izin=(403, 404)).get("data", {}).get("attributes"))
