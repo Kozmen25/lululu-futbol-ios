@@ -20,6 +20,10 @@ xcodebuild build-for-testing -project /tmp/WidgetUITest.xcodeproj -scheme Widget
 t() { perl -e 'alarm shift; exec @ARGV' 300 xcodebuild test-without-building -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination "id=$DEV" -derivedDataPath /tmp/ddt -only-testing:WidgetUITest/WidgetUITests/$1 > $OUT/$1$2.log 2>&1; grep -E "error:|Test Case.*(passed|failed)|EKRAN" $OUT/$1$2.log | head -30; }
 pre() { for f in $OUT/3-*.png $OUT/3-*.txt; do [ -f "$f" ] && mv "$f" "${f/\/3-//$1-}"; done; }
 xcrun simctl install $DEV "$APP"
+if [ "$ADIM" = elle ]; then
+  xcrun simctl privacy $DEV grant location $APPID; xcrun simctl location $DEV set 41.6360,32.3400
+  t test3_uygulamayiAc _ilk; t test1_anaEkranaEkle; t test6_eldeSehir; exit 0
+fi
 # 1) izin yok, uygulama hiç açılmadı → widget "Şehir seç"
 xcrun simctl privacy $DEV revoke location $APPID
 t test1_anaEkranaEkle

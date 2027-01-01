@@ -48,7 +48,7 @@ jobs:
         run: npm ci
       - if: steps.uyg.outputs.cache-hit != 'true'
         run: EAS_BUILD_PLATFORM=ios CI=1 npx expo prebuild -p ios
-      - run: bash tools/widget-test/calistir.sh
+      - run: ADIM=elle bash tools/widget-test/calistir.sh
       - if: always()
         run: |
           cd ..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
