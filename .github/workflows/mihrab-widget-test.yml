@@ -39,8 +39,15 @@ jobs:
           swiftc -target $(uname -m)-apple-macos14 PrayerCalc.swift WidgetViews.swift Cities.swift SharedCity.swift CityResolver.swift ../../tools/widget-test/main.swift -o /tmp/mantik && /tmp/mantik
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: mihrab/package-lock.json }
-      - run: npm ci
-      - run: EAS_BUILD_PLATFORM=ios CI=1 npx expo prebuild -p ios
+      - id: uyg
+        uses: actions/cache@v4
+        with:
+          path: /tmp/uygulama
+          key: mihrab-sim-${{ hashFiles('mihrab/App.tsx', 'mihrab/app.json', 'mihrab/src/**', 'mihrab/modules/**', 'mihrab/targets/**', 'mihrab/package-lock.json') }}
+      - if: steps.uyg.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.uyg.outputs.cache-hit != 'true'
+        run: EAS_BUILD_PLATFORM=ios CI=1 npx expo prebuild -p ios
       - run: bash tools/widget-test/calistir.sh
       - if: always()
         run: |

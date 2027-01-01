@@ -77,6 +77,12 @@ jobs:
           xcodebuild -workspace Mihrab.xcworkspace -scheme Mihrab -configuration Release -archivePath $PWD/build/App.xcarchive archive CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$VER
           printf '%s' '<plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>QZPNL7CYM7</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.mihrab.ezanvakti</key><string>mihrab AppStore</string><key>com.mihrab.ezanvakti.widget</key><string>mihrab widget AppStore</string></dict></dict></plist>' > export.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/out -exportOptionsPlist export.plist
+          # Widget'ın uygulamadaki şehri okuyabilmesi için iki hedefte de ortak anahtar zinciri grubu bulunmalı
+          rm -rf /tmp/ipa && mkdir /tmp/ipa && unzip -q build/out/*.ipa -d /tmp/ipa
+          for b in /tmp/ipa/Payload/Mihrab.app /tmp/ipa/Payload/Mihrab.app/PlugIns/*.appex; do
+            codesign -d --entitlements - --xml "$b" > /tmp/e.plist 2>/dev/null; plutil -p /tmp/e.plist
+            plutil -p /tmp/e.plist | grep -q "QZPNL7CYM7.com.mihrab.ezanvakti.ortak" || { echo "Ortak anahtar zinciri grubu yok: $b"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with: { name: ipa, path: mihrab/ios/build/out/*.ipa }
       - name: Upload to App Store Connect

@@ -1189,7 +1189,7 @@ export const ZikirSettingsScreen: React.FC<Props> = ({
                       : !autoLocation
                       ? 'Widget’lar burada seçtiğin şehri gösterir.'
                       : widgetLoc
-                      ? 'Başka şehre gidince widget’lar Mihrab’ı açmadan da güncellenebilir.'
+                      ? 'Başka şehre gidince widget’lar kendiliğinden güncellenebilir. Bildirimler için Mihrab’ı bir kez aç.'
                       : 'Başka şehre gidince Mihrab’ı bir kez aç. Kendiliğinden değişsin istersen dokun, Konum bölümünde widget’ları da kapsayan “Kullanırken” seçeneğini seç.'}
                   </Text>
                 </View>
