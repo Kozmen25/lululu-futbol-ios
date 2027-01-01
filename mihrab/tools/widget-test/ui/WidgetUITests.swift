@@ -139,7 +139,8 @@ final class WidgetUITests: XCTestCase {
     goHome()
     let w = sb.icons.matching(NSPredicate(format: "label == 'Mihrab' AND value == 'Widget'")).firstMatch
     guard w.waitForExistence(timeout: 5) else { XCTFail("widget yok"); return }
-    w.press(forDuration: 1.5); wait(1); shot("6a-menu"); dump("6a-menu")
+    for _ in 0..<4 where !containing(sb, "Edit Widget").exists { w.press(forDuration: 2); wait(2) }
+    shot("6a-menu"); dump("6a-menu")
     XCTAssertTrue(tapAny([containing(sb, "Edit Widget")])); wait(2); shot("6b-duzenle"); dump("6b-duzenle")
     XCTAssertTrue(tapAny([containing(sb, "Otomatik")], timeout: 25)); wait(2); shot("6c-liste"); dump("6c-liste")
     let f = sb.searchFields.firstMatch
