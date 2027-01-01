@@ -171,7 +171,7 @@ export const Onboarding: React.FC<Props> = ({ onOpenCityPicker }) => {
           </View>
           <Text style={styles.h1}>Konumun otomatik</Text>
           <Text style={styles.p}>
-            Mihrab bulunduğun yeri GPS ile kendisi bulur, vakitleri ona göre ayarlar. Konum yalnızca telefonunda kullanılır.
+            Mihrab bulunduğun yeri GPS ile kendisi bulur, vakitleri ona göre ayarlar. Konum yalnızca vakitler ve ilçe adı için kullanılır.
           </Text>
 
           <View style={styles.cityCard}>

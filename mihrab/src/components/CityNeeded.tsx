@@ -40,7 +40,7 @@ export const CityNeeded: React.FC<Props> = ({ onOpenCityPicker }) => {
         <Text style={[styles.title, { color: theme.text }]}>Hangi şehirdesin?</Text>
         <Text style={[styles.text, { color: theme.textSecondary }]}>
           Namaz vakitleri şehre göre değişir. Konumunu bulalım ya da şehrini listeden seç.
-          Konumun telefonundan çıkmaz.
+          Konumun yalnızca vakitler ve ilçe adı için kullanılır.
         </Text>
 
         <Pressable
