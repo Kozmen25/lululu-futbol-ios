@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Yalnız CI'daki simülatör görüntüleri için: açılışı atlar, Kur'an ekranını belli duraklarda gezdirir.
+"""Yalnız CI'daki simülatör görüntüleri için: açılışı atlar, Kur'an ekranını
+`-kuranAdim N` açılış değişkeninin gösterdiği yerde açar (simctl launch … -kuranAdim 3).
 Çalışma kopyasını değiştirir; yayın derlemesinde KULLANILMAZ."""
 import pathlib, sys
 K = pathlib.Path(__file__).resolve().parents[2]
@@ -16,20 +17,20 @@ ADIM = """
     const A = (o: object) => kuranAyariDegistir(() => o as never);
     const D: [object, OkumaYeri | null][] = [
       [{}, null],
-      [{ mod: 'arapca', kagit: 'krem' }, { sayfa: 1 }],
+      [{}, { sayfa: 1 }],
       [{}, { sayfa: 2 }],
       [{}, ayetYeri(2, 255)],
       [{ mod: 'meal' }, ayetYeri(2, 255)],
-      [{}, ayetYeri(36, 1)],
-      [{ mod: 'arapca' }, ayetYeri(9, 1)],
+      [{ mod: 'meal' }, ayetYeri(36, 1)],
+      [{}, ayetYeri(9, 1)],
       [{}, ayetYeri(55, 1)],
       [{}, { sayfa: 604 }],
       [{ olcek: 1.5 }, { sayfa: 48 }],
-      [{ olcek: 1, kagit: 'gece' }, ayetYeri(18, 1)],
-      [{ mod: 'meal', yerImleri: [{ sure: 2, ayet: 255 }] }, { sayfa: 293 }],
-      [{}, null],
+      [{ kagit: 'gece' }, ayetYeri(18, 1)],
+      [{ mod: 'meal', kagit: 'gece' }, { sayfa: 293 }],
     ];
-    D.forEach(([a, y], i) => setTimeout(() => { A(a); setYer(y); }, 2500 + i * 6000));
+    const n = Number(Settings.get('kuranAdim') ?? 0);
+    setTimeout(() => { A({ mod: 'arapca', kagit: 'krem', olcek: 1, yerImleri: [], ...D[n][0] }); setYer(D[n][1]); }, 1500);
   }, []);
 """
-d('src/components/kuran/KuranKutuphane.tsx', ("  const sonuc = useMemo", ADIM + "\n  const sonuc = useMemo"))
+d('src/components/kuran/KuranKutuphane.tsx', ("  const sonuc = useMemo", ADIM + "\n  const sonuc = useMemo"), ('Pressable, StyleSheet', 'Pressable, Settings, StyleSheet'))

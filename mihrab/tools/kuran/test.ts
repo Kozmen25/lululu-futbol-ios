@@ -1,8 +1,9 @@
 // @ts-nocheck
-// Çalıştır: npx esbuild tools/kuran/test.ts --bundle --platform=node --outfile=/tmp/kt.js && node /tmp/kt.js
+// Çalıştır: npx esbuild tools/kuran/test.ts --bundle --platform=node --alias:react-native=react-native-web --jsx=automatic --loader:.ttf=empty --loader:.jpg=empty --outfile=/tmp/kt.js && node /tmp/kt.js
 import assert from 'node:assert';
 import { ayetDipnotu, ayetinCuzu, ayetinSayfasi, ayetMeali, ayetMetni, besmele, CUZLER, kuranAra, SAYFA_SAYISI, sayfaParcalari, SURELER, ayetOkunusu } from '../../src/data/kuran';
-import { analyzeTajweed } from '../../src/services/tajweed';
+import { analyzeTajweed, toArabicDigits } from '../../src/services/tajweed';
+import { AYET_SONU, kelimelereBol } from '../../src/components/kuran/KelimeAkisi';
 
 // 1) 604 sayfa bütün ayetleri sırayla, bir kez içerir
 let s = 1, a = 0, n = 0;
@@ -18,6 +19,8 @@ let parca = 0;
 for (const S of SURELER) for (let i = 1; i <= S.ayetSayisi; i++) {
   const t = ayetMetni(S.no, i), seg = analyzeTajweed(t);
   assert.strictEqual(seg.map((x) => x.text).join(''), t, `${S.no}:${i}`);
+  const kel = kelimelereBol(S.no, i).map((k) => k.parcalar.map((p) => p.t).join('')).join(' ').replace(/\u00A0/g, ' ');
+  assert.strictEqual(kel, `${t} ${AYET_SONU}${toArabicDigits(i)}`, `${S.no}:${i} kelimeler`);
   seg.forEach((x) => { parca++; assert(!/^[\u064B-\u065F\u0670]/.test(x.text), `${S.no}:${i} hareke koptu`); });
   seg.forEach((x, k) => assert(!(x.text.endsWith('ل') || /ل[\u064B-\u0652]+$/.test(x.text)) || !/^[اأإآ]/.test(seg[k + 1]?.text ?? ''), `${S.no}:${i} lâm-elif bölündü`));
   assert(ayetMeali(S.no, i).length > 0); ayetDipnotu(S.no, i);

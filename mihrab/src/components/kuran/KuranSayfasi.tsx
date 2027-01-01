@@ -1,50 +1,16 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImageBackground, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { analyzeTajweed, TAJWEED_COLORS, toArabicDigits } from '../../services/tajweed';
 import {
-  ayetDipnotu, ayetinCuzu, ayetMeali, ayetMetni, ayetOkunusu, besmele, BESMELE_YOK, KURAN_KAYNAK, sayfaParcalari, SURELER,
+  ayetDipnotu, ayetinCuzu, ayetMeali, ayetOkunusu, besmele, BESMELE_YOK, KURAN_KAYNAK, sayfaParcalari, SURELER,
 } from '../../data/kuran';
 import { KAGITLAR, Kagit, KURAN_FONT, OkumaModu, YerImi, yerImiVar } from './gorunum';
+import { KelimeAkisi } from './KelimeAkisi';
 import { SayfaCercevesi, SureBasligi } from './Susleme';
 
-export const AYET_SONU = '\u06DD';
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
-
-/** Durak işareti satır başına düşmesin diye önündeki boşluk bölünmez yapılır (yalnızca görünüm). */
-const durakBagla = (t: string) => t.replace(/ (?=[\u06D6-\u06DC\u06E9])/g, '\u00A0');
-const ISARET = /([\u06D6-\u06DC\u06DE\u06E9]+)/;
-
 const UST_BILGI = 34; // çerçeve payı + üst bilgi satırı
-
-interface AyetProps {
-  sure: number;
-  ayet: number;
-  tecvid: boolean;
-  kagit: Kagit;
-}
-
-/** Bir ayetin Arapçası: tecvid renkleri + ayet sonu gülü. Dış Text içinde kullanılır. */
-export const AyetYazisi: React.FC<AyetProps> = ({ sure, ayet, tecvid, kagit }) => {
-  const renk = KAGITLAR[kagit];
-  const metin = ayetMetni(sure, ayet);
-  const parcalar = useMemo(() => analyzeTajweed(metin), [metin]);
-  return (
-    <>
-      {parcalar.map((p, i) => {
-        const r = tecvid && p.rule ? TAJWEED_COLORS[p.rule][renk.koyu ? 'dark' : 'light'] : undefined;
-        const t = durakBagla(p.text);
-        if (!ISARET.test(t)) return r ? <Text key={i} style={{ color: r }}>{t}</Text> : t;
-        return (
-          <Text key={i} style={r ? { color: r } : undefined}>
-            {t.split(ISARET).map((x, k) => (k % 2 ? <Text key={k} style={{ color: renk.durak }}>{x}</Text> : x))}
-          </Text>
-        );
-      })}
-      <Text style={{ color: renk.altin }}>{`\u00A0${AYET_SONU}${toArabicDigits(ayet)} `}</Text>
-    </>
-  );
-};
+const YAZI_TIPI = { fontFamily: KURAN_FONT };
 
 interface Props {
   sayfa: number;
@@ -92,21 +58,9 @@ const KuranSayfasiIc: React.FC<Props> = ({
     if (!hedef || !hedefAnahtar || gidilen.current === hedefAnahtar || cerceve.h === 0) return;
     let y: number | undefined;
     if (hedef.ayet === 1) y = 0; // sûre başlığından başla
-    else if (mod === 'meal') y = yerler.current[`${hedef.sure}:${hedef.ayet}`];
     else {
-      const bas = yerler.current[`p${hedef.sure}`];
-      const boy = yerler.current[`h${hedef.sure}`];
-      const p = parcalar.find((x) => x.sure === hedef.sure);
-      if (bas !== undefined && boy !== undefined && p) {
-        let once = 0;
-        let hepsi = 0;
-        for (let a = p.ilk; a <= p.son; a++) {
-          const n = ayetMetni(p.sure, a).length + 6;
-          if (a < hedef.ayet) once += n;
-          hepsi += n;
-        }
-        y = bas + (boy * once) / hepsi - arapca.lineHeight * 0.4;
-      }
+      y = yerler.current[`${hedef.sure}:${hedef.ayet}`];
+      if (y !== undefined && mod === 'arapca') y += yerler.current[`p${hedef.sure}`] ?? 0;
     }
     if (y === undefined) return;
     const sureY = yerler.current[`s${hedef.sure}`];
@@ -170,20 +124,15 @@ const KuranSayfasiIc: React.FC<Props> = ({
                         <Text style={[arapca, { textAlign: 'center', fontSize: punto * 0.96 }]} allowFontScaling={false}>{besmele()}</Text>
                       )}
                       {mod === 'arapca' ? (
-                        <Text
-                          style={[arapca, { textAlign: iriYazi ? 'right' : 'justify' }]}
-                          allowFontScaling={false}
-                          onLayout={(e) => {
-                            yerler.current[`p${p.sure}`] = e.nativeEvent.layout.y;
-                            yerler.current[`h${p.sure}`] = e.nativeEvent.layout.height;
-                          }}
-                        >
-                          {ayetler.map((a) => (
-                            <Text key={a} style={ayetZemini(p.sure, a)} onPress={() => onAyet(p.sure, a)} suppressHighlighting>
-                              <AyetYazisi sure={p.sure} ayet={a} tecvid={tecvid} kagit={kagit} />
-                            </Text>
-                          ))}
-                        </Text>
+                        <View onLayout={(e) => { yerler.current[`p${p.sure}`] = e.nativeEvent.layout.y; }}>
+                          <KelimeAkisi
+                            sure={p.sure} ilk={p.ilk} son={p.son} punto={punto} satir={arapca.lineHeight} yaziTipi={YAZI_TIPI}
+                            renk={renk} tecvid={tecvid} yasla={!iriYazi}
+                            seciliAyet={secili?.sure === p.sure ? secili.ayet : null}
+                            onAyet={(a) => onAyet(p.sure, a)}
+                            onAyetYeri={(a, y) => { yerler.current[`${p.sure}:${a}`] = y; }}
+                          />
+                        </View>
                       ) : (
                         ayetler.map((a) => {
                           const okunus = ayetOkunusu(p.sure, a);
@@ -194,9 +143,10 @@ const KuranSayfasiIc: React.FC<Props> = ({
                               style={[st.ayetBlok, { borderTopColor: renk.cizgi, borderTopWidth: a === p.ilk ? 0 : StyleSheet.hairlineWidth }, ayetZemini(p.sure, a)]}
                               onLayout={(e) => { yerler.current[`${p.sure}:${a}`] = e.nativeEvent.layout.y; }}
                             >
-                              <Text style={[arapca, { textAlign: 'right' }]} allowFontScaling={false} onPress={() => onAyet(p.sure, a)} suppressHighlighting>
-                                <AyetYazisi sure={p.sure} ayet={a} tecvid={tecvid} kagit={kagit} />
-                              </Text>
+                              <KelimeAkisi
+                                sure={p.sure} ilk={a} son={a} punto={punto} satir={arapca.lineHeight} yaziTipi={YAZI_TIPI}
+                                renk={renk} tecvid={tecvid} yasla={false} seciliAyet={null} onAyet={(x) => onAyet(p.sure, x)}
+                              />
                               {okunus ? (
                                 <Text style={[st.okunus, { color: renk.altin, fontSize: mealPunto * 0.94, lineHeight: mealPunto * 1.45 }]}>{okunus}</Text>
                               ) : null}

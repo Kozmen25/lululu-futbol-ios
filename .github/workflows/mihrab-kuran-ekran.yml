@@ -36,16 +36,16 @@ jobs:
             ID=$(xcrun simctl list devices available | grep -E "$1" | head -1 | grep -oE '[0-9A-F-]{36}')
             xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
             xcrun simctl install "$ID" "$APP"
-            xcrun simctl launch "$ID" com.mihrab.ezanvakti
-            B=$(date +%s)
-            for i in $(seq 0 12); do
-              H=$((B + 9 + i * 6)); S=$(date +%s); [ $H -gt $S ] && sleep $((H - S))
+            for i in $3; do
+              xcrun simctl terminate "$ID" com.mihrab.ezanvakti 2>/dev/null || true
+              xcrun simctl launch "$ID" com.mihrab.ezanvakti -kuranAdim $i
+              sleep 14
               xcrun simctl io "$ID" screenshot --type=png "/tmp/g/$2-$(printf %02d $i).png"
             done
             xcrun simctl shutdown "$ID"
           }
-          cek 'iPhone 1[67] Pro Max' iphone
-          cek 'iPad Pro 1[13]|iPad Air' ipad
+          cek 'iPhone 1[67] Pro Max' iphone '0 0 1 2 3 4 5 6 7 8 9 10 11'
+          cek 'iPad Pro 1[13]|iPad Air' ipad '0 0 2 3 4 8'
       - name: Dala koy
         if: always()
         run: |
