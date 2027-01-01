@@ -29,6 +29,7 @@ fi
 xcrun simctl install $DEV "$APP"
 if [ "$ADIM" = elle ]; then
   xcrun simctl privacy $DEV revoke location $APPID
+  xcrun simctl launch $DEV $APPID; sleep 20; xcrun simctl terminate $DEV $APPID
   t test1_anaEkranaEkle; t test6_eldeSehir
   xcrun simctl spawn $DEV log show --last 9m --style compact --predicate 'eventMessage CONTAINS "MIHRAB" OR process == "MihrabWidget" OR ((process == "chronod" OR process == "SpringBoard" OR process == "linkd" OR process == "WidgetConfigurationExtension") AND eventMessage CONTAINS[c] "mihrab")' > $OUT/sistem.log 2>&1
   grep -a "MIHRAB\|Full Intent" -A3 $OUT/sistem.log | tail -60; exit 0

@@ -55,7 +55,12 @@ final class WidgetUITests: XCTestCase {
     tapAny(named(sb, "Edit")); wait(1)
     XCTAssertTrue(tapAny(named(sb, "Add Widget"))); wait(2); shot("a-galeri")
     let f = sb.searchFields.firstMatch
-    if f.waitForExistence(timeout: 5) { f.tap(); wait(1); f.typeText("Mihrab"); wait(2) }
+    if f.waitForExistence(timeout: 5) { f.tap(); wait(1); f.typeText("Mihrab"); wait(2)
+      // Yeni kurulan uygulamanın widget'ları galeriye gecikmeli düşer
+      for _ in 0..<6 where sb.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.exists {
+        wait(8); f.typeText(XCUIKeyboardKey.delete.rawValue); wait(1); f.typeText("b"); wait(2)
+      }
+    }
     dump("a-arama"); shot("a-arama")
     let hit = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Mihrab' AND elementType != %d", XCUIElement.ElementType.icon.rawValue))
     tapAny([sb.collectionViews.cells.matching(NSPredicate(format: "label BEGINSWITH 'Mihrab'")).firstMatch, hit.firstMatch]); wait(2)
