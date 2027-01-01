@@ -2,14 +2,14 @@
   "expo": {
     "name": "Mihrab",
     "slug": "mihrab-ezan-vakti",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mihrab.ezanvakti",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "entitlements": {
         "keychain-access-groups": [
           "$(AppIdentifierPrefix)com.mihrab.ezanvakti.ortak"
