@@ -34,7 +34,7 @@ DATA=$(xcrun simctl get_app_container $DEV $APPID data); rm -rf "$DATA/Library/A
 t test3_uygulamayiAc _kartal; pre 3a-kartal
 xcrun simctl location $DEV set 41.6360,32.3400
 t test3_uygulamayiAc _bartin; pre 3b-bartin
-t test6_eldeSehir
 t test5_kilitEkrani
+t test6_eldeSehir
 [ -n "$AYARLAR" ] && t test4_ayarlar
 exit 0

@@ -82,9 +82,10 @@ final class WidgetUITests: XCTestCase {
     // Simge yazıyla birlikte tek etiket olduğu için "içerir" ile aranır
     XCTAssertTrue(tapAny([containing(app, "Listeden seç")])); wait(1.5)
     let f = app.textFields.firstMatch
-    if f.waitForExistence(timeout: 4) { f.tap(); f.typeText("Bart") }
+    if f.waitForExistence(timeout: 4) { f.tap(); wait(1); for ch in "Bart" { app.typeText(String(ch)); wait(0.3) } }
     wait(1); shot("2a2-liste"); tapAny([containing(app, "Bartın")]); wait(2)
     XCTAssertTrue(containing(app, "Bartın").exists)
+    XCTAssertFalse(app.textFields.firstMatch.exists, "liste kapanmadı")
     shot("2b-uygulama-bartin")
     goHome(); wait(4); shot("2c-widget-bartin"); dump("2c-widget-bartin")
   }
@@ -112,16 +113,20 @@ final class WidgetUITests: XCTestCase {
     func d(_ n: String) { try? pb.debugDescription.write(toFile: "\(out)/\(n).pb.txt", atomically: true, encoding: .utf8); dump(n); shot(n) }
     wait(2); d("5d-duzenleyici")
     sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.79)).tap(); wait(2.5); d("5e-widget-listesi")
-    for _ in 0..<4 {
-      let m = [containing(pb, "Mihrab"), containing(sb, "Mihrab")].first { $0.exists && $0.isHittable }
-      if let m { m.tap(); break }
-      sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.62))); wait(1)
+    let cell = pb.cells["Mihrab"].firstMatch
+    for _ in 0..<3 where !cell.exists { sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.79)).tap(); wait(3) }
+    XCTAssertTrue(cell.exists)
+    cell.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.3)).tap(); wait(2.5); d("5f-mihrab")
+    for (i, tur) in ["Rectangular", "Circular"].enumerated() {
+      let w = pb.buttons.matching(NSPredicate(format: "value CONTAINS %@ AND label CONTAINS 'Mihrab'", tur)).firstMatch
+      if w.exists { w.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); wait(2) }
+      d("5g-eklendi-\(i)")
     }
-    wait(2); d("5f-mihrab")
-    // İlk sayfa: dikdörtgen "Sıradaki Vakit"
-    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.78)).tap(); wait(2); d("5g-dikdortgen")
-    sb.coordinate(withNormalizedOffset: .init(dx: 0.8, dy: 0.78)).press(forDuration: 0.05, thenDragTo: sb.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.78))); wait(1.5); d("5h-sonraki")
-    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.78)).tap(); wait(2); d("5i-ikinci")
+    for _ in 0..<2 { tapAny([pb.buttons["Close"].firstMatch, pb.buttons["xmark"].firstMatch], timeout: 2); wait(1) }
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.25)).tap(); wait(1.5); shot("5h-duzenleyici")
+    tapAny([pb.buttons["Done"].firstMatch, sb.buttons["Done"].firstMatch], timeout: 4); wait(3); d("5i-bitti")
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap(); wait(3); shot("5j-kilit-son")
+    XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); wait(2); XCUIDevice.shared.press(.home); wait(3); shot("5k-kilit-son")
   }
 
   /// Widget'ta elle Ankara seçilince uygulamanın şehrinden bağımsız Ankara görünmeli
@@ -135,7 +140,8 @@ final class WidgetUITests: XCTestCase {
     let f = sb.searchFields.firstMatch
     if f.waitForExistence(timeout: 3) { f.tap(); f.typeText("Ankara"); wait(2) }
     shot("6d-arama"); dump("6d-arama")
-    tapAny([sb.staticTexts["Ankara"].firstMatch, containing(sb, "Ankara")]); wait(1.5)
-    goHome(); goHome(); wait(3); shot("6e-widget-ankara"); dump("6e-widget-ankara")
+    sb.staticTexts["Ankara"].firstMatch.coordinate(withNormalizedOffset: .init(dx: 0.1, dy: 0.5)).tap(); wait(1.5); shot("6d2-secildi")
+    sb.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)).tap(); wait(2); shot("6d3-kapandi")
+    goHome(); wait(3); shot("6e-widget-ankara"); dump("6e-widget-ankara")
   }
 }
