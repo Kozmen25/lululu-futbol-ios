@@ -1,0 +1,14 @@
+name: mihrab-magaza
+# tools/magaza-gonder/adim.txt: oku | hazirla | gonder
+on:
+  push:
+    branches: [mihrab-magaza]
+jobs:
+  is:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyjwt cryptography requests
+      - env:
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: python mihrab/tools/magaza-gonder/asc.py
