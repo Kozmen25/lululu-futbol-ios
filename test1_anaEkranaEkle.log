@@ -1,0 +1,134 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/ddt "-only-testing:WidgetUITest/WidgetUITests/test1_anaEkranaEkle"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2027-01-01 17:48:29.627456+0300 WidgetUITest-Runner[6856:27641] [Default] Running tests...
+2027-01-01 17:48:29.742216+0300 WidgetUITest-Runner[6856:28238] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2027-01-01 17:48:29.784846+0300 WidgetUITest-Runner[6856:28241] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[6856]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10ba14310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10ad64398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-01 17:48:35.862.
+Test Suite 'WidgetUITest.xctest' started at 2027-01-01 17:48:35.863.
+Test Suite 'WidgetUITests' started at 2027-01-01 17:48:35.863.
+Test Case '-[WidgetUITest.WidgetUITests test1_anaEkranaEkle]' started.
+    t =     0.00s Start Test at 2027-01-01 17:48:35.864
+    t =     0.66s Set Up
+    t =     0.66s Pressing Home button
+    t =     7.11s Pressing Home button
+    t =     9.16s Press Application 'com.apple.springboard'[0.50, 0.62] for 2.5 seconds
+    t =     9.16s     Wait for com.apple.springboard to idle
+    t =    11.11s     Find the Application 'com.apple.springboard'
+    t =    11.40s     Check for interrupting elements affecting " " Application
+    t =    11.86s     Synthesize event
+    t =    11.87s         Find the Application 'com.apple.springboard'
+    t =    11.95s         Find the Application 'com.apple.springboard'
+    t =    12.05s         Find the Application 'com.apple.springboard'
+    t =    14.97s     Wait for com.apple.springboard to idle
+    t =    16.00s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    19.90s Requesting snapshot of accessibility hierarchy for app with pid 1579
+EKRAN a-duzenle
+    t =    21.26s Checking existence of `"Edit" Button`
+    t =    21.48s Find the "Edit" Button
+    t =    21.80s Tap "Edit" Button
+    t =    21.80s     Wait for com.apple.springboard to idle
+    t =    21.87s     Find the "Edit" Button
+    t =    22.00s     Check for interrupting elements affecting "Edit" Button
+    t =    22.18s     Synthesize event
+    t =    25.38s     Wait for com.apple.springboard to idle
+    t =    26.44s Checking existence of `"Add Widget" Button`
+    t =    26.98s Find the "Add Widget" Button
+    t =    27.45s Tap "Add Widget" Button
+    t =    27.45s     Wait for com.apple.springboard to idle
+    t =    27.46s     Find the "Add Widget" Button
+    t =    27.89s     Check for interrupting elements affecting "Add Widget" Button
+    t =    28.02s     Synthesize event
+    t =    29.26s     Wait for com.apple.springboard to idle
+EKRAN a-galeri
+    t =    32.77s Waiting 5.0s for SearchField (First Match) to exist
+    t =    33.81s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    33.82s         Checking existence of `SearchField (First Match)`
+    t =    33.98s Tap SearchField (First Match)
+    t =    33.98s     Wait for com.apple.springboard to idle
+    t =    33.99s     Find the SearchField (First Match)
+    t =    34.18s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    34.32s     Synthesize event
+    t =    35.22s     Wait for com.apple.springboard to idle
+    t =    36.47s Type 'Mihrab' into "Search Widgets" SearchField
+    t =    36.47s     Wait for com.apple.springboard to idle
+    t =    36.78s     Find the "Search Widgets" SearchField
+    t =    37.26s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =    37.47s     Synthesize event
+    t =    37.82s     Wait for com.apple.springboard to idle
+    t =    39.99s Checking existence of `StaticText (First Match)`
+    t =    40.62s Checking existence of `StaticText (First Match)`
+    t =    41.13s Checking existence of `StaticText (First Match)`
+    t =    41.69s Checking existence of `StaticText (First Match)`
+    t =    42.11s Checking existence of `StaticText (First Match)`
+    t =    42.58s Checking existence of `StaticText (First Match)`
+    t =    43.12s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    46.59s Requesting snapshot of accessibility hierarchy for app with pid 1579
+EKRAN a-arama
+    t =    47.36s Checking existence of `Cell (First Match)`
+    t =    47.57s Find the Cell (First Match)
+    t =    47.83s Tap "Mihrab" Cell
+    t =    47.83s     Wait for com.apple.springboard to idle
+    t =    47.84s     Find the "Mihrab" Cell
+    t =    48.06s     Check for interrupting elements affecting "Mihrab" Cell
+    t =    48.20s     Synthesize event
+    t =    49.15s     Wait for com.apple.springboard to idle
+    t =    51.95s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    54.68s Requesting snapshot of accessibility hierarchy for app with pid 1579
+EKRAN a-secim
+    t =    55.52s Get number of matches for: Elements matching predicate 'label CONTAINS "Add Widget"'
+    t =    55.66s Checking existence of `Button (Element at index 0)`
+    t =    55.79s Find the Button (Element at index 0)
+    t =    55.93s Tap " Add Widget" Button
+    t =    55.93s     Wait for com.apple.springboard to idle
+    t =    55.94s     Find the " Add Widget" Button
+    t =    56.06s     Check for interrupting elements affecting " Add Widget" Button
+    t =    56.21s     Synthesize event
+    t =    58.62s     Wait for com.apple.springboard to idle
+EKRAN a-eklendi
+    t =    61.51s Checking existence of `"Done" Button`
+    t =    61.62s Find the "Done" Button
+    t =    61.78s Tap "Done" Button
+    t =    61.78s     Wait for com.apple.springboard to idle
+    t =    61.78s     Find the "Done" Button
+    t =    61.94s     Check for interrupting elements affecting "Done" Button
+    t =    62.17s     Synthesize event
+    t =    62.89s     Wait for com.apple.springboard to idle
+    t =    66.49s Waiting 2.0s for Alert (First Match) to exist
+    t =    67.53s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    67.54s         Checking existence of `Alert (First Match)`
+    t =    67.85s         Capturing element debug description
+    t =    68.50s     Checking `Expect predicate `existsNoRetry == 1` for object Alert (First Match)`
+    t =    68.50s         Checking existence of `Alert (First Match)`
+    t =    68.75s         Capturing element debug description
+    t =    68.75s     Checking existence of `Alert (First Match)`
+    t =    68.96s Collecting debug information to assist test failure triage
+    t =    68.96s     Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    69.23s Pressing Home button
+    t =    70.71s Pressing Home button
+EKRAN 1-ana-ekran
+    t =    77.06s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    78.04s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    78.18s Tear Down
+Test Case '-[WidgetUITest.WidgetUITests test1_anaEkranaEkle]' passed (79.864 seconds).
+Test Suite 'WidgetUITests' passed at 2027-01-01 17:49:55.730.
+	 Executed 1 test, with 0 failures (0 unexpected) in 79.864 (79.867) seconds
+Test Suite 'WidgetUITest.xctest' passed at 2027-01-01 17:49:55.731.
+	 Executed 1 test, with 0 failures (0 unexpected) in 79.864 (79.869) seconds
+Test Suite 'Selected tests' passed at 2027-01-01 17:49:55.732.
+	 Executed 1 test, with 0 failures (0 unexpected) in 79.864 (79.870) seconds
+2027-01-01 17:49:56.688 xcodebuild[5521:24233] [MT] IDETestOperationsObserverDebug: 101.341 elapsed -- Testing started completed.
+2027-01-01 17:49:56.688 xcodebuild[5521:24233] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-01 17:49:56.688 xcodebuild[5521:24233] [MT] IDETestOperationsObserverDebug: 101.341 sec, +101.341 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/ddt/Logs/Test/Test-WidgetUITest-2027.01.01_17-48-11-+0300.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,0 +1,197 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project /tmp/WidgetUITest.xcodeproj -scheme WidgetUITest -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /tmp/ddt "-only-testing:WidgetUITest/WidgetUITests/test6_eldeSehir"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2027-01-01 17:50:47.732709+0300 WidgetUITest-Runner[9900:36637] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-01 17:50:49.757.
+Test Suite 'WidgetUITest.xctest' started at 2027-01-01 17:50:49.758.
+Test Suite 'WidgetUITests' started at 2027-01-01 17:50:49.758.
+Test Case '-[WidgetUITest.WidgetUITests test6_eldeSehir]' started.
+    t =     0.00s Start Test at 2027-01-01 17:50:49.762
+    t =     0.22s Set Up
+    t =     0.22s Pressing Home button
+objc[9900]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x10a590310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x10a638398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     2.16s Pressing Home button
+    t =     4.14s Waiting 5.0s for Icon (First Match) to exist
+    t =     5.22s     Checking `Expect predicate `existsNoRetry == 1` for object Icon (First Match)`
+    t =     5.22s         Checking existence of `Icon (First Match)`
+    t =     5.32s Checking existence of `Any (Element at index 0)`
+    t =     5.46s Press Icon (First Match) for 2.0 seconds
+    t =     5.46s     Wait for com.apple.springboard to idle
+    t =     5.47s     Find the Icon (First Match)
+    t =     5.58s     Check for interrupting elements affecting "Mihrab" Icon
+    t =     5.70s     Synthesize event
+    t =     7.97s     Wait for com.apple.springboard to idle
+    t =    68.06s App animations complete notification not received, will attempt to continue.
+    t =    70.06s Checking existence of `Any (Element at index 0)`
+    t =    70.81s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    70.81s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    70.86s Checking existence of `Any (Element at index 0)`
+    t =    71.05s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    71.06s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    71.08s Checking existence of `Any (Element at index 0)`
+    t =    71.28s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    71.28s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+EKRAN 6a-menu
+    t =    71.74s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    74.11s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =    74.48s Checking existence of `Any (Element at index 0)`
+    t =    74.74s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    74.74s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    74.76s Find the Any (Element at index 0)
+    t =    74.93s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    74.93s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =    75.03s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =    75.03s     Wait for com.apple.springboard to idle
+    t =   135.07s App animations complete notification not received, will attempt to continue.
+    t =   135.08s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   140.50s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   140.51s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   140.54s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   140.72s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   140.72s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   140.75s     Synthesize event
+    t =   145.15s     Wait for com.apple.springboard to idle
+EKRAN 6b-duzenle
+    t =   148.09s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   149.04s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   149.19s Checking existence of `Any (Element at index 0)`
+    t =   149.30s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   149.32s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   149.76s Checking existence of `Any (Element at index 0)`
+    t =   149.99s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   150.03s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   150.45s Checking existence of `Any (Element at index 0)`
+    t =   150.66s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   150.69s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   151.12s Checking existence of `Any (Element at index 0)`
+    t =   151.24s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   151.26s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   151.67s Checking existence of `Any (Element at index 0)`
+    t =   151.82s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   151.91s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   152.35s Checking existence of `Any (Element at index 0)`
+    t =   152.46s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   152.47s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   152.90s Checking existence of `Any (Element at index 0)`
+    t =   157.87s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   157.87s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   157.90s Find the Any (Element at index 0)
+    t =   158.10s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.10s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.16s Tap "Otomatik (uygulamadaki şehir)" Button
+    t =   158.16s     Wait for com.apple.springboard to idle
+    t =   158.16s     Find the "Otomatik (uygulamadaki şehir)" Button
+    t =   158.30s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.31s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.36s     Check for interrupting elements affecting "Otomatik (uygulamadaki şehir)" Button
+    t =   158.50s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.50s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   158.53s     Synthesize event
+    t =   158.90s     Wait for com.apple.springboard to idle
+EKRAN 6c-liste
+    t =   161.36s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   163.24s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   163.53s Waiting 3.0s for SearchField (First Match) to exist
+    t =   164.55s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   164.55s         Checking existence of `SearchField (First Match)`
+    t =   164.76s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   164.76s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   164.78s Tap SearchField (First Match)
+    t =   164.78s     Wait for com.apple.springboard to idle
+    t =   164.79s     Find the SearchField (First Match)
+    t =   165.07s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   165.07s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   165.10s     Check for interrupting elements affecting "Search" SearchField
+    t =   165.29s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   165.29s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   165.33s     Synthesize event
+    t =   165.80s     Wait for com.apple.springboard to idle
+    t =   165.83s Type 'Ankara' into "Search" SearchField
+    t =   165.83s     Wait for com.apple.springboard to idle
+    t =   165.84s     Find the "Search" SearchField
+    t =   167.19s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   167.23s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   167.41s     Check for interrupting elements affecting "Search" SearchField
+    t =   167.61s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   167.61s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   167.65s     Synthesize event
+    t =   168.01s     Wait for com.apple.springboard to idle
+EKRAN 6d-arama
+    t =   170.33s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   171.84s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   172.17s Tap "Ankara" StaticText[0.10, 0.50]
+    t =   172.17s     Wait for com.apple.springboard to idle
+    t =   172.17s     Find the "Ankara" StaticText
+    t =   172.40s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   172.41s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   172.46s     Check for interrupting elements affecting "Ankara" StaticText
+    t =   172.63s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   172.63s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   172.67s     Synthesize event
+    t =   172.70s         Find the "Ankara" StaticText
+    t =   172.93s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   172.94s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   173.00s         Find the "Ankara" StaticText
+    t =   173.21s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   173.22s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   173.28s         Find the "Ankara" StaticText
+    t =   173.51s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   173.51s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   173.88s     Wait for com.apple.springboard to idle
+EKRAN 6d2-secildi
+    t =   175.85s Tap Application 'com.apple.springboard'[0.50, 0.95]
+    t =   175.85s     Wait for com.apple.springboard to idle
+    t =   175.86s     Find the Application 'com.apple.springboard'
+    t =   176.05s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.05s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.10s     Check for interrupting elements affecting " " Application
+    t =   176.27s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.28s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.32s     Synthesize event
+    t =   176.33s         Find the Application 'com.apple.springboard'
+    t =   176.43s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.43s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.45s         Find the Application 'com.apple.springboard'
+    t =   176.58s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.59s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.61s         Find the Application 'com.apple.springboard'
+    t =   176.74s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   176.74s             Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   177.07s     Wait for com.apple.springboard to idle
+EKRAN 6d3-kapandi
+    t =   180.11s Pressing Home button
+    t =   181.59s Pressing Home button
+EKRAN 6e-widget-ankara-0
+    t =   192.02s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   193.27s Requesting snapshot of accessibility hierarchy for app with pid 1579
+EKRAN 6e-widget-ankara-1
+    t =   201.90s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   203.11s Requesting snapshot of accessibility hierarchy for app with pid 1579
+EKRAN 6e-widget-ankara-2
+    t =   211.82s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   213.30s Requesting snapshot of accessibility hierarchy for app with pid 1579
+    t =   213.54s Checking existence of `Any (Element at index 0)`
+    t =   213.73s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   213.73s Ignoring failure to get hierarchy for remote element in process 10265 (Error getting main window kAXErrorServerNotFound)
+    t =   213.77s Tear Down
+Test Case '-[WidgetUITest.WidgetUITests test6_eldeSehir]' passed (214.185 seconds).
+Test Suite 'WidgetUITests' passed at 2027-01-01 17:54:23.951.
+	 Executed 1 test, with 0 failures (0 unexpected) in 214.185 (214.193) seconds
+Test Suite 'WidgetUITest.xctest' passed at 2027-01-01 17:54:23.954.
+	 Executed 1 test, with 0 failures (0 unexpected) in 214.185 (214.196) seconds
+Test Suite 'Selected tests' passed at 2027-01-01 17:54:23.956.
+	 Executed 1 test, with 0 failures (0 unexpected) in 214.185 (214.199) seconds
+2027-01-01 17:54:25.364 xcodebuild[8536:32765] [MT] IDETestOperationsObserverDebug: 232.260 elapsed -- Testing started completed.
+2027-01-01 17:54:25.365 xcodebuild[8536:32765] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-01 17:54:25.365 xcodebuild[8536:32765] [MT] IDETestOperationsObserverDebug: 232.260 sec, +232.260 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/ddt/Logs/Test/Test-WidgetUITest-2027.01.01_17-50-28-+0300.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
